@@ -10,13 +10,13 @@ jest.mock('@/gql', () => ({
   gql: (s: TemplateStringsArray) => s,
   useFragment: (_def: unknown, data: unknown) => data,
 }));
-jest.mock('@/app/license/[tokenId]/configurator/components/ConfigurationForm', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ConfigurationForm', () => ({
   USER_CONFIG_FRAGMENT: 'fragment',
 }));
-jest.mock('@/app/license/[tokenId]/configurator/components/ConfigurationList', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ConfigurationList', () => ({
   ConfigurationList: ({ owner }: { owner?: string }) => <p>{`list for ${owner}`}</p>,
 }));
-import { ListView } from '@/app/license/[tokenId]/configurator/components/ListView/ListView';
+import { ListView } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 
 const open = async (owner: string) => {
   mockQuery.mockReturnValue({

@@ -4,8 +4,8 @@ import {
   toEndDate,
   configurationLink,
   toFormValues,
-} from '@/app/license/[tokenId]/configurator/utils/configuration';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+} from '@/app/license/[tokenId]/sharing/utils/configuration';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 
 const meta = { id: 'cfg-1', configuration_name: 'My config' };
 

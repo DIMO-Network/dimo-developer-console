@@ -2,11 +2,11 @@ import { FC, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Button } from '@/components/Button';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import {
   buildSnippet,
   configurationLink,
-} from '@/app/license/[tokenId]/configurator/utils/configuration';
+} from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useFormContext } from 'react-hook-form';

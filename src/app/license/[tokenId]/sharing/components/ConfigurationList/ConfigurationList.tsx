@@ -11,7 +11,8 @@ import { Button } from '@/components/Button';
 import { Table } from '@/components/Table';
 import { toast } from 'sonner';
 import { OwnerAction } from '@/components/OwnerOnly';
-import { configurationLink } from '@/app/license/[tokenId]/configurator/utils/configuration';
+import { configurationLink } from '@/app/license/[tokenId]/sharing/utils/configuration';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 interface Props {
   clientId: string;
@@ -81,7 +82,7 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
       <div className="flex flex-col items-center justify-center py-12 text-muted">
         <p className="mb-4">{t('table.empty')}</p>
         <OwnerAction licenseOwner={owner}>
-          <Button onClick={() => router.push(`/license/${tokenId}/configurator/new`)}>
+          <Button onClick={() => router.push(licenseHref(tokenId, 'sharing', 'new'))}>
             {t('table.createFirst')}
           </Button>
         </OwnerAction>
@@ -112,7 +113,7 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
         <>
           <Button
             variant="secondary"
-            onClick={() => router.push(`/license/${tokenId}/configurator/${config.id}`)}
+            onClick={() => router.push(licenseHref(tokenId, 'sharing', config.id))}
           >
             {tCommon('actions.edit')}
           </Button>

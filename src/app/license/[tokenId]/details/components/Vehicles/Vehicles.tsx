@@ -10,6 +10,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { VehicleSimulatorModal } from '@/app/app/list/components/VehicleSimulator/VehicleSimulatorModal';
 import './Vehicles.css';
 import { OwnerAction } from '@/components/OwnerOnly';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const DEVELOPER_LICENSE_VEHICLES_FRAGMENT = gql(`
   fragment DeveloperLicenseVehiclesFragment on DeveloperLicense {
@@ -82,7 +83,7 @@ export const Vehicles: FC<IProps> = ({ license }) => {
           <Button
             variant="secondary"
             className="flex-1"
-            onClick={() => router.push(`/license/${fragment.tokenId}/configurator`)}
+            onClick={() => router.push(licenseHref(fragment.tokenId, 'sharing'))}
           >
             {t('vehiclesTab.configureSharing')}
           </Button>

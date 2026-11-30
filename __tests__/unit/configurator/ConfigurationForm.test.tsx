@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { FormProvider, useForm } from 'react-hook-form';
-import { ConfigurationForm } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm';
+import { ConfigurationForm } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
 import messages from '../../../messages/en/configurator.json';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 
 jest.mock('@/gql', () => ({
   gql: (s: unknown) => s,

@@ -5,15 +5,16 @@ import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { Loader } from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import { PageSubtitle } from '@/components/PageSubtitle';
-import { ConfigurationForm } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm';
+import { ConfigurationForm } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
 import { FormProvider, useForm } from 'react-hook-form';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
-import { buildConfiguration } from '@/app/license/[tokenId]/configurator/utils/configuration';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
+import { buildConfiguration } from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { saveConfiguration } from '@/actions/configurations';
 import { useRouter } from 'next/navigation';
-import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/configurator/components/ListView/ListView';
+import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const View = ({ params }: { params: Promise<{ tokenId: string }> }) => {
   const t = useTranslations('configurator');
@@ -55,7 +56,7 @@ export const View = ({ params }: { params: Promise<{ tokenId: string }> }) => {
 
       toast.success(t('new.created'));
 
-      router.replace(`/license/${tokenId}/configurator/${id}`);
+      router.replace(licenseHref(tokenId as number, 'sharing', id));
     } catch (error) {
       console.log(error);
       toast.error(t('new.createFailed'));
@@ -89,7 +90,7 @@ export const View = ({ params }: { params: Promise<{ tokenId: string }> }) => {
         </Link>
         <span>/</span>
         <Link
-          href={`/license/${tokenId}/configurator`}
+          href={licenseHref(tokenId as number, 'sharing')}
           className="transition-colors hover:text-ink"
         >
           {t('breadcrumb.sdkConfigurator')}

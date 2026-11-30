@@ -4,7 +4,7 @@ import { Control, UseFormRegister } from 'react-hook-form';
 import { Label } from '@/components/Label';
 import { SelectField } from '@/components/SelectField';
 import { TextField } from '@/components/TextField';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 
 interface ToggleCardProps {
   selected: boolean;

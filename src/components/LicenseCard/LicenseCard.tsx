@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 
 import '@/components/Button/Button.css';
 import './LicenseCard.css';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const DEVELOPER_LICENSE_SUMMARY_FRAGMENT = gql(`
   fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
@@ -116,7 +117,7 @@ export const LicenseCard = (props: {
           </span>
         ) : configCount !== null && configCount > 1 ? (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
             className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >
@@ -137,7 +138,7 @@ export const LicenseCard = (props: {
           </button>
         ) : (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
             className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >

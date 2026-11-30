@@ -14,14 +14,14 @@ import {
   DOCUMENT_OPTIONS,
   DynamicFormProps,
   PERMISSIONS,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import {
   BrandSelect,
   LegalLinksCard,
   ToggleCard,
   toggled,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/SharedFields';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/SharedFields';
 
 interface IFormProps {
   register: UseFormRegister<DynamicFormProps>;

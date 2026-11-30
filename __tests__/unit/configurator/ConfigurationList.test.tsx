@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ConfigurationList } from '@/app/license/[tokenId]/configurator/components/ConfigurationList';
+import { ConfigurationList } from '@/app/license/[tokenId]/sharing/components/ConfigurationList';
 import * as configurationsActions from '@/actions/configurations';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 

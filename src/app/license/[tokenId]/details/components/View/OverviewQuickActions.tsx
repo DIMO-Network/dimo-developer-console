@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const OverviewQuickActions: FC<{
   tokenId: number;
@@ -31,7 +32,7 @@ export const OverviewQuickActions: FC<{
             </button>
             <button
               className="overview-quick-action"
-              onClick={() => router.push(`/license/${tokenId}/configurator`)}
+              onClick={() => router.push(licenseHref(tokenId, 'sharing'))}
             >
               {t('quickActions.setupSharing')}
             </button>

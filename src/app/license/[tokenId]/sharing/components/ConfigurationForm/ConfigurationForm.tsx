@@ -5,21 +5,21 @@ import { Label } from '@/components/Label';
 import { TextError } from '@/components/TextError';
 import { SelectField } from '@/components/SelectField';
 import { Control, Controller, UseFormRegister, useFormContext } from 'react-hook-form';
-import { LoginWithDimoConfiguration } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/LoginWithDimoConfiguration';
-import { ShareVehiclesWithDimoConfiguration } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/ShareVehiclesWithDimoConfiguration';
-import { ExecuteAdvanceTransactionWithDimoConfiguration } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/ExecuteAdvanceTransactionWithDimoConfiguration';
-import { SignInWindowFields } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/SignInWindowFields';
+import { LoginWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/LoginWithDimoConfiguration';
+import { ShareVehiclesWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/ShareVehiclesWithDimoConfiguration';
+import { ExecuteAdvanceTransactionWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/ExecuteAdvanceTransactionWithDimoConfiguration';
+import { SignInWindowFields } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/SignInWindowFields';
 import {
   DynamicFormProps,
   ComponentType,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TextField } from '@/components/TextField';
 import { Button } from '@/components/Button';
 import { DatePicker } from '@/components/DatePicker';
 import { useLicenseBrands } from '@/hooks/useLicenseBrands';
-import { OutputPrint } from '@/app/license/[tokenId]/configurator/components/OutputPrint/OutputPrint';
-import { configurationLink } from '@/app/license/[tokenId]/configurator/utils/configuration';
+import { OutputPrint } from '@/app/license/[tokenId]/sharing/components/OutputPrint/OutputPrint';
+import { configurationLink } from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { OwnerAction } from '@/components/OwnerOnly';
 import { toast } from 'sonner';
 import Link from 'next/link';

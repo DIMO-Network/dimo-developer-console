@@ -7,17 +7,18 @@ import { fetchJson } from '@/utils/fetchJson';
 import { Loader } from '@/components/Loader';
 import { useEffect, useRef, useState } from 'react';
 import { PageSubtitle } from '@/components/PageSubtitle';
-import { ConfigurationForm } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm';
+import { ConfigurationForm } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
 import { FormProvider, useForm } from 'react-hook-form';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import {
   buildConfiguration,
   toFormValues,
-} from '@/app/license/[tokenId]/configurator/utils/configuration';
+} from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { IConfiguration, updateConfiguration } from '@/actions/configurations';
-import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/configurator/components/ListView/ListView';
+import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const View = ({
   params,
@@ -139,7 +140,7 @@ export const View = ({
         </Link>
         <span>/</span>
         <Link
-          href={`/license/${tokenId}/configurator`}
+          href={licenseHref(tokenId as number, 'sharing')}
           className="transition-colors hover:text-ink"
         >
           {t('breadcrumb.sdkConfigurator')}

@@ -15,7 +15,7 @@ import { TEMPLATE_EDITOR_ENABLED } from '@/utils/featureFlags';
 const VEHICLE_DETAIL_REGEX = /^\/vehicles\/[^/]+$/;
 const LICENSE_DETAILS_REGEX = /^\/license\/[^/]+\/details$/;
 // The list, /new and /[id]; each page names itself in its own subtitle.
-const LICENSE_CONFIGURATOR_REGEX = /^\/license\/[^/]+\/configurator(\/[^/]+)?$/;
+const LICENSE_SHARING_REGEX = /^\/license\/[^/]+\/sharing(\/[^/]+)?$/;
 const LICENSED_VEHICLES_REGEX = /^\/license\/vehicles\/[^/]+$/;
 const TEMPLATE_EDIT_REGEX = /^\/templates\/[^/]+$/;
 const CREATE_WEBHOOK_REGEX = /^\/webhooks\/create\/[^/]+$/;
@@ -28,8 +28,7 @@ export const getPageTitle = (path: string) => {
   if (staticPageTitle) return staticPageTitle;
   if (VEHICLE_DETAIL_REGEX.test(path)) return 'navigation.pageTitles.vehicle';
   if (LICENSE_DETAILS_REGEX.test(path)) return 'navigation.pageTitles.licenseDetails';
-  if (LICENSE_CONFIGURATOR_REGEX.test(path))
-    return 'navigation.pageTitles.sdkConfigurator';
+  if (LICENSE_SHARING_REGEX.test(path)) return 'navigation.pageTitles.sdkConfigurator';
   if (LICENSED_VEHICLES_REGEX.test(path)) return 'navigation.pageTitles.licensedVehicles';
   if (CREATE_WEBHOOK_REGEX.test(path)) return 'navigation.pageTitles.createWebhook';
   if (EDIT_WEBHOOK_REGEX.test(path)) return 'navigation.pageTitles.editWebhook';

@@ -1,12 +1,12 @@
 import configuration from '@/config';
 
-jest.mock('@/app/license/[tokenId]/configurator/components/ListView', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ListView', () => ({
   ListView: () => null,
 }));
-jest.mock('@/app/license/[tokenId]/configurator/new/components/View', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/new/components/View', () => ({
   View: () => null,
 }));
-jest.mock('@/app/license/[tokenId]/configurator/[id]/components/View', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/[id]/components/View', () => ({
   View: () => null,
 }));
 jest.mock('@/app/license/vehicles/[clientId]/components/View/View', () => ({
@@ -22,9 +22,9 @@ jest.mock('@/app/templates/new/components/PresetView', () => ({
 }));
 jest.mock('@/app/app/list/components/View', () => ({ View: () => null }));
 
-import { generateMetadata as list } from '@/app/license/[tokenId]/configurator/page';
-import { generateMetadata as create } from '@/app/license/[tokenId]/configurator/new/page';
-import { generateMetadata as edit } from '@/app/license/[tokenId]/configurator/[id]/page';
+import { generateMetadata as list } from '@/app/license/[tokenId]/sharing/page';
+import { generateMetadata as create } from '@/app/license/[tokenId]/sharing/new/page';
+import { generateMetadata as edit } from '@/app/license/[tokenId]/sharing/[id]/page';
 import { generateMetadata as vehicles } from '@/app/license/vehicles/[clientId]/page';
 import { generateMetadata as licenses } from '@/app/licenses/layout';
 import { generateMetadata as templates } from '@/app/templates/page';

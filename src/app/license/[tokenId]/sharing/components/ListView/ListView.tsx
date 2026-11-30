@@ -5,14 +5,15 @@ import { Loader } from '@/components/Loader';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PageSubtitle } from '@/components/PageSubtitle';
-import { ConfigurationList } from '@/app/license/[tokenId]/configurator/components/ConfigurationList';
+import { ConfigurationList } from '@/app/license/[tokenId]/sharing/components/ConfigurationList';
 import { useFragment } from '@/gql';
 import { gql } from '@/gql';
-import { USER_CONFIG_FRAGMENT } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm';
+import { USER_CONFIG_FRAGMENT } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
 import { Button } from '@/components/Button';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { OwnerAction } from '@/components/OwnerOnly';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const DEVELOPER_LICENSE_INFO = gql(`
   query DeveloperLicenseInfo($tokenId: Int!) {
@@ -81,7 +82,7 @@ export const ListView = ({ params }: { params: Promise<{ tokenId: string }> }) =
           <Button
             variant="primary"
             className="shrink-0 whitespace-nowrap px-4"
-            onClick={() => router.push(`/license/${tokenId}/configurator/new`)}
+            onClick={() => router.push(licenseHref(tokenId as number, 'sharing', 'new'))}
           >
             {t('list.newConfiguration')}
           </Button>

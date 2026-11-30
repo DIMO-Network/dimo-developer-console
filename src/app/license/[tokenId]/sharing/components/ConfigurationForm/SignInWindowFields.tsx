@@ -6,7 +6,7 @@ import {
   DynamicFormProps,
   EmailRequest,
   LoginLanguage,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 
 interface IFormProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,11 +1,11 @@
 import { FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Control, UseFormRegister } from 'react-hook-form';
-import { DynamicFormProps } from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import {
   BrandSelect,
   LegalLinksCard,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/SharedFields';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/SharedFields';
 
 interface IFormProps {
   register: UseFormRegister<DynamicFormProps>;

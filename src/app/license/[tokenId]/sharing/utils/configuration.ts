@@ -8,7 +8,7 @@ import {
   LOGIN_LANGUAGES,
   LoginLanguage,
   PERMISSIONS,
-} from '@/app/license/[tokenId]/configurator/components/ConfigurationForm/types';
+} from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import config from '@/config';
 
 /*

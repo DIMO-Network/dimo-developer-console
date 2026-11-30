@@ -138,7 +138,7 @@ describe('common keys from tables', () => {
     '/support',
     '/vehicles/1',
     '/license/1/details',
-    '/license/1/configurator',
+    '/license/1/sharing',
     '/license/vehicles/abc',
     '/webhooks/create/abc',
     '/webhooks/edit/abc/def',

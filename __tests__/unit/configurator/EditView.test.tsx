@@ -2,7 +2,7 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFormContext } from 'react-hook-form';
 import { toast } from 'sonner';
-import { View } from '@/app/license/[tokenId]/configurator/[id]/components/View/View';
+import { View } from '@/app/license/[tokenId]/sharing/[id]/components/View/View';
 
 jest.mock('@/gql', () => ({
   gql: (s: unknown) => s,
@@ -15,10 +15,10 @@ jest.mock('@/hooks/useIdentityQuery', () => ({
     error: undefined,
   }),
 }));
-jest.mock('@/app/license/[tokenId]/configurator/components/ListView/ListView', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ListView/ListView', () => ({
   DEVELOPER_LICENSE_INFO: {},
 }));
-jest.mock('@/app/license/[tokenId]/configurator/components/ConfigurationForm', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ConfigurationForm', () => ({
   ConfigurationForm: () => {
     const { watch, register } = useFormContext();
     return (
