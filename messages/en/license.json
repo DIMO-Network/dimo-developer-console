@@ -200,5 +200,16 @@
     },
     "needsJwt": "Needs a developer JWT",
     "unavailable": "Unavailable"
+  },
+  "setup": {
+    "title": "Set up this license",
+    "progress": "{done} of {total}",
+    "redirectUri": "Add a redirect URI",
+    "apiKey": "Create an API key",
+    "sharingLink": "Create a sharing link",
+    "optional": "Optional: if you use Login with DIMO"
+  },
+  "vehiclesTab": {
+    "emptyBeforeSetup": "No vehicles yet. Finish setting up this license above to start connecting vehicles."
   }
 }

@@ -10,6 +10,7 @@ import { IDENTITY_INDEX_DELAY_MS } from '@/utils/identityOverlay';
 import { RedirectUriOverlayProvider } from './redirectUriOverlay';
 import { LicenseHeader } from './LicenseHeader';
 import { LicenseTabs } from './LicenseTabs';
+import { SetupChecklist } from './SetupChecklist';
 import {
   LicenseShellProvider,
   type LicenseShellValue,
@@ -112,7 +113,7 @@ const ShellContent = ({
     <LicenseShellProvider value={value}>
       <div className="license-shell">
         <LicenseHeader trail={trail} />
-        {/* The setup checklist goes here, between the header and the tabs. */}
+        <SetupChecklist />
         <LicenseTabs tokenId={tokenId} />
         <div className="license-tab-content">{children}</div>
       </div>

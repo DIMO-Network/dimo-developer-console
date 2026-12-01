@@ -18,6 +18,12 @@ jest.mock('@/app/app/list/components/VehicleSimulator/VehicleSimulatorModal', ()
 jest.mock('@/hooks/useGetDevJwts', () => ({
   useGetDevJwts: () => ({ isAuthenticatedAsDev: true, refetch: jest.fn() }),
 }));
+jest.mock('@/app/license/[tokenId]/components/useSetupChecklist', () => ({
+  useSetupChecklist: () => ({ visible: false }),
+}));
+jest.mock('@/hooks/useIdentityQuery', () => ({
+  useIdentityQuery: () => ({ data: { vehicles: { totalCount: 3 } } }),
+}));
 jest.mock('@/hooks/useTeam', () => ({ useTeam: jest.fn() }));
 import { useTeam } from '@/hooks/useTeam';
 import {

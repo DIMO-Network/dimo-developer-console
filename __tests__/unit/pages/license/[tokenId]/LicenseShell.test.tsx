@@ -13,6 +13,9 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/app/license/[tokenId]/components/HeaderStats', () => ({
   HeaderStats: () => null,
 }));
+jest.mock('@/app/license/[tokenId]/components/SetupChecklist', () => ({
+  SetupChecklist: () => null,
+}));
 jest.mock('@/components/WorkspaceNameModal', () => ({ WorkspaceNameModal: () => null }));
 jest.mock('@/components/CopyableRow', () => ({ CopyableRow: () => null }));
 import { LicenseShell } from '@/app/license/[tokenId]/components/LicenseShell';

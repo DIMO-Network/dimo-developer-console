@@ -7,12 +7,15 @@ import {
   useLicenseShell,
   useShellLicense,
 } from '@/app/license/[tokenId]/components/LicenseShellContext';
+import { useSetupChecklist } from '@/app/license/[tokenId]/components/useSetupChecklist';
+import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/vehicleCountQuery';
 import { Section, SectionHeader } from '@/components/Section';
 import { TextField } from '@/components/TextField';
 import { DevJwtPrompt } from '@/components/DataAccess';
 import { OwnerAction } from '@/components/OwnerOnly';
 import { useLicenseDataAccess } from '@/hooks/useLicenseDataAccess';
 import { useGetDevJwts } from '@/hooks/useGetDevJwts';
+import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { useTeam } from '@/hooks/useTeam';
 import { TEAM_DATA_ACCESS_ENABLED } from '@/utils/featureFlags';
 
@@ -32,11 +35,17 @@ const parseSearch = (raw: string): { owner?: string; tokenIdSearch: number | nul
 
 const Content = () => {
   const t = useTranslations('vehicles');
+  const tLicense = useTranslations('license');
   const { tokenId } = useLicenseShell();
   const license = useShellLicense();
   const [search, setSearch] = useState('');
   const { isAuthenticatedAsDev, refetch: refetchJwts } = useGetDevJwts(license.clientId);
   const dataAccess = useLicenseDataAccess(license);
+  const { visible: setupPending } = useSetupChecklist();
+  const { data: count } = useIdentityQuery(GET_VEHICLE_COUNT_BY_CLIENT_ID, {
+    variables: { clientId: license.clientId },
+  });
+  const awaitingSetup = setupPending && count?.vehicles.totalCount === 0;
 
   const filters = parseSearch(search);
   const invalidSearch =
@@ -68,18 +77,22 @@ const Content = () => {
           message={t('list.jwtMessage')}
         />
       )}
-      <div className="-mx-4 -mb-4">
-        <VehicleDetailsTable
-          // A new JWT remounts the rows so each Last seen cell asks again.
-          key={`${license.clientId}:${filters.owner ?? ''}:${filters.tokenIdSearch ?? ''}:${isAuthenticatedAsDev}`}
-          clientId={license.clientId}
-          licenseTokenId={tokenId}
-          owner={filters.owner}
-          tokenIdSearch={filters.tokenIdSearch}
-          showSources
-          showLastSeen
-        />
-      </div>
+      {awaitingSetup ? (
+        <p className="text-body text-muted">{tLicense('vehiclesTab.emptyBeforeSetup')}</p>
+      ) : (
+        <div className="-mx-4 -mb-4">
+          <VehicleDetailsTable
+            // A new JWT remounts the rows so each Last seen cell asks again.
+            key={`${license.clientId}:${filters.owner ?? ''}:${filters.tokenIdSearch ?? ''}:${isAuthenticatedAsDev}`}
+            clientId={license.clientId}
+            licenseTokenId={tokenId}
+            owner={filters.owner}
+            tokenIdSearch={filters.tokenIdSearch}
+            showSources
+            showLastSeen
+          />
+        </div>
+      )}
     </Section>
   );
 };
