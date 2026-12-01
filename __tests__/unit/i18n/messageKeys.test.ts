@@ -120,7 +120,7 @@ const OWNER_ONLY: Record<OwnerOnlyFeature, true> = {
 
 describe('common keys from tables', () => {
   const navItems = [
-    ...getNavSections(true, { isMember: true, dataAccessEnabled: true }),
+    ...getNavSections(true, { isMember: true }),
     ...getNavSections(true),
   ].flatMap((section) => [
     section.labelKey,
@@ -134,13 +134,10 @@ describe('common keys from tables', () => {
     '/templates',
     '/connections',
     '/settings',
-    '/vehicles',
     '/support',
-    '/vehicles/1',
     '/license/1',
     '/license/1/sharing',
     '/license/1/vehicles/2',
-    '/license/vehicles/abc',
     '/webhooks/create/abc',
     '/webhooks/edit/abc/def',
     '/connections/create/abc',

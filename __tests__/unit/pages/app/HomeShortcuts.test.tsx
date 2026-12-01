@@ -5,21 +5,14 @@ jest.mock('@/hooks/useUser', () => ({
 }));
 import { visibleShortcuts } from '@/app/app/list/components/View/View';
 
-const hrefs = (isMember: boolean, dataAccessEnabled: boolean) =>
-  visibleShortcuts(isMember, dataAccessEnabled).map((s) => s.href);
+const hrefs = (isMember: boolean) => visibleShortcuts(isMember).map((s) => s.href);
 
 describe('Home shortcuts', () => {
-  it('shows owners every shortcut', () => {
-    expect(hrefs(false, false)).toEqual([
-      '/licenses',
-      '/connections',
-      '/webhooks',
-      '/vehicles',
-    ]);
+  it('shows owners every shortcut, none of them a standalone Vehicles', () => {
+    expect(hrefs(false)).toEqual(['/licenses', '/connections', '/webhooks']);
   });
 
-  it('hides owner-only pages from members, and Vehicles while data access is off', () => {
-    expect(hrefs(true, true)).toEqual(['/licenses', '/vehicles']);
-    expect(hrefs(true, false)).toEqual(['/licenses']);
+  it('hides owner-only pages from members', () => {
+    expect(hrefs(true)).toEqual(['/licenses']);
   });
 });

@@ -25,7 +25,6 @@ import './Menu.css';
 import { clearConsoleBrowserState } from '@/utils/consoleSession';
 import { TeamSwitcher } from '@/components/TeamSwitcher';
 import { useTeam } from '@/hooks/useTeam';
-import { TEAM_DATA_ACCESS_ENABLED } from '@/utils/featureFlags';
 
 export const Menu: FC = withLoadingStatus(() => {
   const t = useTranslations('common');
@@ -78,10 +77,7 @@ export const Menu: FC = withLoadingStatus(() => {
   };
 
   const { isMember } = useTeam();
-  const sections = getNavSections(hasDeveloperLicenses !== false, {
-    isMember,
-    dataAccessEnabled: TEAM_DATA_ACCESS_ENABLED,
-  });
+  const sections = getNavSections(hasDeveloperLicenses !== false, { isMember });
 
   return (
     <div className={cn('main-menu', isSidebarCollapsed && 'collapsed')}>

@@ -18,10 +18,6 @@
       "webhooks": {
         "label": "Webhooks",
         "description": "Create and manage webhook event subscriptions"
-      },
-      "vehicles": {
-        "label": "Vehicles",
-        "description": "See what data each shared vehicle sends and browse its raw events"
       }
     }
   },

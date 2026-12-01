@@ -7,16 +7,13 @@ import {
   SettingsIcon,
   SummarizeIcon,
   ConnectionsIcon,
-  CarIcon,
   DeveloperBoardIcon,
 } from '@/components/Icons';
 import { TEMPLATE_EDITOR_ENABLED } from '@/utils/featureFlags';
 
-const VEHICLE_DETAIL_REGEX = /^\/vehicles\/[^/]+$/;
 const LICENSE_VEHICLE_DETAIL_REGEX = /^\/license\/\d+\/vehicles\/\d+$/;
 // The license and every page under its tabs.
 const LICENSE_REGEX = /^\/license\/\d+(\/(vehicles|sharing|branding|access)(\/.*)?)?$/;
-const LICENSED_VEHICLES_REGEX = /^\/license\/vehicles\/[^/]+$/;
 const TEMPLATE_EDIT_REGEX = /^\/templates\/[^/]+$/;
 const CREATE_WEBHOOK_REGEX = /^\/webhooks\/create\/[^/]+$/;
 const EDIT_WEBHOOK_REGEX = /^\/webhooks\/edit\/[^/]+\/[^/]+$/;
@@ -26,11 +23,9 @@ const CONNECTION_DETAILS_REGEX = /^\/connections\/[^/]+$/;
 export const getPageTitle = (path: string) => {
   const staticPageTitle = pageTitles[path];
   if (staticPageTitle) return staticPageTitle;
-  if (VEHICLE_DETAIL_REGEX.test(path)) return 'navigation.pageTitles.vehicle';
   // Ahead of LICENSE_REGEX, which matches it too.
   if (LICENSE_VEHICLE_DETAIL_REGEX.test(path)) return 'navigation.pageTitles.vehicle';
   if (LICENSE_REGEX.test(path)) return 'navigation.pageTitles.licenseDetails';
-  if (LICENSED_VEHICLES_REGEX.test(path)) return 'navigation.pageTitles.licensedVehicles';
   if (CREATE_WEBHOOK_REGEX.test(path)) return 'navigation.pageTitles.createWebhook';
   if (EDIT_WEBHOOK_REGEX.test(path)) return 'navigation.pageTitles.editWebhook';
   if (CREATE_CONNECTION_REGEX.test(path)) return 'navigation.pageTitles.createConnection';
@@ -51,7 +46,6 @@ const pageTitles: Record<string, string> = {
   '/templates': 'navigation.pageTitles.templates',
   '/connections': 'navigation.pageTitles.connections',
   '/settings': 'navigation.pageTitles.settings',
-  '/vehicles': 'navigation.pageTitles.vehicles',
   '/support': 'navigation.pageTitles.support',
 };
 
@@ -84,10 +78,7 @@ export const bottomMenu: NavItem[] = [
 
 export const getNavSections = (
   includeConnections: boolean = true,
-  {
-    isMember = false,
-    dataAccessEnabled = false,
-  }: { isMember?: boolean; dataAccessEnabled?: boolean } = {},
+  { isMember = false }: { isMember?: boolean } = {},
 ): NavSection[] => [
   {
     labelKey: 'navigation.sections.workspace',
@@ -107,17 +98,6 @@ export const getNavSections = (
         link: '/licenses',
         external: false,
         disabled: false,
-      },
-      {
-        labelKey: 'navigation.items.vehicles',
-        icon: CarIcon,
-        iconClassName: 'h-4 w-4',
-        link: '/vehicles',
-        external: false,
-        disabled: false,
-        // Members read Vehicles through their own wallet, which needs the
-        // platform signer check (contracts C5).
-        hidden: isMember && !dataAccessEnabled,
       },
       {
         labelKey: 'navigation.items.webhooks',

@@ -10,13 +10,12 @@ describe('getPageTitle', () => {
     ['/licenses', 'navigation.pageTitles.licenses'],
     ['/license/42', 'navigation.pageTitles.licenseDetails'],
     ['/license/42/vehicles', 'navigation.pageTitles.licenseDetails'],
-    ['/license/42/vehicles/190231', 'navigation.pageTitles.vehicle'],
+    ['/license/42/vehicles/1234', 'navigation.pageTitles.vehicle'],
     ['/license/42/sharing', 'navigation.pageTitles.licenseDetails'],
     ['/license/42/sharing/new', 'navigation.pageTitles.licenseDetails'],
     ['/license/42/sharing/cfg-1', 'navigation.pageTitles.licenseDetails'],
     ['/license/42/branding', 'navigation.pageTitles.licenseDetails'],
     ['/license/42/access', 'navigation.pageTitles.licenseDetails'],
-    ['/license/vehicles/0xabc', 'navigation.pageTitles.licensedVehicles'],
     ['/webhooks', 'navigation.pageTitles.webhooks'],
     ['/webhooks/create/0xabc', 'navigation.pageTitles.createWebhook'],
     ['/webhooks/edit/0xabc/wh-1', 'navigation.pageTitles.editWebhook'],
@@ -26,8 +25,6 @@ describe('getPageTitle', () => {
     ['/connections', 'navigation.pageTitles.connections'],
     ['/connections/create/0xabc', 'navigation.pageTitles.createConnection'],
     ['/connections/conn-1', 'navigation.pageTitles.connectionDetails'],
-    ['/vehicles', 'navigation.pageTitles.vehicles'],
-    ['/vehicles/190231', 'navigation.pageTitles.vehicle'],
     ['/settings', 'navigation.pageTitles.settings'],
     ['/support', 'navigation.pageTitles.support'],
   ])('%s → %s', (path, title) => {
@@ -37,5 +34,7 @@ describe('getPageTitle', () => {
   it('returns undefined for an unknown path', () => {
     expect(getPageTitle('/this-does-not-exist')).toBeUndefined();
     expect(getPageTitle('/license/42/details')).toBeUndefined();
+    expect(getPageTitle('/vehicles')).toBeUndefined();
+    expect(getPageTitle('/license/vehicles/0xabc')).toBeUndefined();
   });
 });

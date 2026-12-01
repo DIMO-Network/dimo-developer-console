@@ -159,6 +159,16 @@ describe('Menu Connections link', () => {
     expect(screen.queryByRole('link', { name: /Connections/ })).toBeNull();
   });
 
+  it('has no standalone Vehicles link', () => {
+    mockLicenses.mockReturnValue({
+      hasDeveloperLicenses: true,
+      loading: false,
+      error: undefined,
+    });
+    renderMenu();
+    expect(screen.queryByRole('link', { name: /Vehicles/ })).toBeNull();
+  });
+
   it('hides Connections from a member whatever the count', () => {
     mockTeam.mockReturnValue({ isMember: true });
     mockLicenses.mockReturnValue({

@@ -7,13 +7,7 @@ import { useTranslations } from 'next-intl';
 import './View.css';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { useTeam } from '@/hooks/useTeam';
-import { TEAM_DATA_ACCESS_ENABLED } from '@/utils/featureFlags';
-import {
-  DeveloperBoardIcon,
-  ConnectionsIcon,
-  IntegrationIcon,
-  CarIcon,
-} from '@/components/Icons';
+import { DeveloperBoardIcon, ConnectionsIcon, IntegrationIcon } from '@/components/Icons';
 
 function getFirstName(name: string) {
   const trimmed = name.trim();
@@ -37,19 +31,12 @@ const shortcuts = [
     icon: IntegrationIcon,
     href: '/webhooks',
   },
-  {
-    key: 'vehicles',
-    icon: CarIcon,
-    href: '/vehicles',
-  },
 ];
 
-// Members don't manage connections or webhooks (owner-only), and read
-// Vehicles only while team data access is enabled (contracts C5).
-export const visibleShortcuts = (isMember: boolean, dataAccessEnabled: boolean) =>
+// Members don't manage connections or webhooks (owner-only).
+export const visibleShortcuts = (isMember: boolean) =>
   shortcuts.filter((shortcut) => {
     if (!isMember) return true;
-    if (shortcut.href === '/vehicles') return dataAccessEnabled;
     return shortcut.href !== '/connections' && shortcut.href !== '/webhooks';
   });
 
@@ -83,23 +70,19 @@ export const View: FC = () => {
         </div>
 
         <div className="shortcuts-grid">
-          {visibleShortcuts(isMember, TEAM_DATA_ACCESS_ENABLED).map(
-            ({ key, icon: Icon, href }) => (
-              <Link key={href} href={href} className="shortcut-card">
-                <div className="shortcut-card__icon">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="shortcut-card__body">
-                  <p className="shortcut-card__title">
-                    {t(`home.shortcuts.${key}.label`)}
-                  </p>
-                  <p className="shortcut-card__desc">
-                    {t(`home.shortcuts.${key}.description`)}
-                  </p>
-                </div>
-              </Link>
-            ),
-          )}
+          {visibleShortcuts(isMember).map(({ key, icon: Icon, href }) => (
+            <Link key={href} href={href} className="shortcut-card">
+              <div className="shortcut-card__icon">
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="shortcut-card__body">
+                <p className="shortcut-card__title">{t(`home.shortcuts.${key}.label`)}</p>
+                <p className="shortcut-card__desc">
+                  {t(`home.shortcuts.${key}.description`)}
+                </p>
+              </div>
+            </Link>
+          ))}
         </div>
       </div>
     </div>
