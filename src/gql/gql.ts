@@ -37,6 +37,7 @@ type Documents = {
     "\n  fragment TotalDeveloperLicenseCountFragment on DeveloperLicenseConnection {\n    totalCount\n  }\n": typeof types.TotalDeveloperLicenseCountFragmentFragmentDoc,
     "\n  query GetDeveloperLicensesForWebhooks($owner: Address!) {\n    developerLicenses(first: 100, filterBy: { owner: $owner }) {\n      nodes {\n        alias\n        clientId\n        tokenId\n        owner\n        redirectURIs(first:100) {\n          nodes {\n            uri\n          }\n        }\n        signers(first:100) {\n          nodes {\n            address\n          }\n        }\n      }\n    }\n  }\n": typeof types.GetDeveloperLicensesForWebhooksDocument,
     "\n  query CheckHasDeveloperLicenses($owner: Address!) {\n    developerLicenses(first: 1, filterBy: { owner: $owner }) {\n      ...TotalDeveloperLicenseCountFragment\n    }\n  }\n": typeof types.CheckHasDeveloperLicensesDocument,
+    "\n  query GetIndexedLicense($tokenId: Int!) {\n    developerLicense(by: { tokenId: $tokenId }) {\n      tokenId\n      alias\n    }\n  }\n": typeof types.GetIndexedLicenseDocument,
 };
 const documents: Documents = {
     "\n  fragment UserConfigurationFragment on DeveloperLicense {\n    tokenId\n    clientId\n    owner\n    redirectURIs(first:100) {\n      nodes {\n        uri\n      }\n    }\n  }\n": types.UserConfigurationFragmentFragmentDoc,
@@ -61,6 +62,7 @@ const documents: Documents = {
     "\n  fragment TotalDeveloperLicenseCountFragment on DeveloperLicenseConnection {\n    totalCount\n  }\n": types.TotalDeveloperLicenseCountFragmentFragmentDoc,
     "\n  query GetDeveloperLicensesForWebhooks($owner: Address!) {\n    developerLicenses(first: 100, filterBy: { owner: $owner }) {\n      nodes {\n        alias\n        clientId\n        tokenId\n        owner\n        redirectURIs(first:100) {\n          nodes {\n            uri\n          }\n        }\n        signers(first:100) {\n          nodes {\n            address\n          }\n        }\n      }\n    }\n  }\n": types.GetDeveloperLicensesForWebhooksDocument,
     "\n  query CheckHasDeveloperLicenses($owner: Address!) {\n    developerLicenses(first: 1, filterBy: { owner: $owner }) {\n      ...TotalDeveloperLicenseCountFragment\n    }\n  }\n": types.CheckHasDeveloperLicensesDocument,
+    "\n  query GetIndexedLicense($tokenId: Int!) {\n    developerLicense(by: { tokenId: $tokenId }) {\n      tokenId\n      alias\n    }\n  }\n": types.GetIndexedLicenseDocument,
 };
 
 /**
@@ -151,6 +153,10 @@ export function gql(source: "\n  query GetDeveloperLicensesForWebhooks($owner: A
  * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function gql(source: "\n  query CheckHasDeveloperLicenses($owner: Address!) {\n    developerLicenses(first: 1, filterBy: { owner: $owner }) {\n      ...TotalDeveloperLicenseCountFragment\n    }\n  }\n"): typeof import('./graphql').CheckHasDeveloperLicensesDocument;
+/**
+ * The gql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function gql(source: "\n  query GetIndexedLicense($tokenId: Int!) {\n    developerLicense(by: { tokenId: $tokenId }) {\n      tokenId\n      alias\n    }\n  }\n"): typeof import('./graphql').GetIndexedLicenseDocument;
 
 
 export function gql(source: string) {

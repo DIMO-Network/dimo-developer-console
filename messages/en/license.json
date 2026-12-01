@@ -66,7 +66,7 @@
     "add": "Add brand",
     "loading": "Loading brands…",
     "none": "No brand set.",
-    "loadFailed": "Failed to load brands. Check your connection and reload.",
+    "loadFailed": "Couldn't load your brands.",
     "workspaceFailed": "Could not load your workspace. Re-login and try again.",
     "deleteFailed": "Failed to delete brand. Try again.",
     "deleteTitle": "Delete {name}?",

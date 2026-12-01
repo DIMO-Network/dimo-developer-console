@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, type FC } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/Button';
 import { Title } from '@/components/Title';
@@ -87,6 +87,33 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
     }
   };
 
+  // A read-only viewer is re-checked in place rather than told to reload. Same
+  // order as onReload: the fresh bundle is in hand before the draft is cleared,
+  // so the draft re-seeds from the new body, never under a newer version.
+  // Discarding it loses nothing: read only, there are no edits in it.
+  const [rechecking, setRechecking] = useState(false);
+  const recheckAccess = useCallback(async () => {
+    setRechecking(true);
+    try {
+      const { isSuccess } = await refetch();
+      if (isSuccess) setDraft(null);
+    } finally {
+      setRechecking(false);
+    }
+  }, [refetch]);
+
+  // Someone without a license is sent off to create one: check again when they
+  // come back to this tab, so the editor unlocks on its own.
+  const licenseRequired = data?.entitlement.kind === 'license-required';
+  useEffect(() => {
+    if (!licenseRequired) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void recheckAccess();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [licenseRequired, recheckAccess]);
+
   const onPublish = async () => {
     if (!draft || loadedVersion === null) return;
     setServerErrors([]);
@@ -159,7 +186,16 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
             )}
           </header>
 
-          <EntitlementBanner entitlement={data.entitlement} />
+          <EntitlementBanner
+            entitlement={data.entitlement}
+            // Only when the check failed: a retry can't change any other answer.
+            onRetry={
+              data.entitlement.kind === 'unavailable'
+                ? () => void recheckAccess()
+                : undefined
+            }
+            retrying={rechecking}
+          />
 
           {published !== null && (
             <p className="text-body-sm text-fg">

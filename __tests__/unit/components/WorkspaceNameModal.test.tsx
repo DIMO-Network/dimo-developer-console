@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockProcess = jest.fn();
 jest.mock('@/hooks/useContractGA', () => ({
@@ -6,6 +7,10 @@ jest.mock('@/hooks/useContractGA', () => ({
 }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
+const mockWait = jest.fn();
+jest.mock('@/utils/waitForLicense', () => ({
+  waitForLicense: (...args: unknown[]) => mockWait(...args),
+}));
 import { toast } from 'sonner';
 import { WorkspaceNameModal } from '@/components/WorkspaceNameModal/WorkspaceNameModal';
 
@@ -13,7 +18,11 @@ const license = { tokenId: 42, alias: 'Fleet' };
 
 const rename = (value: string) => {
   const setIsOpen = jest.fn();
-  render(<WorkspaceNameModal isOpen setIsOpen={setIsOpen} license={license} />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WorkspaceNameModal isOpen setIsOpen={setIsOpen} license={license} />
+    </QueryClientProvider>,
+  );
   fireEvent.change(screen.getByPlaceholderText('Enter developer license name'), {
     target: { value },
   });
@@ -22,6 +31,13 @@ const rename = (value: string) => {
 };
 
 describe('WorkspaceNameModal', () => {
+  beforeEach(() => {
+    mockProcess.mockReset();
+    mockWait.mockReset().mockResolvedValue('synced');
+    (toast.success as jest.Mock).mockReset();
+    (toast.error as jest.Mock).mockReset();
+  });
+
   it('stops a name the contract would refuse before it costs a transaction', async () => {
     rename('x'.repeat(33));
 
@@ -54,5 +70,44 @@ describe('WorkspaceNameModal', () => {
     );
     expect(toast.success).not.toHaveBeenCalled();
     expect(setIsOpen).not.toHaveBeenCalled();
+    expect(mockWait).not.toHaveBeenCalled();
+  });
+
+  it('holds the dialog until Identity has the new name, then closes without asking for a refresh', async () => {
+    mockProcess.mockResolvedValue({ success: true });
+    let indexed!: (sync: string) => void;
+    mockWait.mockReturnValue(new Promise((resolve) => (indexed = resolve)));
+    const { setIsOpen } = rename('New name');
+
+    await waitFor(() => expect(mockWait).toHaveBeenCalled());
+    const [, tokenId, isReady] = mockWait.mock.calls[0];
+    expect(tokenId).toBe(42);
+    // Ready once Identity no longer answers with the old name.
+    expect(isReady({ tokenId: 42, alias: 'Fleet' })).toBe(false);
+    expect(isReady({ tokenId: 42, alias: 'New name' })).toBe(true);
+    expect(setIsOpen).not.toHaveBeenCalled();
+
+    indexed('synced');
+    await waitFor(() => expect(setIsOpen).toHaveBeenCalledWith(false));
+    expect(toast.success).toHaveBeenCalledWith('Developer license renamed', undefined);
+  });
+
+  it('closes and says the name is on its way when Identity is slow', async () => {
+    mockProcess.mockResolvedValue({ success: true });
+    mockWait.mockResolvedValue('pending');
+    const { setIsOpen } = rename('New name');
+
+    await waitFor(() => expect(setIsOpen).toHaveBeenCalledWith(false));
+    expect(toast.success).toHaveBeenCalledWith('Developer license renamed', {
+      description: expect.stringContaining('update on its own'),
+    });
+  });
+
+  it('closes without a transaction when the name did not change', async () => {
+    const { setIsOpen } = rename('Fleet');
+
+    await waitFor(() => expect(setIsOpen).toHaveBeenCalledWith(false));
+    expect(mockProcess).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

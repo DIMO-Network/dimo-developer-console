@@ -217,7 +217,7 @@ describe('resolveEntitlement', () => {
       canSetHardwareTemplateId: false,
       mintedVehicles: 13,
     });
-    expect(e.reason).toMatch(/reload in a moment/i);
+    expect(e.reason).toMatch(/try again in a moment/i);
   });
 
   it('fails closed when an unlicensed caller cannot have the NFT holder looked up', async () => {

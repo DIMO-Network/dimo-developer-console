@@ -1,6 +1,7 @@
 import { FC, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 
 import * as Sentry from '@sentry/nextjs';
 
@@ -19,6 +20,7 @@ import { useMixPanel } from '@/hooks/useMixPanel';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import configuration from '@/config';
 import { isLicenseAliasTooLong, LICENSE_ALIAS_TOO_LONG_KEY } from '@/utils/licenseAlias';
+import { waitForLicense } from '@/utils/waitForLicense';
 
 import './Form.css';
 
@@ -46,6 +48,7 @@ export const Form: FC<IProps> = ({ onSuccess, onClose }) => {
   const [loadingStatus, setLoadingStatus] = useState<LoadingProps>();
   const payLicenseFee = usePayLicenseFee();
   const mintLicense = useMintLicense();
+  const queryClient = useQueryClient();
 
   const onSubmit = async () => {
     try {
@@ -59,13 +62,21 @@ export const Form: FC<IProps> = ({ onSuccess, onClose }) => {
         return toast.error(reason);
       }
       const { workspace } = getValues();
-      await createDeveloperLicense(workspace);
-      toast.success(t('create.created'));
+      const tokenId = await createDeveloperLicense(workspace);
 
       trackEvent('Developer License Created', {
         distinct_id: currentUser!.smartContractAddress!,
         workspace: workspace.name,
       });
+
+      // The license exists on chain now. Keep the dialog up until the list
+      // behind it can show it, instead of closing onto a list without it.
+      setLoadingStatus({ label: t('create.syncing'), status: 'loading' });
+      const sync = await waitForLicense(queryClient, tokenId, (license) => !!license);
+      toast.success(
+        t('create.created', { name: workspace.name ?? '' }),
+        sync === 'pending' ? { description: t('create.stillSyncing') } : undefined,
+      );
 
       onSuccess();
     } catch (error: unknown) {

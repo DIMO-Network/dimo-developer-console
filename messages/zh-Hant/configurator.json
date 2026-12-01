@@ -23,7 +23,7 @@
   "licenseLoadError": "擷取授權詳細資訊時發生錯誤",
   "table": {
     "loading": "載入中…",
-    "loadError": "無法載入組態，請重新載入以再試一次。",
+    "loadError": "無法載入組態。",
     "empty": "尚無組態。",
     "createFirst": "建立您的第一個組態",
     "name": "名稱",
@@ -43,7 +43,7 @@
     "subtitle": "編輯組態",
     "updated": "已成功更新組態",
     "updateFailed": "無法更新組態，請再試一次。",
-    "loadFailed": "無法載入此組態，請重新載入頁面以再試一次。"
+    "loadFailed": "無法載入此組態。"
   },
   "form": {
     "basics": {

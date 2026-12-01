@@ -89,14 +89,11 @@ describe('configurator edit View', () => {
       .mockResolvedValue({ ok: false, status: 502, json: async () => ({}) });
     renderView();
     expect(
-      await screen.findByText(
-        "Couldn't load this configuration. Reload the page to try again.",
-      ),
+      await screen.findByText("Couldn't load this configuration."),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('name')).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(
-      "Couldn't load this configuration. Reload the page to try again.",
-    );
+    expect(toast.error).toHaveBeenCalledWith("Couldn't load this configuration.");
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
   it("never overwrites the user's edits when the same configuration is refreshed", async () => {

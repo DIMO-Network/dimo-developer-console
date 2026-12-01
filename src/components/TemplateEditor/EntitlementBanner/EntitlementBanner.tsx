@@ -1,5 +1,7 @@
 import { useTranslations } from 'next-intl';
 import React, { type FC } from 'react';
+import Link from 'next/link';
+import { Button } from '@/components/Button';
 import { WarningAmberIcon } from '@/components/Icons';
 // `import type`, not a value import: templateEntitlement reaches next/headers
 // through getUserByToken, and pulling it into a client component would break the
@@ -10,7 +12,14 @@ import { entitlementReasonText } from '@/utils/entitlementReason';
 // Each title says what the reader can do, not what they are. The reason line
 // below says why. Nothing here repeats "read only" -- that is appended once,
 // from canPublish, so a tier can never read as open while being closed.
-export const EntitlementBanner: FC<{ entitlement: Entitlement }> = ({ entitlement }) => {
+interface Props {
+  entitlement: Entitlement;
+  /** Re-checks access in place, offered when the check itself failed. */
+  onRetry?: () => void;
+  retrying?: boolean;
+}
+
+export const EntitlementBanner: FC<Props> = ({ entitlement, onRetry, retrying }) => {
   const t = useTranslations('common');
   const title = t(`templateEditor.entitlement.${entitlement.kind}`);
   return (
@@ -36,10 +45,29 @@ export const EntitlementBanner: FC<{ entitlement: Entitlement }> = ({ entitlemen
               )
             : entitlement.reason}
         </span>
+        {entitlement.kind === 'license-required' && (
+          // The template page re-checks when this tab is shown again, so coming
+          // back after creating a license unlocks the editor on its own.
+          <Link href="/licenses" className="text-body-sm text-ink underline">
+            {t('templateEditor.entitlement.createLicense')}
+          </Link>
+        )}
         {!entitlement.canSetHardwareTemplateId && (
           <span className="text-body-sm text-muted">
             {t('templateEditor.entitlement.hardwareLocked')}
           </span>
+        )}
+        {onRetry && (
+          <div className="pt-2">
+            <Button
+              type="button"
+              variant="secondary"
+              loading={retrying}
+              onClick={onRetry}
+            >
+              {t('actions.retry')}
+            </Button>
+          </div>
         )}
       </div>
     </div>

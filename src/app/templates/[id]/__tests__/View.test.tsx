@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import camry from '@/utils/__fixtures__/toyota_camry_2020.json';
 import { vehicleVocab } from '@/utils/__fixtures__/vehicleVocab';
 import { TemplateEditorView } from '../components/View';
@@ -289,5 +289,56 @@ describe('TemplateEditorView', () => {
     screen
       .queryAllByRole('textbox')
       .forEach((field) => expect(field).toHaveAttribute('readonly'));
+  });
+
+  const lockedOut = (kind: string, key: 'licenseRequired' | 'licenseUnavailable') => ({
+    ...authorBundle(),
+    entitlement: {
+      kind,
+      canPublish: false,
+      canSetHardwareTemplateId: false,
+      mintedVehicles: 0,
+      reason: 'read only',
+      reasonDetail: { key } as Entitlement['reasonDetail'],
+    },
+  });
+  const showTab = () =>
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+  it('checks the license again when the tab comes back, and unlocks without a reload', async () => {
+    bundle = lockedOut('license-required', 'licenseRequired');
+    // The license was created in the meantime: the refetch answers licensed.
+    refetch.mockImplementation(async () => {
+      bundle = authorBundle();
+      return { isSuccess: true };
+    });
+    render(<TemplateEditorView id={t.id} />);
+    expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull();
+
+    showTab();
+
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+    // Re-seeded from the fresh bundle, so nothing reads as changed.
+    expect(await screen.findByRole('button', { name: /^publish/i })).toBeDisabled();
+  });
+
+  it('leaves an editor that can publish alone when the tab comes back', () => {
+    render(<TemplateEditorView id={t.id} />);
+    showTab();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('checks access again in place when the check itself failed', async () => {
+    bundle = lockedOut('unavailable', 'licenseUnavailable');
+    refetch.mockResolvedValue({ isSuccess: true });
+    render(<TemplateEditorView id={t.id} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
   });
 });

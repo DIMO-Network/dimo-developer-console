@@ -119,6 +119,13 @@ export type CheckHasDeveloperLicensesQueryVariables = Exact<{
 
 export type CheckHasDeveloperLicensesQuery = { developerLicenses: { ' $fragmentRefs'?: { 'TotalDeveloperLicenseCountFragmentFragment': TotalDeveloperLicenseCountFragmentFragment } } };
 
+export type GetIndexedLicenseQueryVariables = Exact<{
+  tokenId: number;
+}>;
+
+
+export type GetIndexedLicenseQuery = { developerLicense: { tokenId: number, alias: string | null } | null };
+
 export class TypedDocumentString<TResult, TVariables>
   extends String
   implements DocumentTypeDecoration<TResult, TVariables>
@@ -571,3 +578,11 @@ export const CheckHasDeveloperLicensesDocument = new TypedDocumentString(`
     fragment TotalDeveloperLicenseCountFragment on DeveloperLicenseConnection {
   totalCount
 }`) as unknown as TypedDocumentString<CheckHasDeveloperLicensesQuery, CheckHasDeveloperLicensesQueryVariables>;
+export const GetIndexedLicenseDocument = new TypedDocumentString(`
+    query GetIndexedLicense($tokenId: Int!) {
+  developerLicense(by: { tokenId: $tokenId }) {
+    tokenId
+    alias
+  }
+}
+    `) as unknown as TypedDocumentString<GetIndexedLicenseQuery, GetIndexedLicenseQueryVariables>;
