@@ -41,6 +41,13 @@ const setLicenses = (licenses: LocalDeveloperLicense[], loading = false) =>
     error: undefined,
   });
 
+const failedLicenses = () =>
+  (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
+    developerLicenses: [],
+    loading: false,
+    error: new Error('boom'),
+  });
+
 const grantedTo = (...grantees: string[]) =>
   (useIdentityQuery as jest.Mock).mockReturnValue({
     loading: false,
@@ -86,6 +93,23 @@ describe('VehiclesRedirect', () => {
   it('does not redirect while licenses are loading', () => {
     setLicenses([], true);
     render(<VehiclesRedirect />);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('redirects once, however often it re-renders', () => {
+    setLicenses([lic('0xabc', 42)]);
+    const { rerender } = render(<VehiclesRedirect />);
+    rerender(<VehiclesRedirect />);
+    rerender(<VehiclesRedirect />);
+    expect(replace).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error and does not redirect when the licenses fail to load', () => {
+    failedLicenses();
+    render(<VehiclesRedirect />);
+    expect(
+      screen.getByText('There was a problem fetching your developer licenses'),
+    ).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
   });
 
@@ -140,6 +164,57 @@ describe('VehicleRedirect', () => {
     expect(replace).toHaveBeenCalledWith('/licenses');
   });
 
+  it('redirects and notifies once, however often it re-renders', () => {
+    setLicenses([lic('0xabc', 42)]);
+    grantedTo('0xabc');
+    const found = render(<VehicleRedirect tokenId="1234" />);
+    found.rerender(<VehicleRedirect tokenId="1234" />);
+    expect(replace).toHaveBeenCalledTimes(1);
+    found.unmount();
+    replace.mockClear();
+    setLicenses([lic('0xdef', 7)]);
+    const notShared = render(<VehicleRedirect tokenId="1234" />);
+    notShared.rerender(<VehicleRedirect tokenId="1234" />);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error and does not redirect when the licenses fail to load', () => {
+    failedLicenses();
+    grantedTo('0xabc');
+    render(<VehicleRedirect tokenId="1234" />);
+    expect(
+      screen.getByText('There was a problem fetching your developer licenses'),
+    ).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('shows an error and does not redirect when the vehicle fails to load', () => {
+    setLicenses([lic('0xabc', 42)]);
+    (useIdentityQuery as jest.Mock).mockReturnValue({
+      loading: false,
+      data: undefined,
+      error: new Error('boom'),
+    });
+    render(<VehicleRedirect tokenId="1234" />);
+    expect(
+      screen.getByText('Something went wrong loading this vehicle.'),
+    ).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('treats a non-numeric token ID as not shared, without querying', () => {
+    setLicenses([lic('0xabc', 42)]);
+    (useIdentityQuery as jest.Mock).mockReturnValue({ loading: false, data: undefined });
+    render(<VehicleRedirect tokenId="abc" />);
+    expect(useIdentityQuery).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ skip: true }),
+    );
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledWith('/licenses');
+  });
+
   it('does not redirect while the vehicle or the licenses are loading', () => {
     setLicenses([lic('0xabc', 42)]);
     (useIdentityQuery as jest.Mock).mockReturnValue({ loading: true, data: undefined });
@@ -172,6 +247,16 @@ describe('LicenseVehiclesRedirect', () => {
     expect(screen.getByText("We couldn't find that license.")).toBeInTheDocument();
     expect(screen.getByRole('link')).toHaveAttribute('href', '/licenses');
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('redirects once, however often it re-renders', () => {
+    (useIdentityQuery as jest.Mock).mockReturnValue({
+      loading: false,
+      data: { developerLicense: { tokenId: 42, alias: 'A', clientId: '0xabc' } },
+    });
+    const { rerender } = render(<LicenseVehiclesRedirect clientId="0xabc" />);
+    rerender(<LicenseVehiclesRedirect clientId="0xabc" />);
+    expect(replace).toHaveBeenCalledTimes(1);
   });
 
   it('does not redirect while loading', () => {

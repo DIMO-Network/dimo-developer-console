@@ -20,7 +20,7 @@ const DEVELOPER_LICENSE_BY_CLIENT_ID_SUMMARY = gql(`
 
 export const LicenseVehiclesRedirect = ({ clientId }: { clientId: string }) => {
   const t = useTranslations('vehicles');
-  const router = useRouter();
+  const { replace } = useRouter();
   const { data, loading, error } = useIdentityQuery(
     DEVELOPER_LICENSE_BY_CLIENT_ID_SUMMARY,
     { variables: { clientId } },
@@ -28,8 +28,8 @@ export const LicenseVehiclesRedirect = ({ clientId }: { clientId: string }) => {
   const tokenId = data?.developerLicense?.tokenId;
 
   useEffect(() => {
-    if (tokenId !== undefined) router.replace(licenseHref(tokenId, 'vehicles'));
-  }, [tokenId, router]);
+    if (tokenId !== undefined) replace(licenseHref(tokenId, 'vehicles'));
+  }, [tokenId, replace]);
 
   if (loading || tokenId !== undefined) return <Loader isLoading />;
   return (

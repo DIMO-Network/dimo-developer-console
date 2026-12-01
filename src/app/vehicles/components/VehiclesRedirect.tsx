@@ -8,21 +8,24 @@ import { useReadyLicenses } from './useReadyLicenses';
 
 export const VehiclesRedirect = () => {
   const t = useTranslations('vehicles');
-  const router = useRouter();
+  const { replace } = useRouter();
   const fromUrl = (useSearchParams().get('license') ?? '').toLowerCase();
   const { developerLicenses, loading, error } = useReadyLicenses();
 
-  useEffect(() => {
-    if (loading || error) return;
-    const target =
-      developerLicenses.find((l) => l.clientId.toLowerCase() === fromUrl) ??
-      (developerLicenses.length === 1 ? developerLicenses[0] : undefined);
-    router.replace(
-      target?.tokenId ? licenseHref(target.tokenId, 'vehicles') : '/licenses',
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, error, developerLicenses, fromUrl]);
+  const target =
+    developerLicenses.find((l) => l.clientId.toLowerCase() === fromUrl) ??
+    (developerLicenses.length === 1 ? developerLicenses[0] : undefined);
+  const destination =
+    loading || error
+      ? null
+      : target?.tokenId
+        ? licenseHref(target.tokenId, 'vehicles')
+        : '/licenses';
 
-  if (error) return <p>{t('list.licensesError')}</p>;
+  useEffect(() => {
+    if (destination) replace(destination);
+  }, [destination, replace]);
+
+  if (error) return <p className="text-body text-fg">{t('list.licensesError')}</p>;
   return <Loader isLoading />;
 };
