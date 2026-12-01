@@ -20,6 +20,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { GetVehiclesByClientIdQuery } from '@/gql/graphql';
 import { useTeam } from '@/hooks/useTeam';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 type VehicleNode = GetVehiclesByClientIdQuery['vehicles']['nodes'][0];
 
@@ -75,6 +76,7 @@ export const VEHICLE_FOR_LICENSE = gql(`
 
 export const VehicleDetailsTable: FC<IProps> = ({
   clientId,
+  licenseTokenId,
   owner,
   tokenIdSearch = null,
   showSources = false,
@@ -173,7 +175,7 @@ export const VehicleDetailsTable: FC<IProps> = ({
           pageInfo={{}}
           pageSize={PAGE_SIZE}
           onRowClick={(row) =>
-            router.push(`/vehicles/${row.tokenId}?license=${clientId}`)
+            router.push(licenseHref(licenseTokenId, 'vehicles', String(row.tokenId)))
           }
         />
         <RenounceVehicleModal
@@ -222,7 +224,9 @@ export const VehicleDetailsTable: FC<IProps> = ({
         rowCount={visibleCount}
         pageInfo={data.vehicles.pageInfo}
         pageSize={PAGE_SIZE}
-        onRowClick={(row) => router.push(`/vehicles/${row.tokenId}?license=${clientId}`)}
+        onRowClick={(row) =>
+          router.push(licenseHref(licenseTokenId, 'vehicles', String(row.tokenId)))
+        }
       />
       <RenounceVehicleModal
         vehicle={renouncingVehicle}

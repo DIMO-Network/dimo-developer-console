@@ -7,8 +7,12 @@ const render = (ui: React.ReactElement) =>
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
-  usePathname: () => '/vehicles/190231',
-  useSearchParams: () => new URLSearchParams('license=0xaaa'),
+  usePathname: () => '/license/42/vehicles/190231',
+  useSearchParams: () => new URLSearchParams(),
+}));
+jest.mock('@/app/license/[tokenId]/components/LicenseShellContext', () => ({
+  useLicenseShell: () => ({ tokenId: 42, setTrail: jest.fn() }),
+  useShellLicense: () => mockShellLicense,
 }));
 jest.mock('@/hooks/useIdentityQuery', () => ({
   useIdentityQuery: jest.fn(),
@@ -46,7 +50,7 @@ import { useSubjectFreshness } from '@/hooks/subjects/useSubjectFreshness';
 import { useLicenseDataAccess } from '@/hooks/useLicenseDataAccess';
 import { DataApiError } from '@/services/subjects/client';
 import { LocalDeveloperLicense } from '@/types/webhook';
-import { VehiclePage } from '@/app/vehicles/[tokenId]/components/VehiclePage';
+import { VehiclePage } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/VehiclePage';
 
 const WALLET = '0x9f1e2d3c4b5a69788796a5b4c3d2e1f0a9b8c7d6';
 const license = new LocalDeveloperLicense({
@@ -55,6 +59,7 @@ const license = new LocalDeveloperLicense({
   redirectURIs: { nodes: [{ uri: 'https://x' }] },
   signers: { nodes: [{ address: WALLET }] },
 } as never);
+const mockShellLicense = license;
 const vehicle = {
   tokenId: 190231,
   tokenDID: 'did:erc721:80002:0x45fbCD3ef7361d156e8b16F5538AE36DEdf61Da8:190231',

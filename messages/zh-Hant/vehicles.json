@@ -14,12 +14,10 @@
     "licensesError": "擷取您的開發者授權時發生問題"
   },
   "header": {
-    "breadcrumb": "導覽路徑",
-    "vehicles": "車輛",
     "fallbackName": "車輛{tokenId}",
     "owner": "擁有者<address>{short}</address>",
     "minted": "鑄造於{date}",
-    "license": "授權"
+    "alsoSharedWith": "Also shared with"
   },
   "page": {
     "loadFailed": "載入此車輛時發生錯誤。",

@@ -14,12 +14,10 @@
     "licensesError": "There was a problem fetching your developer licenses"
   },
   "header": {
-    "breadcrumb": "Breadcrumb",
-    "vehicles": "Vehicles",
     "fallbackName": "Vehicle {tokenId}",
     "owner": "Owner <address>{short}</address>",
     "minted": "Minted {date}",
-    "license": "License"
+    "alsoSharedWith": "Also shared with"
   },
   "page": {
     "loadFailed": "Something went wrong loading this vehicle.",

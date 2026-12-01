@@ -17,7 +17,11 @@ import { useSubjectQuery } from '@/hooks/subjects/useSubjectQuery';
 import { latestIndexQuery } from '@/services/subjects/queries';
 import { Loader } from '@/components/Loader';
 import { useVehicleUrlState, type VehicleTab } from '../hooks/useVehicleUrlState';
-import { VehicleHeader } from './VehicleHeader';
+import { VehicleHeader, vehicleName } from './VehicleHeader';
+import {
+  useLicenseShell,
+  useShellLicense,
+} from '@/app/license/[tokenId]/components/LicenseShellContext';
 import { SourceRail, type Access, type AccountState } from './SourceRail';
 import { SubjectTabs } from './SubjectTabs';
 import { AccessNotice } from './AccessNotice';
@@ -38,10 +42,9 @@ export const VehiclePage: FC<{ tokenId: number }> = ({ tokenId }) => {
     variables: { tokenId },
   });
   const { currentUser } = useGlobalAccount();
-  const { developerLicenses, loading: licenseQueryLoading } = useValidDeveloperLicenses();
-  // The license query is skipped until the user's address is known, which
-  // reads as "no licenses": wait for the user rather than flash "not shared".
-  const licensesLoading = licenseQueryLoading || !currentUser?.smartContractAddress;
+  const { developerLicenses } = useValidDeveloperLicenses();
+  const { setTrail } = useLicenseShell();
+  const shellLicense = useShellLicense();
   const url = useVehicleUrlState();
 
   const vehicle = data?.vehicle ?? null;
@@ -51,42 +54,48 @@ export const VehiclePage: FC<{ tokenId: number }> = ({ tokenId }) => {
   );
 
   // Only licenses this vehicle's owner has granted a SACD to can read it.
-  const eligible = useMemo(() => {
-    const grantees = new Set(
-      vehicle?.sacds.nodes.map((s) => s.grantee.toLowerCase()) ?? [],
-    );
-    return developerLicenses.filter((l) => grantees.has(l.clientId.toLowerCase()));
-  }, [developerLicenses, vehicle]);
-  const license =
-    eligible.find((l) => l.clientId.toLowerCase() === url.license.toLowerCase()) ??
-    eligible[0];
+  const grantees = useMemo(
+    () => new Set(vehicle?.sacds.nodes.map((s) => s.grantee.toLowerCase()) ?? []),
+    [vehicle],
+  );
+  const license = grantees.has(shellLicense.clientId.toLowerCase())
+    ? shellLicense
+    : undefined;
+  const otherLicenses = useMemo(
+    () =>
+      developerLicenses
+        .filter(
+          (l) =>
+            l.tokenId !== shellLicense.tokenId && grantees.has(l.clientId.toLowerCase()),
+        )
+        .map((l) => ({ tokenId: l.tokenId!, label: l.label })),
+    [developerLicenses, grantees, shellLicense.tokenId],
+  );
   const clientId = license?.clientId ?? '';
   const dataAccess = useLicenseDataAccess(license);
   const { activeTeam, reportRemoved } = useTeam();
 
+  const trail = vehicle ? vehicleName(vehicle, t) : null;
   useEffect(() => {
-    if (license && license.clientId.toLowerCase() !== url.license.toLowerCase()) {
-      url.set({ license: license.clientId });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [license?.clientId, url.license]);
+    setTrail(trail);
+    return () => setTrail(null);
+  }, [trail, setTrail]);
 
   const { isAuthenticatedAsDev, refetch: refetchJwts } = useGetDevJwts(
     clientId || undefined,
   );
   // What Identity and this browser say; the data proxy can still refuse.
-  const granted: Access =
-    licensesLoading || loading
-      ? 'loading'
-      : !license
-        ? 'not-shared'
-        : dataAccess.kind === 'member-unavailable'
-          ? 'unavailable'
-          : dataAccess.kind === 'member-no-access'
-            ? 'no-access'
-            : !isAuthenticatedAsDev
-              ? 'no-jwt'
-              : 'ok';
+  const granted: Access = loading
+    ? 'loading'
+    : !license
+      ? 'not-shared'
+      : dataAccess.kind === 'member-unavailable'
+        ? 'unavailable'
+        : dataAccess.kind === 'member-no-access'
+          ? 'no-access'
+          : !isAuthenticatedAsDev
+            ? 'no-jwt'
+            : 'ok';
 
   const freshness = useSubjectFreshness({ graph, clientId, enabled: granted === 'ok' });
   // The rail's freshness request is the first exchange for the vehicle.
@@ -148,12 +157,7 @@ export const VehiclePage: FC<{ tokenId: number }> = ({ tokenId }) => {
 
   return (
     <div className="flex flex-col gap-6">
-      <VehicleHeader
-        vehicle={vehicle}
-        licenses={eligible}
-        selected={license}
-        onSelectLicense={(id) => url.set({ license: id })}
-      />
+      <VehicleHeader vehicle={vehicle} otherLicenses={otherLicenses} />
       <div className="vehicle-page__body">
         <SourceRail
           graph={graph}

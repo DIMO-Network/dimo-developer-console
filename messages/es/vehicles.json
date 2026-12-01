@@ -14,12 +14,10 @@
     "licensesError": "Hubo un problema al obtener tus licencias de desarrollador"
   },
   "header": {
-    "breadcrumb": "Ruta de navegación",
-    "vehicles": "Vehículos",
     "fallbackName": "Vehículo {tokenId}",
     "owner": "Propietario <address>{short}</address>",
     "minted": "Acuñado el {date}",
-    "license": "Licencia"
+    "alsoSharedWith": "Also shared with"
   },
   "page": {
     "loadFailed": "Algo salió mal al cargar este vehículo.",

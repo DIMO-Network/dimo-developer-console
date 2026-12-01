@@ -6,12 +6,12 @@ import { VehiclePage } from './components/VehiclePage';
 export default function VehicleDetailPage({
   params,
 }: {
-  params: Promise<{ tokenId: string }>;
+  params: Promise<{ vehicleTokenId: string }>;
 }) {
-  const { tokenId } = use(params);
+  const { vehicleTokenId } = use(params);
   return (
     <Suspense fallback={<Loader isLoading />}>
-      <VehiclePage tokenId={Number(tokenId)} />
+      <VehiclePage tokenId={Number(vehicleTokenId)} />
     </Suspense>
   );
 }

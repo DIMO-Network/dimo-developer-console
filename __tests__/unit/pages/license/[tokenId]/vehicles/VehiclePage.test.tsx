@@ -5,12 +5,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const render = (ui: React.ReactElement) =>
   rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
-const replace = jest.fn();
-let params = new URLSearchParams('license=0xaaa');
+let params = new URLSearchParams();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), replace }),
-  usePathname: () => '/vehicles/190231',
+  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  usePathname: () => '/license/42/vehicles/190231',
   useSearchParams: () => params,
+}));
+const setTrail = jest.fn();
+let shellLicense: LocalDeveloperLicense;
+jest.mock('@/app/license/[tokenId]/components/LicenseShellContext', () => ({
+  useLicenseShell: () => ({ tokenId: 42, setTrail }),
+  useShellLicense: () => shellLicense,
 }));
 jest.mock('@/hooks/useIdentityQuery', () => ({
   useIdentityQuery: jest.fn(),
@@ -39,12 +44,13 @@ import { useSubjectFreshness } from '@/hooks/subjects/useSubjectFreshness';
 import { useSubjectQuery } from '@/hooks/subjects/useSubjectQuery';
 import { LocalDeveloperLicense } from '@/types/webhook';
 import { DataApiError } from '@/services/subjects/client';
-import { VehiclePage } from '@/app/vehicles/[tokenId]/components/VehiclePage';
+import { VehiclePage } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/VehiclePage';
 
-const lic = (clientId: string, alias: string) =>
+const lic = (clientId: string, alias: string, tokenId = 42) =>
   new LocalDeveloperLicense({
     alias,
     clientId,
+    tokenId,
     redirectURIs: { nodes: [{ uri: 'https://x' }] },
   });
 const vehicle = (grantees: string[]) => ({
@@ -69,7 +75,9 @@ const vehicle = (grantees: string[]) => ({
 });
 
 beforeEach(() => {
-  params = new URLSearchParams('license=0xaaa');
+  params = new URLSearchParams();
+  setTrail.mockClear();
+  shellLicense = lic('0xaaa', 'Fleet Pulse');
   (useGlobalAccount as jest.Mock).mockReturnValue({
     currentUser: { smartContractAddress: '0xowner' },
   });
@@ -94,7 +102,7 @@ beforeEach(() => {
 });
 
 describe('VehiclePage', () => {
-  it('renders the header with the eligible license selected', () => {
+  it('renders the header and reads the vehicle with the shell license', () => {
     (useQuery as unknown as jest.Mock).mockReturnValue({
       data: { vehicle: vehicle(['0xAAA']) },
       loading: false,
@@ -102,17 +110,16 @@ describe('VehiclePage', () => {
     render(<VehiclePage tokenId={190231} />);
     expect(screen.getByRole('heading', { name: 'Toyota RAV4 2024' })).toBeInTheDocument();
     expect(screen.getByText('#190231')).toBeInTheDocument();
-    expect(screen.getAllByText('Fleet Pulse').length).toBeGreaterThan(0);
     expect(screen.getByRole('tab', { name: 'Summary' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     expect(useSubjectFreshness).toHaveBeenLastCalledWith(
-      expect.objectContaining({ enabled: true }),
+      expect.objectContaining({ clientId: '0xaaa', enabled: true }),
     );
   });
 
-  it('shows the not-shared notice and asks for no data when no license has a grant', () => {
+  it('shows the not-shared notice and asks for no data when the shell license has no grant', () => {
     (useQuery as unknown as jest.Mock).mockReturnValue({
       data: { vehicle: vehicle(['0xccc']) },
       loading: false,
@@ -137,28 +144,72 @@ describe('VehiclePage', () => {
     expect(screen.getAllByText('No access').length).toBeGreaterThan(0);
   });
 
-  it('shows no negative state while the user is still loading', () => {
-    (useGlobalAccount as jest.Mock).mockReturnValue({ currentUser: null });
-    // useValidDeveloperLicenses skips its query without a user: not loading, empty.
+  it('does not depend on the user license list to read a vehicle the shell license is granted', () => {
     (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
       developerLicenses: [],
       loading: false,
     });
     (useQuery as unknown as jest.Mock).mockReturnValue({
-      data: { vehicle: vehicle(['0xaaa']) },
+      data: { vehicle: vehicle(['0xAAA']) },
       loading: false,
     });
     render(<VehiclePage tokenId={190231} />);
     expect(screen.queryByText(/isn't shared with any of your licenses/)).toBeNull();
-    expect(screen.queryByText('No access')).toBeNull();
-    expect(screen.getAllByText('Checking…').length).toBeGreaterThan(0);
     expect(useSubjectFreshness).toHaveBeenLastCalledWith(
-      expect.objectContaining({ enabled: false }),
+      expect.objectContaining({ clientId: '0xaaa', enabled: true }),
     );
   });
 
+  it('links to the other valid licenses the vehicle is shared with', () => {
+    (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
+      developerLicenses: [
+        lic('0xaaa', 'Fleet Pulse', 42),
+        lic('0xbbb', 'Other App', 7),
+        lic('0xccc', 'Not Granted', 8),
+      ],
+      loading: false,
+    });
+    (useQuery as unknown as jest.Mock).mockReturnValue({
+      data: { vehicle: vehicle(['0xAAA', '0xBBB']) },
+      loading: false,
+    });
+    render(<VehiclePage tokenId={190231} />);
+    expect(screen.getByText('Also shared with')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Other App' })).toHaveAttribute(
+      'href',
+      '/license/7/vehicles/190231',
+    );
+    expect(screen.queryByRole('link', { name: 'Not Granted' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Fleet Pulse' })).toBeNull();
+  });
+
+  it('sets the breadcrumb trail to the vehicle name and clears it on unmount', () => {
+    (useQuery as unknown as jest.Mock).mockReturnValue({
+      data: {
+        vehicle: {
+          ...vehicle(['0xaaa']),
+          definition: { id: 'x', make: 'Toyota', model: 'Camry', year: 2020 },
+        },
+      },
+      loading: false,
+    });
+    const { unmount } = render(<VehiclePage tokenId={190231} />);
+    expect(setTrail).toHaveBeenCalledWith('Toyota Camry 2020');
+    unmount();
+    expect(setTrail).toHaveBeenLastCalledWith(null);
+  });
+
+  it('falls back to the generic name in the trail when the definition is unknown', () => {
+    (useQuery as unknown as jest.Mock).mockReturnValue({
+      data: { vehicle: { ...vehicle(['0xaaa']), definition: null } },
+      loading: false,
+    });
+    render(<VehiclePage tokenId={190231} />);
+    expect(setTrail).toHaveBeenCalledWith('Vehicle 190231');
+  });
+
   it('shows the sharing panel for a vehicle no license can read', () => {
-    params = new URLSearchParams('license=0xaaa&subject=sharing');
+    params = new URLSearchParams('subject=sharing');
     (useQuery as unknown as jest.Mock).mockReturnValue({
       data: { vehicle: vehicle(['0xccc']) },
       loading: false,
@@ -238,18 +289,6 @@ describe('VehiclePage', () => {
     ).toBeInTheDocument();
     expect(screen.getAllByText('Needs a new developer JWT').length).toBeGreaterThan(0);
     expect(screen.getByRole('tab', { name: 'Summary' })).toBeDisabled();
-  });
-
-  it('falls back to the first eligible license when the URL names an ineligible one', () => {
-    params = new URLSearchParams('license=0xbbb');
-    (useQuery as unknown as jest.Mock).mockReturnValue({
-      data: { vehicle: vehicle(['0xaaa']) },
-      loading: false,
-    });
-    render(<VehiclePage tokenId={190231} />);
-    expect(replace).toHaveBeenCalledWith(expect.stringContaining('license=0xaaa'), {
-      scroll: false,
-    });
   });
 
   it('says so when the vehicle does not exist', () => {

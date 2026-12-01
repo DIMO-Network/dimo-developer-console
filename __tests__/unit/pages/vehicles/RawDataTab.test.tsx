@@ -9,9 +9,9 @@ jest.mock('@/services/subjects/client', () => ({
 import { postSubjectQuery } from '@/services/subjects/client';
 jest.mock('file-saver', () => ({ saveAs: jest.fn() }));
 import { saveAs } from 'file-saver';
-import { RawDataTab } from '@/app/vehicles/[tokenId]/components/tabs/RawDataTab';
+import { RawDataTab } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/RawDataTab';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const vehicle = {

@@ -14,12 +14,10 @@
     "licensesError": "获取您的开发者许可证时出现问题"
   },
   "header": {
-    "breadcrumb": "面包屑导航",
-    "vehicles": "车辆",
     "fallbackName": "车辆{tokenId}",
     "owner": "所有者<address>{short}</address>",
     "minted": "铸造于{date}",
-    "license": "许可证"
+    "alsoSharedWith": "Also shared with"
   },
   "page": {
     "loadFailed": "加载此车辆时出了点问题。",

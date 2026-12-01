@@ -6,7 +6,8 @@ const useQuery = jest.fn();
 jest.mock('@/hooks/useIdentityQuery', () => ({
   useIdentityQuery: (...args: unknown[]) => useQuery(...args),
 }));
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 jest.mock('@/utils/fetchJson', () => ({ fetchJson: jest.fn().mockResolvedValue([]) }));
 jest.mock('@/hooks/useRenounceVehiclePermissions', () => ({
   useRenounceVehiclePermissions: () => ({ renounce: jest.fn() }),
@@ -42,7 +43,10 @@ const mockSingle = (single: Record<string, unknown>) =>
   );
 
 describe('VehicleDetailsTable token ID search', () => {
-  beforeEach(() => useQuery.mockReset());
+  beforeEach(() => {
+    useQuery.mockReset();
+    push.mockClear();
+  });
 
   it('says the vehicle is not shared when it has no permissions for the license', () => {
     mockSingle({ data: { vehicle: vehicle(null) } });
@@ -59,6 +63,15 @@ describe('VehicleDetailsTable token ID search', () => {
     );
     expect(screen.getByText(/Couldn't look up vehicle 7: boom/)).toBeInTheDocument();
     expect(screen.queryByText(/No vehicle has token ID/)).toBeNull();
+  });
+
+  it('opens a row under its license', () => {
+    mockSingle({ data: { vehicle: vehicle({ permissions: '0x1' }) } });
+    render(
+      <VehicleDetailsTable clientId="0xaaa" licenseTokenId={42} tokenIdSearch={7} />,
+    );
+    fireEvent.click(screen.getByText('did:erc721:1:0xabc:7'));
+    expect(push).toHaveBeenCalledWith('/license/42/vehicles/7');
   });
 
   it('opens the renounce modal from the row menu of a shared vehicle', () => {

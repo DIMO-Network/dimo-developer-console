@@ -14,12 +14,10 @@
     "licensesError": "開発者ライセンスの取得中に問題が発生しました"
   },
   "header": {
-    "breadcrumb": "パンくずリスト",
-    "vehicles": "車両",
     "fallbackName": "車両{tokenId}",
     "owner": "所有者 <address>{short}</address>",
     "minted": "発行日 {date}",
-    "license": "ライセンス"
+    "alsoSharedWith": "Also shared with"
   },
   "page": {
     "loadFailed": "この車両の読み込み中に問題が発生しました。",

@@ -9,7 +9,7 @@ jest.mock('@/services/subjects/client', () => ({
 import { postSubjectQuery } from '@/services/subjects/client';
 import { useDataSummary } from '@/hooks/subjects/useDataSummary';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const vehicle = {

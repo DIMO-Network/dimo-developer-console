@@ -10,7 +10,7 @@ import {
   subjectLabel,
   type Subject,
 } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 
 export type DataSummary = {
   numberOfSignals: number;

@@ -1,5 +1,5 @@
 import { createFormatter } from 'next-intl';
-import { compact } from '@/app/vehicles/[tokenId]/components/StatCard';
+import { compact } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/StatCard';
 
 describe('compact', () => {
   const format = createFormatter({ locale: 'en' });

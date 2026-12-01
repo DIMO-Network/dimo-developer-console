@@ -6,9 +6,9 @@ import type { SubjectCapability } from '@/services/subjects/graph';
 export type VehicleTab = SubjectCapability;
 const TABS = new Set<string>(['summary', 'signals', 'raw', 'trips', 'documents']);
 
-type Patch = Partial<{ license: string; subject: string; tab: VehicleTab }>;
+type Patch = Partial<{ subject: string; tab: VehicleTab }>;
 
-// ?license=<clientId>&subject=<did|sharing>&tab=<summary|signals|raw|trips|documents>
+// ?subject=<did|sharing>&tab=<summary|signals|raw|trips|documents>
 export const useVehicleUrlState = () => {
   const router = useRouter();
   const pathname = usePathname();
@@ -26,7 +26,6 @@ export const useVehicleUrlState = () => {
     [params, pathname, router],
   );
   return {
-    license: params.get('license') ?? '',
     subject: params.get('subject'),
     tab: (tabParam && TABS.has(tabParam) ? tabParam : null) as VehicleTab | null,
     set,

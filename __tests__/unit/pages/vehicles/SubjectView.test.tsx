@@ -10,7 +10,7 @@ import { postSubjectQuery } from '@/services/subjects/client';
 import {
   SubjectView,
   type SubjectContext,
-} from '@/app/vehicles/[tokenId]/components/SubjectView';
+} from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
 import { LocalDeveloperLicense } from '@/types/webhook';
 

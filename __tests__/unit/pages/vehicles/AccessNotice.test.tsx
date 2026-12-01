@@ -9,7 +9,7 @@ jest.mock('@/components/DataAccess/ConnectWalletButton', () => ({
     <button>{label}</button>
   ),
 }));
-import { AccessNotice } from '@/app/vehicles/[tokenId]/components/AccessNotice';
+import { AccessNotice } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/AccessNotice';
 
 const base = {
   licenseLabel: 'Harness Fleet',
