@@ -13,6 +13,7 @@ import { EntitlementBanner } from '@/components/TemplateEditor/EntitlementBanner
 import {
   useTemplate,
   usePublishTemplate,
+  useRecheckTemplate,
   type PublishFailure,
 } from '@/hooks/queries/useTemplate';
 import { addTrim, toPayload } from '@/utils/templateGrid';
@@ -91,19 +92,21 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   // order as onReload: the fresh bundle is in hand before the draft is cleared,
   // so the draft re-seeds from the new body, never under a newer version.
   // Discarding it loses nothing: read only, there are no edits in it.
+  // A failed re-check changes nothing: the banner and its way forward stay.
+  const recheckTemplate = useRecheckTemplate(id);
   const [rechecking, setRechecking] = useState(false);
   const recheckAccess = useCallback(async () => {
     setRechecking(true);
     try {
-      const { isSuccess } = await refetch();
-      if (isSuccess) setDraft(null);
+      if (await recheckTemplate()) setDraft(null);
     } finally {
       setRechecking(false);
     }
-  }, [refetch]);
+  }, [recheckTemplate]);
 
-  // Someone without a license is sent off to create one: check again when they
-  // come back to this tab, so the editor unlocks on its own.
+  // Following the banner's link to create a license leaves this page, and
+  // coming back mounts it again, which fetches afresh. This covers a license
+  // created in another tab: check again whenever this tab is shown.
   const licenseRequired = data?.entitlement.kind === 'license-required';
   useEffect(() => {
     if (!licenseRequired) return undefined;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { Abi, encodeFunctionData } from 'viem';
@@ -17,7 +17,7 @@ import { Title } from '@/components/Title';
 import { useContractGA } from '@/hooks/useContractGA';
 import { isLicenseAliasTooLong, LICENSE_ALIAS_TOO_LONG_KEY } from '@/utils/licenseAlias';
 import { assertUserOperation } from '@/utils/userOperation';
-import { waitForLicense } from '@/utils/waitForLicense';
+import { LICENSE_NAME_QUERIES, waitForLicense } from '@/utils/waitForLicense';
 
 import configuration from '@/config';
 import DimoLicenseContract from '@/contracts/DimoLicenseContract.json';
@@ -53,10 +53,13 @@ export const WorkspaceNameModal: FC<IProps> = ({ isOpen, setIsOpen, license }) =
     },
   });
 
-  // Seed from the alias as it is now, not as it was when the page mounted:
-  // after a rename the dialog would otherwise reopen on the old name.
+  // Seed from the alias as it is when the dialog opens, not as it was when the
+  // page mounted, or it reopens on the old name after a rename. Only on
+  // opening: a name that lands while it is open must not wipe what is typed.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (isOpen) reset({ workspaceName: license.alias ?? '' });
+    if (isOpen && !wasOpen.current) reset({ workspaceName: license.alias ?? '' });
+    wasOpen.current = isOpen;
   }, [isOpen, license.alias, reset]);
 
   const setLicenseAlias = async (licenseAlias: string) => {
@@ -100,12 +103,15 @@ export const WorkspaceNameModal: FC<IProps> = ({ isOpen, setIsOpen, license }) =
       return;
     }
 
-    // The rename is on chain. Hold the dialog until Identity reports it, so the
-    // header behind it already shows the new name when the dialog closes.
+    // The rename is on chain. Hold the dialog until Identity reports this
+    // name, so the header behind it already shows it when the dialog closes.
+    // This name, not just a different one: an earlier rename may still be
+    // landing.
     const sync = await waitForLicense(
       queryClient,
       license.tokenId,
-      (indexed) => !!indexed && (indexed.alias ?? null) !== previousAlias,
+      (indexed) => indexed?.alias === workspaceName,
+      { refresh: LICENSE_NAME_QUERIES },
     );
     toast.success(
       t('workspaceName.updated'),
@@ -115,7 +121,15 @@ export const WorkspaceNameModal: FC<IProps> = ({ isOpen, setIsOpen, license }) =
   };
 
   return (
-    <Modal isOpen={isOpen} setIsOpen={setIsOpen} className="workspace-name-modal">
+    <Modal
+      isOpen={isOpen}
+      // Not dismissable mid-save: the save closes the dialog when it finishes,
+      // and would close a reopened one.
+      setIsOpen={(open) => {
+        if (!isLoading) setIsOpen(open);
+      }}
+      className="workspace-name-modal"
+    >
       <form className="workspace-name-content" onSubmit={handleSubmit(onSubmit)}>
         <div className="workspace-name-header">
           <Title className="text-panel-title" component="h3">

@@ -9,10 +9,12 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 const mockWait = jest.fn();
 jest.mock('@/utils/waitForLicense', () => ({
+  ...jest.requireActual('@/utils/waitForLicense'),
   waitForLicense: (...args: unknown[]) => mockWait(...args),
 }));
 import { toast } from 'sonner';
 import { WorkspaceNameModal } from '@/components/WorkspaceNameModal/WorkspaceNameModal';
+import { LICENSE_NAME_QUERIES } from '@/utils/waitForLicense';
 
 const license = { tokenId: 42, alias: 'Fleet' };
 
@@ -80,11 +82,18 @@ describe('WorkspaceNameModal', () => {
     const { setIsOpen } = rename('New name');
 
     await waitFor(() => expect(mockWait).toHaveBeenCalled());
-    const [, tokenId, isReady] = mockWait.mock.calls[0];
+    const [, tokenId, isReady, options] = mockWait.mock.calls[0];
     expect(tokenId).toBe(42);
-    // Ready once Identity no longer answers with the old name.
+    // Ready once Identity answers with this name: not the old one, and not an
+    // earlier rename's that is still landing.
     expect(isReady({ tokenId: 42, alias: 'Fleet' })).toBe(false);
+    expect(isReady({ tokenId: 42, alias: 'Earlier rename' })).toBe(false);
     expect(isReady({ tokenId: 42, alias: 'New name' })).toBe(true);
+    expect(options).toEqual({ refresh: LICENSE_NAME_QUERIES });
+    expect(setIsOpen).not.toHaveBeenCalled();
+
+    // Not dismissable while it waits: the save would close a reopened dialog.
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
     expect(setIsOpen).not.toHaveBeenCalled();
 
     indexed('synced');

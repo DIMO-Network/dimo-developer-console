@@ -1,6 +1,7 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DeviceType, Template, TemplatePayload } from '@/types/template';
 import type { Entitlement } from '@/services/templateEntitlement';
 import { HttpError } from '@/utils/httpError';
@@ -19,28 +20,50 @@ export interface PublishFailure {
   conflict?: { expected: number | null; actual: number };
 }
 
+const templateKey = (id: string) => ['template', id];
+
+const fetchTemplateBundle = async (id: string): Promise<TemplateBundle> => {
+  const resp = await fetchWithTimeout(
+    `/api/templates/${encodeURIComponent(id)}`,
+    {},
+    { timeoutMs: CLIENT_TIMEOUT_MS, label: 'The template service' },
+  );
+  const json = await resp.json();
+  // HttpError, not Error: the retry policy in QueryProvider reads the
+  // status off the thrown value, and a 401 that arrives as a bare Error is
+  // indistinguishable from a timeout, so it gets retried three times.
+  if (!resp.ok) throw new HttpError(resp.status, json.error ?? 'Failed to load template');
+  return json as TemplateBundle;
+};
+
 export const useTemplate = (id: string) =>
   useQuery<TemplateBundle>({
-    queryKey: ['template', id],
+    queryKey: templateKey(id),
     // The version held here is what If-Match sends. A cached one would send a
     // stale precondition and turn a real conflict into a silent rebase.
     staleTime: 0,
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const resp = await fetchWithTimeout(
-        `/api/templates/${encodeURIComponent(id)}`,
-        {},
-        { timeoutMs: CLIENT_TIMEOUT_MS, label: 'The template service' },
-      );
-      const json = await resp.json();
-      // HttpError, not Error: the retry policy in QueryProvider reads the
-      // status off the thrown value, and a 401 that arrives as a bare Error is
-      // indistinguishable from a timeout, so it gets retried three times.
-      if (!resp.ok)
-        throw new HttpError(resp.status, json.error ?? 'Failed to load template');
-      return json as TemplateBundle;
-    },
+    queryFn: () => fetchTemplateBundle(id),
   });
+
+/**
+ * Asks for the bundle again outside the query, so a failure leaves the page as
+ * it was: the query's own refetch would put it in an error state, and the page
+ * renders an error state instead of the editor. On success the cache gets the
+ * fresh bundle. Resolves true when it did.
+ */
+export const useRecheckTemplate = (id: string) => {
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
+    try {
+      const fresh = await fetchTemplateBundle(id);
+      queryClient.setQueryData(templateKey(id), fresh);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [id, queryClient]);
+};
 
 export const usePublishTemplate = (id: string) =>
   useMutation<

@@ -15,13 +15,18 @@ jest.mock('@/hooks/useMixPanel', () => ({
   useMixPanel: () => ({ trackEvent: jest.fn() }),
 }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
+jest.mock('@sentry/nextjs', () => ({
+  captureException: jest.fn(),
+  captureMessage: jest.fn(),
+}));
 const mockWait = jest.fn();
 jest.mock('@/utils/waitForLicense', () => ({
+  ...jest.requireActual('@/utils/waitForLicense'),
   waitForLicense: (...args: unknown[]) => mockWait(...args),
 }));
 import { toast } from 'sonner';
 import { Form } from '@/app/app/create/components/Form/Form';
+import { LICENSE_LIST_QUERIES } from '@/utils/waitForLicense';
 
 // The Issued event's second topic is the new token id, as a uint256.
 const issued = (tokenId: number) => ({
@@ -34,7 +39,7 @@ const issued = (tokenId: number) => ({
 
 const create = (name: string) => {
   const onSuccess = jest.fn();
-  render(
+  const view = render(
     <QueryClientProvider client={new QueryClient()}>
       <Form onSuccess={onSuccess} />
     </QueryClientProvider>,
@@ -43,7 +48,7 @@ const create = (name: string) => {
     target: { value: name },
   });
   fireEvent.click(screen.getByRole('continue-button'));
-  return { onSuccess };
+  return { onSuccess, unmount: view.unmount };
 };
 
 describe('create developer license form', () => {
@@ -52,6 +57,7 @@ describe('create developer license form', () => {
     mockMint.mockReset().mockResolvedValue(issued(4321));
     mockWait.mockReset().mockResolvedValue('synced');
     (toast.success as jest.Mock).mockReset();
+    (toast.error as jest.Mock).mockReset();
   });
 
   it('waits for the new license to be listable before closing, and never asks for a refresh', async () => {
@@ -60,8 +66,9 @@ describe('create developer license form', () => {
     const { onSuccess } = create('Fleet');
 
     expect(await screen.findByText('Adding it to your licenses…')).toBeInTheDocument();
-    const [, tokenId, isReady] = mockWait.mock.calls[0];
+    const [, tokenId, isReady, options] = mockWait.mock.calls[0];
     expect(tokenId).toBe(4321);
+    expect(options).toEqual({ refresh: LICENSE_LIST_QUERIES });
     expect(isReady(null)).toBe(false);
     expect(isReady({ tokenId: 4321 })).toBe(true);
     expect(onSuccess).not.toHaveBeenCalled();
@@ -85,5 +92,28 @@ describe('create developer license form', () => {
     expect(toast.success).toHaveBeenCalledWith('Developer license “Fleet” created', {
       description: expect.stringContaining('appear in your list on its own'),
     });
+  });
+
+  it('reports a license minted without an Issued log as created, not failed', async () => {
+    mockMint.mockResolvedValue({ logs: [] });
+    const { onSuccess } = create('Fleet');
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(toast.success).toHaveBeenCalledWith('Developer license “Fleet” created');
+    expect(toast.error).not.toHaveBeenCalled();
+    expect(mockWait).not.toHaveBeenCalled();
+  });
+
+  it('does not close a dialog that was dismissed and opened again mid-wait', async () => {
+    let indexed!: (sync: string) => void;
+    mockWait.mockReturnValue(new Promise((resolve) => (indexed = resolve)));
+    const { onSuccess, unmount } = create('Fleet');
+    await screen.findByText('Adding it to your licenses…');
+
+    unmount();
+    indexed('synced');
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

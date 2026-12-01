@@ -46,8 +46,9 @@ export const EntitlementBanner: FC<Props> = ({ entitlement, onRetry, retrying })
             : entitlement.reason}
         </span>
         {entitlement.kind === 'license-required' && (
-          // The template page re-checks when this tab is shown again, so coming
-          // back after creating a license unlocks the editor on its own.
+          // Coming back to the template afterwards loads it afresh, and the
+          // template page also re-checks when its tab is shown again (a license
+          // made in another tab), so the editor unlocks with no reload.
           <Link href="/licenses" className="text-body-sm text-ink underline">
             {t('templateEditor.entitlement.createLicense')}
           </Link>

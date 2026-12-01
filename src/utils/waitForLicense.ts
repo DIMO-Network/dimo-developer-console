@@ -7,8 +7,8 @@ import { fetchIdentity } from '@/services/identityApi';
 // the chain. A transaction that has a receipt is done, but a read sent right
 // after it still answers with the old state, which is how the console ended up
 // telling people to refresh the page. This waits for Identity to catch up and
-// then refetches every Identity query on screen, so the change appears on its
-// own.
+// then refetches the queries on screen that show the change, so it appears on
+// its own.
 
 const INDEXED_LICENSE = gql(`
   query GetIndexedLicense($tokenId: Int!) {
@@ -18,6 +18,28 @@ const INDEXED_LICENSE = gql(`
     }
   }
 `);
+
+// Identity queries by operation name (identityQueryKey's second part). Only
+// these are refetched: any other page keeps its data, rather than being
+// refetched under someone who has moved on, where a failed refetch turns into
+// a page-level error.
+
+/** The ones that list a team's licenses: a new license shows up in these. */
+export const LICENSE_LIST_QUERIES = [
+  'GetAllLicensesForList',
+  'CheckHasDeveloperLicenses',
+  'GetDeveloperLicensesForWebhooks',
+];
+
+/** The ones that show a license's name: a rename shows up in these. */
+export const LICENSE_NAME_QUERIES = [
+  'GetAllLicensesForList',
+  'GetDeveloperLicensesForWebhooks',
+  'GetDeveloperLicense',
+  'DeveloperLicenseInfo',
+  'DeveloperLicenseByClientIdSummary',
+  'GetDeveloperLicenseAlias',
+];
 
 export interface IndexedLicense {
   tokenId: number;
@@ -33,12 +55,24 @@ export interface IndexedLicense {
 export type LicenseSync = 'synced' | 'pending';
 
 export interface WaitForLicenseOptions {
+  /** Operation names to refetch once Identity has the change. */
+  refresh: readonly string[];
   /** How long the caller is willing to keep its dialog open. */
   foregroundMs?: number;
-  /** How long to keep polling after that before giving up and reporting it. */
+  /** How long to poll in all, counted from the start, before giving up and reporting it. */
   backgroundMs?: number;
   intervalMs?: number;
 }
+
+/** Refetches the given Identity queries that are on screen; marks the rest stale. */
+export const refreshLicenseQueries = (
+  queryClient: QueryClient,
+  refresh: readonly string[],
+) =>
+  queryClient.invalidateQueries({
+    predicate: ({ queryKey: [root, operation] }) =>
+      root === 'identity' && refresh.includes(operation as string),
+  });
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -47,10 +81,11 @@ export async function waitForLicense(
   tokenId: number,
   isReady: (license: IndexedLicense | null) => boolean,
   {
+    refresh,
     foregroundMs = 20_000,
     backgroundMs = 120_000,
     intervalMs = 1_500,
-  }: WaitForLicenseOptions = {},
+  }: WaitForLicenseOptions,
 ): Promise<LicenseSync> {
   const deadline = Date.now() + backgroundMs;
 
@@ -62,9 +97,7 @@ export async function waitForLicense(
         const data = await fetchIdentity(INDEXED_LICENSE, { tokenId });
         if (isReady(data?.developerLicense ?? null)) {
           try {
-            // Every key from identityQueryKey starts with 'identity'. Queries on
-            // screen refetch now; the rest are marked stale for their next use.
-            await queryClient.invalidateQueries({ queryKey: ['identity'] });
+            await refreshLicenseQueries(queryClient, refresh);
           } catch (error) {
             Sentry.captureException(error);
           }

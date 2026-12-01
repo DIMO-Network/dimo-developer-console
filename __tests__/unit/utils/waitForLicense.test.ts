@@ -1,7 +1,13 @@
 import type { QueryClient } from '@tanstack/react-query';
 import * as Sentry from '@sentry/nextjs';
 import { fetchIdentity } from '@/services/identityApi';
-import { waitForLicense, type IndexedLicense } from '@/utils/waitForLicense';
+import * as generated from '@/gql/graphql';
+import {
+  LICENSE_LIST_QUERIES,
+  LICENSE_NAME_QUERIES,
+  waitForLicense,
+  type IndexedLicense,
+} from '@/utils/waitForLicense';
 
 jest.mock('@sentry/nextjs', () => ({
   captureException: jest.fn(),
@@ -32,6 +38,26 @@ const fakeQueryClient = () => {
 
 const license = { tokenId: 7, alias: 'fleet' };
 const exists = (l: IndexedLicense | null) => !!l;
+const REFRESH = ['GetAllLicensesForList'];
+
+// What the refetch reached, by query key: only the named Identity queries.
+const refreshed = (invalidateQueries: jest.Mock) => {
+  expect(invalidateQueries).toHaveBeenCalledTimes(1);
+  const [{ predicate }] = invalidateQueries.mock.calls[0];
+  const matches = (queryKey: unknown[]) => predicate({ queryKey });
+  return { matches };
+};
+
+describe('the license queries a change refetches', () => {
+  // A renamed query would silently stop being refetched: every name must be an
+  // operation codegen generated.
+  it.each([...new Set([...LICENSE_LIST_QUERIES, ...LICENSE_NAME_QUERIES])])(
+    '%s is a real Identity operation',
+    (name) => {
+      expect(generated).toHaveProperty(`${name}Document`);
+    },
+  );
+});
 
 describe('waitForLicense', () => {
   beforeEach(() => jest.useFakeTimers());
@@ -40,7 +66,10 @@ describe('waitForLicense', () => {
   it('polls Identity until the license is indexed, then refetches what is on screen', async () => {
     identityAnswers([null, null, license]);
     const { queryClient, invalidateQueries } = fakeQueryClient();
-    const result = waitForLicense(queryClient, 7, exists, { intervalMs: 1000 });
+    const result = waitForLicense(queryClient, 7, exists, {
+      refresh: REFRESH,
+      intervalMs: 1000,
+    });
 
     await jest.advanceTimersByTimeAsync(1000);
     expect(invalidateQueries).not.toHaveBeenCalled();
@@ -49,13 +78,20 @@ describe('waitForLicense', () => {
     await expect(result).resolves.toBe('synced');
     expect(fetchIdentity).toHaveBeenCalledTimes(3);
     expect(fetchIdentity).toHaveBeenCalledWith(expect.anything(), { tokenId: 7 });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['identity'] });
+    // The license list, in any variables; nothing else on the page.
+    const { matches } = refreshed(invalidateQueries);
+    expect(matches(['identity', 'GetAllLicensesForList', { owner: '0x1' }])).toBe(true);
+    expect(matches(['identity', 'GetVehicleDetail', { tokenId: 1 }])).toBe(false);
+    expect(matches(['template', 'GetAllLicensesForList'])).toBe(false);
   });
 
   it("treats Identity's not-found, or a failed request, as not indexed yet", async () => {
     identityAnswers([new Error('not found'), new Error('502'), license]);
     const { queryClient, invalidateQueries } = fakeQueryClient();
-    const result = waitForLicense(queryClient, 7, exists, { intervalMs: 1000 });
+    const result = waitForLicense(queryClient, 7, exists, {
+      refresh: REFRESH,
+      intervalMs: 1000,
+    });
     await jest.advanceTimersByTimeAsync(2000);
     await expect(result).resolves.toBe('synced');
     expect(invalidateQueries).toHaveBeenCalledTimes(1);
@@ -65,6 +101,7 @@ describe('waitForLicense', () => {
     identityAnswers([license, license, { ...license, alias: 'renamed' }]);
     const { queryClient } = fakeQueryClient();
     const result = waitForLicense(queryClient, 7, (l) => l?.alias === 'renamed', {
+      refresh: REFRESH,
       intervalMs: 1000,
     });
     await jest.advanceTimersByTimeAsync(2000);
@@ -77,6 +114,7 @@ describe('waitForLicense', () => {
     identityAnswers(answers);
     const { queryClient, invalidateQueries } = fakeQueryClient();
     const result = waitForLicense(queryClient, 7, exists, {
+      refresh: REFRESH,
       intervalMs: 1000,
       foregroundMs: 5000,
       backgroundMs: 60000,
@@ -88,13 +126,16 @@ describe('waitForLicense', () => {
 
     answers[0] = license;
     await jest.advanceTimersByTimeAsync(1000);
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['identity'] });
+    expect(
+      refreshed(invalidateQueries).matches(['identity', 'GetAllLicensesForList']),
+    ).toBe(true);
   });
 
   it('stops polling and reports it when Identity never catches up', async () => {
     identityAnswers([null]);
     const { queryClient, invalidateQueries } = fakeQueryClient();
     const result = waitForLicense(queryClient, 7, exists, {
+      refresh: REFRESH,
       intervalMs: 1000,
       foregroundMs: 2000,
       backgroundMs: 10000,
@@ -117,7 +158,9 @@ describe('waitForLicense', () => {
     identityAnswers([license]);
     const { queryClient, invalidateQueries } = fakeQueryClient();
     invalidateQueries.mockRejectedValueOnce(new Error('boom'));
-    await expect(waitForLicense(queryClient, 7, exists)).resolves.toBe('synced');
+    await expect(
+      waitForLicense(queryClient, 7, exists, { refresh: REFRESH }),
+    ).resolves.toBe('synced');
     expect(Sentry.captureException).toHaveBeenCalled();
   });
 });
