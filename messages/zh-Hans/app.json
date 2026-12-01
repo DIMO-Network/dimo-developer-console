@@ -41,8 +41,10 @@
   "create": {
     "preparing": "正在准备创建开发者许可证",
     "creating": "正在创建开发者许可证…",
+    "syncing": "正在添加到您的许可证列表…",
     "loading": "加载中",
-    "created": "开发者许可证已创建！请刷新页面查看更改。",
+    "created": "已创建开发者许可证“{name}”",
+    "stillSyncing": "显示所需时间比平时稍长，稍后会自动出现在列表中。",
     "nameInUse": "开发者许可证名称已被使用。请换一个名称重试。",
     "failed": "确认交易时出了点问题",
     "namePlaceholder": "我的项目"

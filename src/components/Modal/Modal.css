@@ -10,7 +10,9 @@
   }
 
   .dialog-content {
-    @apply flex flex-col;
+    /* A grid item: without min-w-0 its min-content width can push the panel
+       wider than its max-width and give it a horizontal scrollbar. */
+    @apply flex min-w-0 flex-col;
   }
 
   .dialog-action-content {

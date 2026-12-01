@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, type FC } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/Button';
 import { Title } from '@/components/Title';
@@ -13,6 +13,7 @@ import { EntitlementBanner } from '@/components/TemplateEditor/EntitlementBanner
 import {
   useTemplate,
   usePublishTemplate,
+  useRecheckTemplate,
   type PublishFailure,
 } from '@/hooks/queries/useTemplate';
 import { addTrim, toPayload } from '@/utils/templateGrid';
@@ -87,6 +88,35 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
     }
   };
 
+  // A read-only viewer is re-checked in place rather than told to reload. Same
+  // order as onReload: the fresh bundle is in hand before the draft is cleared,
+  // so the draft re-seeds from the new body, never under a newer version.
+  // Discarding it loses nothing: read only, there are no edits in it.
+  // A failed re-check changes nothing: the banner and its way forward stay.
+  const recheckTemplate = useRecheckTemplate(id);
+  const [rechecking, setRechecking] = useState(false);
+  const recheckAccess = useCallback(async () => {
+    setRechecking(true);
+    try {
+      if (await recheckTemplate()) setDraft(null);
+    } finally {
+      setRechecking(false);
+    }
+  }, [recheckTemplate]);
+
+  // Following the banner's link to create a license leaves this page, and
+  // coming back mounts it again, which fetches afresh. This covers a license
+  // created in another tab: check again whenever this tab is shown.
+  const licenseRequired = data?.entitlement.kind === 'license-required';
+  useEffect(() => {
+    if (!licenseRequired) return undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void recheckAccess();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [licenseRequired, recheckAccess]);
+
   const onPublish = async () => {
     if (!draft || loadedVersion === null) return;
     setServerErrors([]);
@@ -159,7 +189,16 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
             )}
           </header>
 
-          <EntitlementBanner entitlement={data.entitlement} />
+          <EntitlementBanner
+            entitlement={data.entitlement}
+            // Only when the check failed: a retry can't change any other answer.
+            onRetry={
+              data.entitlement.kind === 'unavailable'
+                ? () => void recheckAccess()
+                : undefined
+            }
+            retrying={rechecking}
+          />
 
           {published !== null && (
             <p className="text-body-sm text-fg">

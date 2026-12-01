@@ -66,7 +66,7 @@
     "add": "新增品牌",
     "loading": "正在載入品牌…",
     "none": "尚未設定品牌。",
-    "loadFailed": "無法載入品牌，請檢查您的網路連線並重新載入。",
+    "loadFailed": "無法載入品牌。",
     "workspaceFailed": "無法載入您的工作區，請重新登入後再試一次。",
     "deleteFailed": "無法刪除品牌，請再試一次。",
     "deleteTitle": "要刪除{name}嗎？",

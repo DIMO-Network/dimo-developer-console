@@ -207,7 +207,6 @@ const LicenseDetailsContent = ({ license, refetch }: LicenseDetailsContentProps)
         isOpen={isRenameOpen}
         setIsOpen={setIsRenameOpen}
         license={licenseFragment}
-        onSuccess={refetch}
       />
     </div>
   );

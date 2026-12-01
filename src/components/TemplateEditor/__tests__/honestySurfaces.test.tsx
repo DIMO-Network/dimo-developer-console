@@ -164,6 +164,31 @@ describe('EntitlementBanner', () => {
     expect(screen.getByRole('status')).toHaveTextContent('read only');
     expect(screen.getByRole('status')).not.toHaveTextContent(API_ENGLISH);
     expect(screen.getByTestId('read-only-warning')).toBeInTheDocument();
+    // Where to get one, not "then reload this page".
+    expect(
+      screen.getByRole('link', { name: 'Create a developer license' }),
+    ).toHaveAttribute('href', '/licenses');
+    expect(screen.getByRole('status')).not.toHaveTextContent(/reload/i);
+  });
+
+  it('offers to check again in place when the check itself failed', () => {
+    const onRetry = jest.fn();
+    render(
+      <EntitlementBanner
+        entitlement={{
+          kind: 'unavailable',
+          canPublish: false,
+          canSetHardwareTemplateId: false,
+          mintedVehicles: null,
+          reason: API_ENGLISH,
+          reasonDetail: { key: 'licenseUnavailable' },
+        }}
+        onRetry={onRetry}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('reads as read only, and says why, when the license could not be verified', () => {
@@ -181,7 +206,7 @@ describe('EntitlementBanner', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent("Access couldn't be checked");
     expect(screen.getByRole('status')).toHaveTextContent('read only');
-    expect(screen.getByRole('status')).toHaveTextContent('Reload in a moment');
+    expect(screen.getByRole('status')).toHaveTextContent('Try again in a moment');
     expect(screen.getByTestId('read-only-warning')).toBeInTheDocument();
   });
 

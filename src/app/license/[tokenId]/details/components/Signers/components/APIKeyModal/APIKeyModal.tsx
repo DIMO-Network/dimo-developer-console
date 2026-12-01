@@ -22,7 +22,9 @@ export const APIKeyModal: FC<Props> = ({ isOpen, apiKey, onClose }) => {
     maskWith: '*',
     unmaskedEndCharacters: 3,
     unmaskedStartCharacters: 3,
-    maxMaskedCharacters: 30,
+    // Total length, stars included. The stars carry nothing: 20 reads as a key
+    // and stays on one line in a phone-width dialog even at a 16px font.
+    maxMaskedCharacters: 20,
   });
 
   return (

@@ -36,6 +36,7 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
     data: configs,
     isPending,
     isError,
+    isFetching,
     error,
     refetch,
   } = useQuery({
@@ -64,9 +65,14 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
 
   if (isError) {
     return (
-      <p role="alert" className="py-12 text-center text-body-sm text-negative">
-        {t('table.loadError')}
-      </p>
+      <div className="flex flex-col items-center gap-3 py-12">
+        <p role="alert" className="text-center text-body-sm text-negative">
+          {t('table.loadError')}
+        </p>
+        <Button variant="secondary" loading={isFetching} onClick={() => void refetch()}>
+          {tCommon('actions.retry')}
+        </Button>
+      </div>
     );
   }
 

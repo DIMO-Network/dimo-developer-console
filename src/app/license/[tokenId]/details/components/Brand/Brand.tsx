@@ -33,6 +33,7 @@ interface Props {
 
 export const Brand: FC<Props> = ({ license }) => {
   const t = useTranslations('license');
+  const tCommon = useTranslations('common');
   const fragment = useFragment(BRAND_FRAGMENT, license);
   const isOwner = useIsLicenseOwner(fragment);
   const { currentUser } = useGlobalAccount();
@@ -46,6 +47,8 @@ export const Brand: FC<Props> = ({ license }) => {
   const [deleting, setDeleting] = useState<BrandView | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const createStarted = useRef(false);
+  // Bumped by "Try again" after a failed workspace creation, to run it again.
+  const [createAttempt, setCreateAttempt] = useState(0);
 
   const workspaceId = query.data?.workspace?.id ?? null;
   const brands = query.data?.brands ?? [];
@@ -92,7 +95,17 @@ export const Brand: FC<Props> = ({ license }) => {
     };
     void create();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [noWorkspace, isOwner, !!currentUser, licenseTokenId]);
+  }, [noWorkspace, isOwner, !!currentUser, licenseTokenId, createAttempt]);
+
+  const retryLoad = () => {
+    if (createError) {
+      createStarted.current = false;
+      setCreateError(null);
+      setCreateAttempt((n) => n + 1);
+      return;
+    }
+    void query.refetch();
+  };
 
   useEffect(() => {
     if (query.isError) Sentry.captureException(query.error);
@@ -172,9 +185,19 @@ export const Brand: FC<Props> = ({ license }) => {
             onSetDefault={handleSetDefault}
           />
         ) : loadError ? (
-          <p role="alert" className="text-body-sm text-negative">
-            {loadError}
-          </p>
+          <div className="flex flex-col items-start gap-3">
+            <p role="alert" className="text-body-sm text-negative">
+              {loadError}
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={query.isFetching}
+              onClick={retryLoad}
+            >
+              {tCommon('actions.retry')}
+            </Button>
+          </div>
         ) : (
           <div className="flex flex-col">
             {brands.length === 0 ? (

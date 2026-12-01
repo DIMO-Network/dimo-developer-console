@@ -1,8 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { Abi, encodeFunctionData } from 'viem';
 import * as Sentry from '@sentry/nextjs';
 
@@ -16,6 +17,7 @@ import { Title } from '@/components/Title';
 import { useContractGA } from '@/hooks/useContractGA';
 import { isLicenseAliasTooLong, LICENSE_ALIAS_TOO_LONG_KEY } from '@/utils/licenseAlias';
 import { assertUserOperation } from '@/utils/userOperation';
+import { LICENSE_NAME_QUERIES, waitForLicense } from '@/utils/waitForLicense';
 
 import configuration from '@/config';
 import DimoLicenseContract from '@/contracts/DimoLicenseContract.json';
@@ -26,22 +28,17 @@ interface IProps {
   isOpen: boolean;
   setIsOpen: (s: boolean) => void;
   license: { tokenId: number; alias?: string | null };
-  onSuccess?: () => Promise<void>;
 }
 
 interface IFormInputs {
   workspaceName: string;
 }
 
-export const WorkspaceNameModal: FC<IProps> = ({
-  isOpen,
-  setIsOpen,
-  license,
-  onSuccess,
-}) => {
+export const WorkspaceNameModal: FC<IProps> = ({ isOpen, setIsOpen, license }) => {
   const t = useTranslations('common');
   const [isLoading, setIsLoading] = useState(false);
   const { processTransactions } = useContractGA();
+  const queryClient = useQueryClient();
   const {
     register,
     handleSubmit,
@@ -56,14 +53,16 @@ export const WorkspaceNameModal: FC<IProps> = ({
     },
   });
 
+  // Seed from the alias as it is when the dialog opens, not as it was when the
+  // page mounted, or it reopens on the old name after a rename. Only on
+  // opening: a name that lands while it is open must not wipe what is typed.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!isOpen) {
-      reset();
-    }
-  }, [isOpen, reset]);
+    if (isOpen && !wasOpen.current) reset({ workspaceName: license.alias ?? '' });
+    wasOpen.current = isOpen;
+  }, [isOpen, license.alias, reset]);
 
-  const setLicenseAlias = async ({ workspaceName: licenseAlias }: IFormInputs) => {
-    if (licenseAlias === license.alias) return;
+  const setLicenseAlias = async (licenseAlias: string) => {
     const transaction = {
       to: configuration.DLC_ADDRESS,
       value: BigInt(0),
@@ -78,17 +77,18 @@ export const WorkspaceNameModal: FC<IProps> = ({
     );
   };
 
-  const onSubmit = async (data: IFormInputs) => {
+  const close = () => {
+    setIsOpen(false);
+    setIsLoading(false);
+  };
+
+  const onSubmit = async ({ workspaceName }: IFormInputs) => {
+    const previousAlias = license.alias ?? null;
+    if (workspaceName === previousAlias) return close();
+
     setIsLoading(true);
     try {
-      await setLicenseAlias(data);
-      toast.success(t('workspaceName.updated'));
-      if (onSuccess) {
-        await onSuccess();
-      }
-      setIsOpen(false);
-      reset();
-      setIsLoading(false);
+      await setLicenseAlias(workspaceName);
     } catch (error) {
       setIsLoading(false);
       if (error instanceof Error) {
@@ -100,11 +100,36 @@ export const WorkspaceNameModal: FC<IProps> = ({
       }
       toast.error(t('workspaceName.failed'));
       Sentry.captureException(error);
+      return;
     }
+
+    // The rename is on chain. Hold the dialog until Identity reports this
+    // name, so the header behind it already shows it when the dialog closes.
+    // This name, not just a different one: an earlier rename may still be
+    // landing.
+    const sync = await waitForLicense(
+      queryClient,
+      license.tokenId,
+      (indexed) => indexed?.alias === workspaceName,
+      { refresh: LICENSE_NAME_QUERIES },
+    );
+    toast.success(
+      t('workspaceName.updated'),
+      sync === 'pending' ? { description: t('workspaceName.stillSyncing') } : undefined,
+    );
+    close();
   };
 
   return (
-    <Modal isOpen={isOpen} setIsOpen={setIsOpen} className="workspace-name-modal">
+    <Modal
+      isOpen={isOpen}
+      // Not dismissable mid-save: the save closes the dialog when it finishes,
+      // and would close a reopened one.
+      setIsOpen={(open) => {
+        if (!isLoading) setIsOpen(open);
+      }}
+      className="workspace-name-modal"
+    >
       <form className="workspace-name-content" onSubmit={handleSubmit(onSubmit)}>
         <div className="workspace-name-header">
           <Title className="text-panel-title" component="h3">

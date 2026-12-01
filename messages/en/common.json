@@ -312,14 +312,15 @@
       "unavailable": "Access couldn't be checked",
       "readOnly": "{title} — read only",
       "hardwareLocked": "Which hardware ships with a car is DIMO's call, so the hardware template field stays locked.",
+      "createLicense": "Create a developer license",
       "reason": {
         "curator": "You're a DIMO curator, so nothing here is locked for you.",
-        "licenseUnavailable": "We couldn't check your DIMO developer license just now, so nothing is editable. Reload in a moment and it should clear.",
+        "licenseUnavailable": "We couldn't check your DIMO developer license just now, so nothing is editable. Try again in a moment.",
         "create": "{via, select, owner {You hold DIMO developer license {license}. Nothing has been published for this model year yet, so you're writing the first one.} other {You sign for DIMO developer license {license}. Nothing has been published for this model year yet, so you're writing the first one.}}",
         "licensed": "{via, select, owner {You hold DIMO developer license {license}, and that's all it takes to publish changes here.} other {You sign for DIMO developer license {license}, and that's all it takes to publish changes here.}}",
-        "manufacturerUnavailable": "We couldn't check who holds the Manufacturer NFT for this make just now. Reload in a moment and it should clear.",
+        "manufacturerUnavailable": "We couldn't check who holds the Manufacturer NFT for this make just now. Try again in a moment.",
         "manufacturer": "You hold the {make} Manufacturer NFT (#{tokenId}), so this make is yours to edit.",
-        "licenseRequired": "Editing a template takes a DIMO developer license, and this account doesn't hold one or sign for one. Create one under Developer licenses, then reload this page.",
+        "licenseRequired": "Editing a template takes a DIMO developer license, and this account doesn't hold one or sign for one.",
         "license": "#{tokenId}",
         "licenseWithAlias": "#{tokenId}, {alias}",
         "vehicles": "{count, plural, =0 {No cars use it yet.} =1 {One car already uses it, so publishing changes how that car is described.} other {# cars already use it, so publishing changes how all of them are described.}}",
@@ -389,7 +390,8 @@
     "helpComma": "Comma-separated:"
   },
   "workspaceName": {
-    "updated": "Developer license name updated successfully. Refresh to see your changes.",
+    "updated": "Developer license renamed",
+    "stillSyncing": "The new name is taking a little longer than usual to show up. This page will update on its own.",
     "inUse": "Developer License name already in use. Please try again using a different name.",
     "failed": "Failed to update developer license name",
     "title": "Edit developer license name",

@@ -41,8 +41,10 @@
   "create": {
     "preparing": "正在準備建立開發者授權",
     "creating": "正在建立開發者授權…",
+    "syncing": "正在新增至您的授權清單…",
     "loading": "載入中",
-    "created": "開發者授權已建立！請重新整理頁面以查看變更。",
+    "created": "已建立開發者授權「{name}」",
+    "stillSyncing": "顯示所需時間比平常稍長，稍後會自動出現在清單中。",
     "nameInUse": "此開發者授權名稱已被使用，請改用其他名稱再試一次。",
     "failed": "確認交易時發生錯誤",
     "namePlaceholder": "我的專案"

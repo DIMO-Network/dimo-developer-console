@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import camry from '@/utils/__fixtures__/toyota_camry_2020.json';
 import { vehicleVocab } from '@/utils/__fixtures__/vehicleVocab';
 import { TemplateEditorView } from '../components/View';
@@ -9,6 +9,7 @@ const t = camry as unknown as Template;
 
 const publish = jest.fn();
 const refetch = jest.fn();
+const recheck = jest.fn();
 
 // A mutable bundle rather than a second module mock: the read-only branch is a
 // different entitlement, not a different module, and the component must derive
@@ -29,6 +30,7 @@ let bundle: {
 jest.mock('@/hooks/queries/useTemplate', () => ({
   useTemplate: () => ({ data: bundle, isLoading: false, error: null, refetch }),
   usePublishTemplate: () => ({ mutateAsync: publish, isPending: false }),
+  useRecheckTemplate: () => recheck,
 }));
 
 const authorBundle = (): typeof bundle => ({
@@ -57,6 +59,7 @@ describe('TemplateEditorView', () => {
     bundle = authorBundle();
     publish.mockReset().mockResolvedValue({ ...t, version: t.version + 1 });
     refetch.mockReset();
+    recheck.mockReset();
   });
 
   it('shows the current version and the author of the version it loaded', () => {
@@ -289,5 +292,71 @@ describe('TemplateEditorView', () => {
     screen
       .queryAllByRole('textbox')
       .forEach((field) => expect(field).toHaveAttribute('readonly'));
+  });
+
+  const lockedOut = (kind: string, key: 'licenseRequired' | 'licenseUnavailable') => ({
+    ...authorBundle(),
+    entitlement: {
+      kind,
+      canPublish: false,
+      canSetHardwareTemplateId: false,
+      mintedVehicles: 0,
+      reason: 'read only',
+      reasonDetail: { key } as Entitlement['reasonDetail'],
+    },
+  });
+  const showTab = () =>
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'visible',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+  it('checks the license again when the tab comes back, and unlocks without a reload', async () => {
+    bundle = lockedOut('license-required', 'licenseRequired');
+    // The license was created in the meantime: the re-check answers licensed.
+    recheck.mockImplementation(async () => {
+      bundle = authorBundle();
+      return true;
+    });
+    render(<TemplateEditorView id={t.id} />);
+    expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull();
+
+    showTab();
+
+    await waitFor(() => expect(recheck).toHaveBeenCalledTimes(1));
+    // Re-seeded from the fresh bundle, so nothing reads as changed.
+    expect(await screen.findByRole('button', { name: /^publish/i })).toBeDisabled();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the page as it was when the re-check fails', async () => {
+    bundle = lockedOut('license-required', 'licenseRequired');
+    recheck.mockResolvedValue(false);
+    render(<TemplateEditorView id={t.id} />);
+    showTab();
+    await waitFor(() => expect(recheck).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('status')).toHaveTextContent('A developer license is needed');
+    expect(
+      screen.getByRole('link', { name: 'Create a developer license' }),
+    ).toBeInTheDocument();
+  });
+
+  it('leaves an editor that can publish alone when the tab comes back', () => {
+    render(<TemplateEditorView id={t.id} />);
+    showTab();
+    expect(recheck).not.toHaveBeenCalled();
+  });
+
+  it('checks access again in place when the check itself failed', async () => {
+    bundle = lockedOut('unavailable', 'licenseUnavailable');
+    recheck.mockResolvedValue(false);
+    render(<TemplateEditorView id={t.id} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(recheck).toHaveBeenCalledTimes(1));
+    // Still failing: the banner and its button stay, no error page.
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeEnabled();
   });
 });
