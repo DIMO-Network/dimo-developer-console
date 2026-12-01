@@ -24,7 +24,7 @@ import {
   type SubjectKind,
 } from '@/services/subjects/graph';
 import type { TeamRole } from '@/types/team';
-import { TEXT_KEYS } from '@/app/license/vehicles/[clientId]/components/VehicleDetailsTable/constants';
+import { TEXT_KEYS } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable/constants';
 
 // A typo in a key renders the raw key in production, so every key the code can
 // ask for must exist in messages/en. Literal keys are found by scanning the
@@ -137,8 +137,9 @@ describe('common keys from tables', () => {
     '/vehicles',
     '/support',
     '/vehicles/1',
-    '/license/1/details',
+    '/license/1',
     '/license/1/sharing',
+    '/license/1/vehicles/2',
     '/license/vehicles/abc',
     '/webhooks/create/abc',
     '/webhooks/edit/abc/def',

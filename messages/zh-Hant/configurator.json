@@ -4,12 +4,6 @@
     "newTitle": "新增組態 | {appName}",
     "editTitle": "編輯組態 | {appName}"
   },
-  "breadcrumb": {
-    "licenseDetails": "授權詳細資訊",
-    "sdkConfigurator": "SDK組態工具",
-    "newConfiguration": "新增組態",
-    "editConfiguration": "編輯組態"
-  },
   "components": {
     "LoginWithDimo": "Login with DIMO",
     "ShareVehiclesWithDimo": "與DIMO共享車輛",
@@ -20,7 +14,6 @@
     "newConfiguration": "新增組態",
     "intro": "車主需要透過車輛共享連結，才能將資料權限授予您的應用程式。<docsLink>了解如何搭配LIWD使用configurationId</docsLink>"
   },
-  "licenseLoadError": "擷取授權詳細資訊時發生錯誤",
   "table": {
     "loading": "載入中…",
     "loadError": "無法載入組態，請重新載入以再試一次。",

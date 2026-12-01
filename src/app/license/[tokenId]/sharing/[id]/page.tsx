@@ -9,9 +9,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t('metadata.editTitle', { appName: configuration.appName }) };
 };
 
-const EditLIWDConfiguratorPage = ({
-  params,
-}: {
-  params: Promise<{ tokenId: string; id: string }>;
-}) => <View params={params} />;
+const EditLIWDConfiguratorPage = ({ params }: { params: Promise<{ id: string }> }) => (
+  <View params={params} />
+);
 export default EditLIWDConfiguratorPage;

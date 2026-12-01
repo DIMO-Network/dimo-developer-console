@@ -4,12 +4,6 @@
     "newTitle": "New configuration | {appName}",
     "editTitle": "Edit configuration | {appName}"
   },
-  "breadcrumb": {
-    "licenseDetails": "License details",
-    "sdkConfigurator": "SDK configurator",
-    "newConfiguration": "New configuration",
-    "editConfiguration": "Edit configuration"
-  },
   "components": {
     "LoginWithDimo": "Login with DIMO",
     "ShareVehiclesWithDimo": "Share vehicles with DIMO",
@@ -20,7 +14,6 @@
     "newConfiguration": "New configuration",
     "intro": "A vehicle sharing link is required for vehicle owners to grant data permissions to your application. <docsLink>Learn how to use the configurationId with LIWD</docsLink>"
   },
-  "licenseLoadError": "There was an error fetching the license details",
   "table": {
     "loading": "Loading…",
     "loadError": "Could not load configurations. Reload to try again.",
@@ -68,7 +61,7 @@
       "redirectUriRequired": "Redirect URI is required",
       "select": "Select",
       "noRedirectUri": "This license has no redirect URI yet, so a configuration can't be saved. Add one on the license's Config tab.",
-      "goToConfigTab": "Go to the Config tab",
+      "goToConfigTab": "Go to Developer access",
       "expirationDate": "Expiration date",
       "expirationDateSharingOnly": "Expiration date (sharing only)",
       "expirationDateRequired": "Expiration date is required",

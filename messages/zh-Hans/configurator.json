@@ -4,12 +4,6 @@
     "newTitle": "新建配置 | {appName}",
     "editTitle": "编辑配置 | {appName}"
   },
-  "breadcrumb": {
-    "licenseDetails": "许可证详情",
-    "sdkConfigurator": "SDK配置器",
-    "newConfiguration": "新建配置",
-    "editConfiguration": "编辑配置"
-  },
   "components": {
     "LoginWithDimo": "Login with DIMO",
     "ShareVehiclesWithDimo": "与DIMO共享车辆",
@@ -20,7 +14,6 @@
     "newConfiguration": "新建配置",
     "intro": "车主需要通过车辆共享链接向您的应用授予数据权限。<docsLink>了解如何在LIWD中使用configurationId</docsLink>"
   },
-  "licenseLoadError": "获取许可证详情时出错",
   "table": {
     "loading": "加载中…",
     "loadError": "无法加载配置，请刷新页面重试。",

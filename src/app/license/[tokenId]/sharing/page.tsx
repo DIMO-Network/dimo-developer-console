@@ -8,7 +8,5 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t('metadata.listTitle', { appName: configuration.appName }) };
 };
 
-const ConfiguratorListPage = ({ params }: { params: Promise<{ tokenId: string }> }) => (
-  <ListView params={params} />
-);
+const ConfiguratorListPage = () => <ListView />;
 export default ConfiguratorListPage;

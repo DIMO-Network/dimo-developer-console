@@ -7,41 +7,29 @@
     "teamEmptyBody": "团队所有者创建的许可证会显示在这里。"
   },
   "breadcrumbLicenses": "许可证",
+  "shell": {
+    "tabs": {
+      "vehicles": "Vehicles",
+      "sharing": "Sharing links",
+      "branding": "Branding",
+      "access": "Developer access"
+    },
+    "stats": {
+      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
+      "credits": "{credits} credits used",
+      "creditsNeedToken": "Create a developer token to see usage"
+    },
+    "newSharingLink": "New sharing link"
+  },
   "details": {
     "metadataTitle": "许可证详情 | {appName}",
-    "breadcrumbDetails": "许可证详情",
     "loadError": "获取许可证详情时出错",
     "fallbackName": "许可证#{tokenId}",
     "rename": "重命名",
-    "clientIdCopied": "客户端ID已复制！",
-    "tabs": {
-      "overview": "概览",
-      "config": "配置",
-      "vehicles": "车辆",
-      "brand": "品牌"
-    },
-    "vehiclesConnected": "已连接车辆",
-    "viewVehicles": "查看车辆 →"
-  },
-  "quickActions": {
-    "label": "快捷操作",
-    "generateApiKey": "🔑 生成API密钥",
-    "configureBranding": "🪪 配置品牌",
-    "setupSharing": "⚙️ 设置车辆共享",
-    "docs": "📖 文档"
+    "clientIdCopied": "客户端ID已复制！"
   },
   "usage": {
-    "creditsUsed": "已用点数",
-    "generateJwtHint": "生成JWT以查看用量",
-    "unavailable": "暂时无法获取用量",
-    "learnAboutCredits": "了解点数 →"
-  },
-  "vehiclesTab": {
-    "loadError": "加载车辆时出错",
-    "connectedVehicles": "已连接车辆",
-    "viewList": "查看车辆列表 →",
-    "vehicleList": "车辆列表",
-    "configureSharing": "配置共享"
+    "unavailable": "暂时无法获取用量"
   },
   "jwts": {
     "title": "开发者JWT",

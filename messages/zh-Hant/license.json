@@ -7,41 +7,29 @@
     "teamEmptyBody": "團隊擁有者建立的授權會顯示在這裡。"
   },
   "breadcrumbLicenses": "授權",
+  "shell": {
+    "tabs": {
+      "vehicles": "Vehicles",
+      "sharing": "Sharing links",
+      "branding": "Branding",
+      "access": "Developer access"
+    },
+    "stats": {
+      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
+      "credits": "{credits} credits used",
+      "creditsNeedToken": "Create a developer token to see usage"
+    },
+    "newSharingLink": "New sharing link"
+  },
   "details": {
     "metadataTitle": "授權詳細資訊 | {appName}",
-    "breadcrumbDetails": "授權詳細資訊",
     "loadError": "擷取授權詳細資訊時發生錯誤",
     "fallbackName": "授權#{tokenId}",
     "rename": "重新命名",
-    "clientIdCopied": "已複製用戶端ID！",
-    "tabs": {
-      "overview": "總覽",
-      "config": "設定檔",
-      "vehicles": "車輛",
-      "brand": "品牌"
-    },
-    "vehiclesConnected": "已連接的車輛",
-    "viewVehicles": "檢視車輛 →"
-  },
-  "quickActions": {
-    "label": "快速動作",
-    "generateApiKey": "🔑 產生API金鑰",
-    "configureBranding": "🪪 設定品牌",
-    "setupSharing": "⚙️ 設定車輛共享",
-    "docs": "📖 說明文件"
+    "clientIdCopied": "已複製用戶端ID！"
   },
   "usage": {
-    "creditsUsed": "已使用點數",
-    "generateJwtHint": "產生JWT即可查看用量",
-    "unavailable": "目前無法取得用量",
-    "learnAboutCredits": "了解點數 →"
-  },
-  "vehiclesTab": {
-    "loadError": "載入車輛時發生錯誤",
-    "connectedVehicles": "已連接的車輛",
-    "viewList": "檢視車輛清單 →",
-    "vehicleList": "車輛清單",
-    "configureSharing": "設定共享"
+    "unavailable": "目前無法取得用量"
   },
   "jwts": {
     "title": "開發者JWT",

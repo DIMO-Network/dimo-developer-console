@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useValidDeveloperLicenses } from '@/components/Webhooks/hooks/useValidDeveloperLicenses';
 import { DevLicenseSelector } from '@/components/Webhooks/components/DeveloperLicenseSelector';
-import { VehicleDetailsTable } from '@/app/license/vehicles/[clientId]/components/VehicleDetailsTable';
+import { VehicleDetailsTable } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable';
 import { QueryPageWrapper } from '@/components/QueryPageWrapper';
 import { Section, SectionHeader } from '@/components/Section';
 import { TextField } from '@/components/TextField';
@@ -139,6 +139,7 @@ const Content = () => {
               // A new JWT remounts the rows so each Last seen cell asks again.
               key={`${selected.clientId}:${filters.owner ?? ''}:${filters.tokenIdSearch ?? ''}:${isAuthenticatedAsDev}`}
               clientId={selected.clientId}
+              licenseTokenId={selected.tokenId!}
               owner={filters.owner}
               tokenIdSearch={filters.tokenIdSearch}
               showSources

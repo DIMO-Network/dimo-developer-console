@@ -8,10 +8,14 @@ describe('getPageTitle', () => {
     ['/', 'navigation.pageTitles.home'],
     ['/app', 'navigation.pageTitles.home'],
     ['/licenses', 'navigation.pageTitles.licenses'],
-    ['/license/42/details', 'navigation.pageTitles.licenseDetails'],
-    ['/license/42/sharing', 'navigation.pageTitles.sdkConfigurator'],
-    ['/license/42/sharing/new', 'navigation.pageTitles.sdkConfigurator'],
-    ['/license/42/sharing/cfg-1', 'navigation.pageTitles.sdkConfigurator'],
+    ['/license/42', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/vehicles', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/vehicles/190231', 'navigation.pageTitles.vehicle'],
+    ['/license/42/sharing', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/sharing/new', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/sharing/cfg-1', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/branding', 'navigation.pageTitles.licenseDetails'],
+    ['/license/42/access', 'navigation.pageTitles.licenseDetails'],
     ['/license/vehicles/0xabc', 'navigation.pageTitles.licensedVehicles'],
     ['/webhooks', 'navigation.pageTitles.webhooks'],
     ['/webhooks/create/0xabc', 'navigation.pageTitles.createWebhook'],
@@ -32,5 +36,6 @@ describe('getPageTitle', () => {
 
   it('returns undefined for an unknown path', () => {
     expect(getPageTitle('/this-does-not-exist')).toBeUndefined();
+    expect(getPageTitle('/license/42/details')).toBeUndefined();
   });
 });

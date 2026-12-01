@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { useQuery as useRestQuery } from '@tanstack/react-query';
 import { fetchJson } from '@/utils/fetchJson';
 import { Loader } from '@/components/Loader';
@@ -15,34 +14,19 @@ import {
   toFormValues,
 } from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { IConfiguration, updateConfiguration } from '@/actions/configurations';
-import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 import { toast } from 'sonner';
-import Link from 'next/link';
-import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
+import { useLicenseShell } from '@/app/license/[tokenId]/components/LicenseShellContext';
 
-export const View = ({
-  params,
-}: {
-  params: Promise<{ tokenId: string; id: string }>;
-}) => {
+export const View = ({ params }: { params: Promise<{ id: string }> }) => {
   const t = useTranslations('configurator');
-  const [tokenId, setTokenId] = useState<number>();
+  const { license, setTrail } = useLicenseShell();
   const [configurationId, setConfigurationId] = useState<string>();
-  const { data, loading, error } = useIdentityQuery(DEVELOPER_LICENSE_INFO, {
-    variables: { tokenId: tokenId as number },
-    skip: !tokenId,
-  });
 
   useEffect(() => {
-    const getTokenId = async () => {
-      const { tokenId: tokenIdParam } = await params;
-      setTokenId(Number(tokenIdParam));
-    };
     const getConfigurationId = async () => {
       const { id: configurationId } = await params;
       setConfigurationId(configurationId);
     };
-    void getTokenId();
     void getConfigurationId();
   }, [params]);
 
@@ -89,6 +73,12 @@ export const View = ({
     }
   }, [saved, configurationId, reset, t]);
 
+  const trail = saved ? saved.configuration_name || t('table.untitled') : null;
+  useEffect(() => {
+    setTrail(trail);
+    return () => setTrail(null);
+  }, [trail, setTrail]);
+
   useEffect(() => {
     if (!loadError) return;
     console.error(loadError);
@@ -113,47 +103,14 @@ export const View = ({
     }
   };
 
-  if (loading) {
-    return (
-      <div className="license-details-page">
-        <Loader isLoading={true} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="license-details-page">
-        <p>{t('licenseLoadError')}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-6">
-      <nav className="mb-2 flex items-center gap-1.5 text-label text-muted">
-        <Link
-          href={`/license/${tokenId}/details`}
-          className="transition-colors hover:text-ink"
-        >
-          {t('breadcrumb.licenseDetails')}
-        </Link>
-        <span>/</span>
-        <Link
-          href={licenseHref(tokenId as number, 'sharing')}
-          className="transition-colors hover:text-ink"
-        >
-          {t('breadcrumb.sdkConfigurator')}
-        </Link>
-        <span>/</span>
-        <span className="text-ink">{t('breadcrumb.editConfiguration')}</span>
-      </nav>
       <PageSubtitle subtitle={t('edit.subtitle')} />
       {(loadError || fillFailed) && <p>{t('edit.loadFailed')}</p>}
       {!loadError && !fillFailed && !filled && <Loader isLoading />}
-      {data?.developerLicense && filled && (
+      {filled && (
         <FormProvider {...methods}>
-          <ConfigurationForm license={data?.developerLicense} submit={submit} editing />
+          <ConfigurationForm license={license} submit={submit} editing />
         </FormProvider>
       )}
     </div>

@@ -1,9 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useIdentityQuery } from '@/hooks/useIdentityQuery';
-import { Loader } from '@/components/Loader';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { PageSubtitle } from '@/components/PageSubtitle';
 import { ConfigurationForm } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -11,27 +9,21 @@ import { DynamicFormProps } from '@/app/license/[tokenId]/sharing/components/Con
 import { buildConfiguration } from '@/app/license/[tokenId]/sharing/utils/configuration';
 import { saveConfiguration } from '@/actions/configurations';
 import { useRouter } from 'next/navigation';
-import { DEVELOPER_LICENSE_INFO } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 import { toast } from 'sonner';
-import Link from 'next/link';
 import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
+import { useLicenseShell } from '@/app/license/[tokenId]/components/LicenseShellContext';
 
-export const View = ({ params }: { params: Promise<{ tokenId: string }> }) => {
+export const View = () => {
   const t = useTranslations('configurator');
-  const [tokenId, setTokenId] = useState<number>();
-  const { data, loading, error } = useIdentityQuery(DEVELOPER_LICENSE_INFO, {
-    variables: { tokenId: tokenId as number },
-    skip: !tokenId,
-  });
+  const tLicense = useTranslations('license');
+  const { tokenId, license, setTrail } = useLicenseShell();
   const router = useRouter();
+  const trail = tLicense('shell.newSharingLink');
 
   useEffect(() => {
-    const getTokenId = async () => {
-      const { tokenId: tokenIdParam } = await params;
-      setTokenId(Number(tokenIdParam));
-    };
-    void getTokenId();
-  }, [params]);
+    setTrail(trail);
+    return () => setTrail(null);
+  }, [trail, setTrail]);
 
   const methods = useForm<DynamicFormProps>({
     mode: 'onChange',
@@ -56,54 +48,19 @@ export const View = ({ params }: { params: Promise<{ tokenId: string }> }) => {
 
       toast.success(t('new.created'));
 
-      router.replace(licenseHref(tokenId as number, 'sharing', id));
+      router.replace(licenseHref(tokenId, 'sharing', id));
     } catch (error) {
       console.log(error);
       toast.error(t('new.createFailed'));
     }
   };
 
-  if (loading) {
-    return (
-      <div className="license-details-page">
-        <Loader isLoading={true} />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="license-details-page">
-        <p>{t('licenseLoadError')}</p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex flex-col gap-6">
-      <nav className="mb-2 flex items-center gap-1.5 text-label text-muted">
-        <Link
-          href={`/license/${tokenId}/details`}
-          className="transition-colors hover:text-ink"
-        >
-          {t('breadcrumb.licenseDetails')}
-        </Link>
-        <span>/</span>
-        <Link
-          href={licenseHref(tokenId as number, 'sharing')}
-          className="transition-colors hover:text-ink"
-        >
-          {t('breadcrumb.sdkConfigurator')}
-        </Link>
-        <span>/</span>
-        <span className="text-ink">{t('breadcrumb.newConfiguration')}</span>
-      </nav>
       <PageSubtitle subtitle={t('new.subtitle')} />
-      {data?.developerLicense && (
-        <FormProvider {...methods}>
-          <ConfigurationForm license={data?.developerLicense} submit={submit} />
-        </FormProvider>
-      )}
+      <FormProvider {...methods}>
+        <ConfigurationForm license={license} submit={submit} />
+      </FormProvider>
     </div>
   );
 };

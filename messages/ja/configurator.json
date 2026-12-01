@@ -4,12 +4,6 @@
     "newTitle": "新しい構成 | {appName}",
     "editTitle": "構成を編集 | {appName}"
   },
-  "breadcrumb": {
-    "licenseDetails": "ライセンスの詳細",
-    "sdkConfigurator": "SDKコンフィギュレーター",
-    "newConfiguration": "新しい構成",
-    "editConfiguration": "構成を編集"
-  },
   "components": {
     "LoginWithDimo": "Login with DIMO",
     "ShareVehiclesWithDimo": "DIMOで車両を共有",
@@ -20,7 +14,6 @@
     "newConfiguration": "新しい構成",
     "intro": "車両オーナーがアプリケーションにデータの権限を付与するには、車両共有リンクが必要です。<docsLink>LIWDでconfigurationIdを使用する方法を見る</docsLink>"
   },
-  "licenseLoadError": "ライセンスの詳細の取得中にエラーが発生しました",
   "table": {
     "loading": "読み込み中…",
     "loadError": "構成を読み込めませんでした。再読み込みしてもう一度お試しください。",

@@ -7,41 +7,29 @@
     "teamEmptyBody": "Aquí aparecen las licencias que crea el propietario del equipo."
   },
   "breadcrumbLicenses": "Licencias",
+  "shell": {
+    "tabs": {
+      "vehicles": "Vehicles",
+      "sharing": "Sharing links",
+      "branding": "Branding",
+      "access": "Developer access"
+    },
+    "stats": {
+      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
+      "credits": "{credits} credits used",
+      "creditsNeedToken": "Create a developer token to see usage"
+    },
+    "newSharingLink": "New sharing link"
+  },
   "details": {
     "metadataTitle": "Detalles de la licencia | {appName}",
-    "breadcrumbDetails": "Detalles de la licencia",
     "loadError": "Hubo un error al obtener los detalles de la licencia",
     "fallbackName": "Licencia #{tokenId}",
     "rename": "Renombrar",
-    "clientIdCopied": "¡ID de cliente copiado!",
-    "tabs": {
-      "overview": "Resumen",
-      "config": "Ajustes",
-      "vehicles": "Vehículos",
-      "brand": "Marca"
-    },
-    "vehiclesConnected": "Vehículos conectados",
-    "viewVehicles": "Ver vehículos →"
-  },
-  "quickActions": {
-    "label": "Acciones rápidas",
-    "generateApiKey": "🔑 Generar clave de API",
-    "configureBranding": "🪪 Configurar marca",
-    "setupSharing": "⚙️ Configurar uso compartido",
-    "docs": "📖 Docs"
+    "clientIdCopied": "¡ID de cliente copiado!"
   },
   "usage": {
-    "creditsUsed": "Créditos usados",
-    "generateJwtHint": "Genera un JWT para ver el uso",
-    "unavailable": "Uso no disponible en este momento",
-    "learnAboutCredits": "Más sobre los créditos →"
-  },
-  "vehiclesTab": {
-    "loadError": "Error al cargar los vehículos",
-    "connectedVehicles": "Vehículos conectados",
-    "viewList": "Ver lista de vehículos →",
-    "vehicleList": "Lista de vehículos",
-    "configureSharing": "Configurar uso compartido"
+    "unavailable": "Uso no disponible en este momento"
   },
   "jwts": {
     "title": "JWT de desarrollador",

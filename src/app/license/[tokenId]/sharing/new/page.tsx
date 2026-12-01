@@ -9,9 +9,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t('metadata.newTitle', { appName: configuration.appName }) };
 };
 
-const NewConfiguratorPage = ({ params }: { params: Promise<{ tokenId: string }> }) => (
+const NewConfiguratorPage = () => (
   <OwnerOnly feature="configurations">
-    <View params={params} />
+    <View />
   </OwnerOnly>
 );
 export default NewConfiguratorPage;

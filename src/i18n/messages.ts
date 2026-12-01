@@ -35,7 +35,7 @@ export const SECTION_MESSAGES = {
   '/': ['app'],
   '/app': ['app'],
   '/connections': ['connections'],
-  '/license/[tokenId]': ['app', 'configurator', 'license'],
+  '/license/[tokenId]': ['app', 'configurator', 'license', 'vehicles'],
   '/license/vehicles': ['license'],
   '/licenses': ['app', 'license', 'licenses'],
   '/settings': ['settings'],

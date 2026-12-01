@@ -1,7 +1,7 @@
 'use client';
 
 import { Section, SectionHeader } from '@/components/Section';
-import { VehicleDetailsTable } from '@/app/license/vehicles/[clientId]/components/VehicleDetailsTable';
+import { VehicleDetailsTable } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable';
 import { use } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { gql } from '@/gql';
@@ -10,13 +10,16 @@ import { Title } from '@/components/Title';
 import configuration from '@/config';
 import Link from 'next/link';
 import { MAKES } from '@/app/app/list/components/VehicleSimulator/constants';
-import { VEHICLES_BY_CLIENT_ID } from '@/app/license/vehicles/[clientId]/components/VehicleDetailsTable';
+import { VEHICLES_BY_CLIENT_ID } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable';
 
 const IS_TESTNET = configuration.CONTRACT_NETWORK === BigInt(80_002);
 const SIMULATOR_MAKE_LABELS = new Set(MAKES.map((m) => m.label));
 
 const DEVELOPER_LICENSE_VEHICLE_DETAILS = gql(`
   query DeveloperLicenseVehiclesQuery($clientId: Address!) {
+    developerLicense(by: { clientId: $clientId }) {
+      tokenId
+    }
     vehicles(first: 0, filterBy: { privileged: $clientId }) {
       totalCount
     }
@@ -66,7 +69,12 @@ export const View = ({ params }: { params: Promise<{ clientId: string }> }) => {
       </Section>
       <Section>
         <SectionHeader title={t('vehicles.vehicleDetails')} />
-        <VehicleDetailsTable clientId={clientId} />
+        {data?.developerLicense && (
+          <VehicleDetailsTable
+            clientId={clientId}
+            licenseTokenId={data.developerLicense.tokenId}
+          />
+        )}
       </Section>
     </div>
   );

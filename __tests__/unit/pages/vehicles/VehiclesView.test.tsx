@@ -11,7 +11,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/components/Webhooks/hooks/useValidDeveloperLicenses', () => ({
   useValidDeveloperLicenses: jest.fn(),
 }));
-jest.mock('@/app/license/vehicles/[clientId]/components/VehicleDetailsTable', () => ({
+jest.mock('@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable', () => ({
   VehicleDetailsTable: (props: Record<string, unknown>) => (
     <div data-testid="table">{JSON.stringify(props)}</div>
   ),

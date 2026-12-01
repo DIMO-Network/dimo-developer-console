@@ -23,6 +23,7 @@ import { configurationLink } from '@/app/license/[tokenId]/sharing/utils/configu
 import { OwnerAction } from '@/components/OwnerOnly';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 export const USER_CONFIG_FRAGMENT = gql(`
   fragment UserConfigurationFragment on DeveloperLicense {
@@ -219,7 +220,7 @@ export const ConfigurationForm: FC<Props> = ({ license, submit, editing = false 
               <p className="text-label font-normal text-muted">
                 {t('form.connection.noRedirectUri')}{' '}
                 <Link
-                  href={`/license/${fragment.tokenId}/details?tab=config`}
+                  href={licenseHref(fragment.tokenId, 'access')}
                   className="text-ink underline"
                 >
                   {t('form.connection.goToConfigTab')}

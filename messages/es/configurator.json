@@ -4,12 +4,6 @@
     "newTitle": "Nueva configuración | {appName}",
     "editTitle": "Editar configuración | {appName}"
   },
-  "breadcrumb": {
-    "licenseDetails": "Detalles de la licencia",
-    "sdkConfigurator": "Configurador del SDK",
-    "newConfiguration": "Nueva configuración",
-    "editConfiguration": "Editar configuración"
-  },
   "components": {
     "LoginWithDimo": "Login with DIMO",
     "ShareVehiclesWithDimo": "Compartir vehículos con DIMO",
@@ -20,7 +14,6 @@
     "newConfiguration": "Nueva configuración",
     "intro": "Los propietarios de vehículos necesitan un enlace para compartir vehículos para otorgar permisos de datos a tu aplicación. <docsLink>Aprende a usar el configurationId con LIWD</docsLink>"
   },
-  "licenseLoadError": "Hubo un error al obtener los detalles de la licencia",
   "table": {
     "loading": "Cargando…",
     "loadError": "No se pudieron cargar las configuraciones. Vuelve a cargar la página para intentarlo de nuevo.",

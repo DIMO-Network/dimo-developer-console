@@ -8,7 +8,7 @@ import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { useQuery as useRestQuery } from '@tanstack/react-query';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { ContentCopyIcon, WarningAmberIcon } from '@/components/Icons';
-import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/details/components/Vehicles';
+import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/vehicleCountQuery';
 import type { IConfigurationListItem } from '@/actions/configurations';
 import { fetchJson } from '@/utils/fetchJson';
 import { toast } from 'sonner';
@@ -72,7 +72,7 @@ export const LicenseCard = (props: {
   return (
     <Card
       className={classNames('license-card cursor-pointer', props.className)}
-      onClick={() => router.push(`/license/${license.tokenId}/details`)}
+      onClick={() => router.push(`/license/${license.tokenId}`)}
     >
       <div className="content">
         {/* Header */}
@@ -91,7 +91,7 @@ export const LicenseCard = (props: {
               <BubbleLoader isLoading isSmall />
             ) : (
               <Anchor
-                href={`/license/vehicles/${license.clientId}`}
+                href={licenseHref(license.tokenId, 'vehicles')}
                 className="license-card-metric"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -148,7 +148,7 @@ export const LicenseCard = (props: {
 
         {/* CTA */}
         <Link
-          href={`/license/${license.tokenId}/details`}
+          href={`/license/${license.tokenId}`}
           className="button secondary w-full"
           onClick={(e) => e.stopPropagation()}
         >

@@ -1,5 +1,5 @@
 import type { LicenseSignerRecord } from '@/types/team';
-import { CONSOLE_KEY_NOTE } from './details/components/Signers/consoleAccessCopy';
+import { CONSOLE_KEY_NOTE } from './access/components/Signers/consoleAccessCopy';
 import { licenseHref } from './licenseRoutes';
 
 export const countApiKeys = ({
