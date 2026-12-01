@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useFragment } from '@/gql';
 import { SignerFragmentFragmentDoc } from '@/gql/graphql';
 import type { IConfigurationListItem } from '@/actions/configurations';
+import { useTeam } from '@/hooks/useTeam';
 import { useLicenseSignerRegistry } from '@/hooks/useLicenseSignerRegistry';
 import { fetchJson } from '@/utils/fetchJson';
 import type { LicenseSignerRecord } from '@/types/team';
@@ -18,6 +19,7 @@ export const useSetupChecklist = () => {
   const { signers, redirectURIs } = useFragment(SignerFragmentFragmentDoc, license);
   const { uris } = useRedirectUris(redirectURIs.nodes);
   const registry = useLicenseSignerRegistry(tokenId);
+  const { activeTeam, isLoading: teamLoading } = useTeam();
   // Same key and fetch as ConfigurationList, so the two share one cached list.
   const configs = useQuery({
     queryKey: ['configurations', summary.clientId],
@@ -32,7 +34,8 @@ export const useSetupChecklist = () => {
       setupProgress({
         tokenId,
         redirectUriCount: uris.length,
-        // Without the registry, every Identity signer counts as a key.
+        // Without the registry (failed, or no team to read it for), every
+        // Identity signer counts as a key.
         apiKeyCount: countApiKeys({
           signers: signers.nodes.map((n) => n.address),
           registry: registry.isLoaded ? registry.byAddress : NO_RECORDS,
@@ -42,6 +45,9 @@ export const useSetupChecklist = () => {
     [tokenId, uris, signers.nodes, registry.isLoaded, registry.byAddress, configs.data],
   );
 
-  const loaded = (registry.isLoaded || registry.isError) && !configs.isPending;
+  // The registry query stays disabled with no team, so that settles it too.
+  const registrySettled =
+    registry.isLoaded || registry.isError || (!teamLoading && !activeTeam);
+  const loaded = registrySettled && !configs.isPending;
   return { visible: isOwner && loaded && !progress.complete, progress };
 };
