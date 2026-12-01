@@ -166,12 +166,7 @@
     "copied": "API密钥已复制！"
   },
   "vehicles": {
-    "metadataTitle": "已授权车辆 | {appName}",
-    "loadError": "获取车辆详情时出错",
-    "breadcrumbVehicles": "车辆",
-    "connectedVehicles": "已连接车辆",
-    "testVehicles": "（{count, plural, other {#辆测试车辆}}）",
-    "vehicleDetails": "车辆详情"
+    "metadataTitle": "已授权车辆 | {appName}"
   },
   "renounce": {
     "title": "放弃车辆访问权限？",

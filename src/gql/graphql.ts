@@ -28,6 +28,27 @@ export type GetVehicleCountByClientIdQueryVariables = Exact<{
 
 export type GetVehicleCountByClientIdQuery = { vehicles: { totalCount: number } };
 
+export type GetVehicleDetailQueryVariables = Exact<{
+  tokenId: number;
+}>;
+
+
+export type GetVehicleDetailQuery = { vehicle: { tokenId: number, tokenDID: string, owner: any, mintedAt: any, imageURI: string, definition: { id: string | null, make: string | null, model: string | null, year: number | null } | null, aftermarketDevice: { tokenId: number, tokenDID: string, address: any, serial: string | null, pairedAt: any, mintedAt: any, manufacturer: { name: string } } | null, syntheticDevice: { tokenId: number, tokenDID: string, address: any, mintedAt: any, connection: { name: string, address: any } } | null, sacds: { nodes: Array<{ grantee: any, permissions: string, createdAt: any, expiresAt: any, source: string }> }, privileges: { nodes: Array<{ id: number, user: any, setAt: any, expiresAt: any }> } } | null };
+
+export type GetDeveloperLicenseAliasQueryVariables = Exact<{
+  clientId: any;
+}>;
+
+
+export type GetDeveloperLicenseAliasQuery = { developerLicense: { alias: string | null, clientId: any } | null };
+
+export type GetAccountSacdsQueryVariables = Exact<{
+  address: any;
+}>;
+
+
+export type GetAccountSacdsQuery = { account: { address: any, sacds: { nodes: Array<{ grantee: any, permissions: string, createdAt: any, expiresAt: any, source: string }> } } | null };
+
 export type GetVehiclesByClientIdQueryVariables = Exact<{
   clientId: any;
   owner?: any;
@@ -50,20 +71,6 @@ export type GetVehicleForLicenseQuery = { vehicle: { tokenId: number, tokenDID: 
 
 export type DeveloperLicenseSummariesOnConnectionFragment = { nodes: Array<{ ' $fragmentRefs'?: { 'DeveloperLicenseSummaryFragmentFragment': DeveloperLicenseSummaryFragmentFragment } }> } & { ' $fragmentName'?: 'DeveloperLicenseSummariesOnConnectionFragment' };
 
-export type DeveloperLicenseVehiclesQueryQueryVariables = Exact<{
-  clientId: any;
-}>;
-
-
-export type DeveloperLicenseVehiclesQueryQuery = { developerLicense: { tokenId: number } | null, vehicles: { totalCount: number } };
-
-export type DeveloperLicenseByClientIdSummaryQueryVariables = Exact<{
-  clientId: any;
-}>;
-
-
-export type DeveloperLicenseByClientIdSummaryQuery = { developerLicense: { tokenId: number, alias: string | null, clientId: any } | null };
-
 export type GetAllLicensesForListQueryVariables = Exact<{
   owner: any;
 }>;
@@ -71,26 +78,12 @@ export type GetAllLicensesForListQueryVariables = Exact<{
 
 export type GetAllLicensesForListQuery = { developerLicenses: { ' $fragmentRefs'?: { 'DeveloperLicenseSummariesOnConnectionFragment': DeveloperLicenseSummariesOnConnectionFragment } } };
 
-export type GetVehicleDetailQueryVariables = Exact<{
-  tokenId: number;
-}>;
-
-
-export type GetVehicleDetailQuery = { vehicle: { tokenId: number, tokenDID: string, owner: any, mintedAt: any, imageURI: string, definition: { id: string | null, make: string | null, model: string | null, year: number | null } | null, aftermarketDevice: { tokenId: number, tokenDID: string, address: any, serial: string | null, pairedAt: any, mintedAt: any, manufacturer: { name: string } } | null, syntheticDevice: { tokenId: number, tokenDID: string, address: any, mintedAt: any, connection: { name: string, address: any } } | null, sacds: { nodes: Array<{ grantee: any, permissions: string, createdAt: any, expiresAt: any, source: string }> }, privileges: { nodes: Array<{ id: number, user: any, setAt: any, expiresAt: any }> } } | null };
-
-export type GetDeveloperLicenseAliasQueryVariables = Exact<{
+export type DeveloperLicenseByClientIdSummaryQueryVariables = Exact<{
   clientId: any;
 }>;
 
 
-export type GetDeveloperLicenseAliasQuery = { developerLicense: { alias: string | null, clientId: any } | null };
-
-export type GetAccountSacdsQueryVariables = Exact<{
-  address: any;
-}>;
-
-
-export type GetAccountSacdsQuery = { account: { address: any, sacds: { nodes: Array<{ grantee: any, permissions: string, createdAt: any, expiresAt: any, source: string }> } } | null };
+export type DeveloperLicenseByClientIdSummaryQuery = { developerLicense: { tokenId: number, alias: string | null, clientId: any } | null };
 
 export type DeveloperLicenseSummaryFragmentFragment = { alias: string | null, tokenId: number, clientId: any, owner: any } & { ' $fragmentName'?: 'DeveloperLicenseSummaryFragmentFragment' };
 
@@ -287,106 +280,6 @@ export const GetVehicleCountByClientIdDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<GetVehicleCountByClientIdQuery, GetVehicleCountByClientIdQueryVariables>;
-export const GetVehiclesByClientIdDocument = new TypedDocumentString(`
-    query GetVehiclesByClientId($clientId: Address!, $owner: Address, $first: Int, $last: Int, $before: String, $after: String) {
-  vehicles(
-    filterBy: { privileged: $clientId, owner: $owner }
-    first: $first
-    last: $last
-    before: $before
-    after: $after
-  ) {
-    totalCount
-    pageInfo {
-      startCursor
-      endCursor
-      hasNextPage
-      hasPreviousPage
-    }
-    nodes {
-      tokenId
-      tokenDID
-      definition {
-        make
-        model
-        year
-      }
-      aftermarketDevice {
-        manufacturer {
-          name
-        }
-      }
-      syntheticDevice {
-        connection {
-          name
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GetVehiclesByClientIdQuery, GetVehiclesByClientIdQueryVariables>;
-export const GetVehicleForLicenseDocument = new TypedDocumentString(`
-    query GetVehicleForLicense($tokenId: Int!, $clientId: Address!) {
-  vehicle(tokenId: $tokenId) {
-    tokenId
-    tokenDID
-    definition {
-      make
-      model
-      year
-    }
-    aftermarketDevice {
-      manufacturer {
-        name
-      }
-    }
-    syntheticDevice {
-      connection {
-        name
-      }
-    }
-    sacd(grantee: $clientId) {
-      permissions
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<GetVehicleForLicenseQuery, GetVehicleForLicenseQueryVariables>;
-export const DeveloperLicenseVehiclesQueryDocument = new TypedDocumentString(`
-    query DeveloperLicenseVehiclesQuery($clientId: Address!) {
-  developerLicense(by: { clientId: $clientId }) {
-    tokenId
-  }
-  vehicles(first: 0, filterBy: { privileged: $clientId }) {
-    totalCount
-  }
-}
-    `) as unknown as TypedDocumentString<DeveloperLicenseVehiclesQueryQuery, DeveloperLicenseVehiclesQueryQueryVariables>;
-export const DeveloperLicenseByClientIdSummaryDocument = new TypedDocumentString(`
-    query DeveloperLicenseByClientIdSummary($clientId: Address!) {
-  developerLicense(by: { clientId: $clientId }) {
-    tokenId
-    alias
-    clientId
-  }
-}
-    `) as unknown as TypedDocumentString<DeveloperLicenseByClientIdSummaryQuery, DeveloperLicenseByClientIdSummaryQueryVariables>;
-export const GetAllLicensesForListDocument = new TypedDocumentString(`
-    query GetAllLicensesForList($owner: Address!) {
-  developerLicenses(first: 100, filterBy: { owner: $owner }) {
-    ...DeveloperLicenseSummariesOnConnection
-  }
-}
-    fragment DeveloperLicenseSummariesOnConnection on DeveloperLicenseConnection {
-  nodes {
-    ...DeveloperLicenseSummaryFragment
-  }
-}
-fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
-  alias
-  tokenId
-  clientId
-  owner
-}`) as unknown as TypedDocumentString<GetAllLicensesForListQuery, GetAllLicensesForListQueryVariables>;
 export const GetVehicleDetailDocument = new TypedDocumentString(`
     query GetVehicleDetail($tokenId: Int!) {
   vehicle(tokenId: $tokenId) {
@@ -466,6 +359,96 @@ export const GetAccountSacdsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<GetAccountSacdsQuery, GetAccountSacdsQueryVariables>;
+export const GetVehiclesByClientIdDocument = new TypedDocumentString(`
+    query GetVehiclesByClientId($clientId: Address!, $owner: Address, $first: Int, $last: Int, $before: String, $after: String) {
+  vehicles(
+    filterBy: { privileged: $clientId, owner: $owner }
+    first: $first
+    last: $last
+    before: $before
+    after: $after
+  ) {
+    totalCount
+    pageInfo {
+      startCursor
+      endCursor
+      hasNextPage
+      hasPreviousPage
+    }
+    nodes {
+      tokenId
+      tokenDID
+      definition {
+        make
+        model
+        year
+      }
+      aftermarketDevice {
+        manufacturer {
+          name
+        }
+      }
+      syntheticDevice {
+        connection {
+          name
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<GetVehiclesByClientIdQuery, GetVehiclesByClientIdQueryVariables>;
+export const GetVehicleForLicenseDocument = new TypedDocumentString(`
+    query GetVehicleForLicense($tokenId: Int!, $clientId: Address!) {
+  vehicle(tokenId: $tokenId) {
+    tokenId
+    tokenDID
+    definition {
+      make
+      model
+      year
+    }
+    aftermarketDevice {
+      manufacturer {
+        name
+      }
+    }
+    syntheticDevice {
+      connection {
+        name
+      }
+    }
+    sacd(grantee: $clientId) {
+      permissions
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<GetVehicleForLicenseQuery, GetVehicleForLicenseQueryVariables>;
+export const GetAllLicensesForListDocument = new TypedDocumentString(`
+    query GetAllLicensesForList($owner: Address!) {
+  developerLicenses(first: 100, filterBy: { owner: $owner }) {
+    ...DeveloperLicenseSummariesOnConnection
+  }
+}
+    fragment DeveloperLicenseSummariesOnConnection on DeveloperLicenseConnection {
+  nodes {
+    ...DeveloperLicenseSummaryFragment
+  }
+}
+fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
+  alias
+  tokenId
+  clientId
+  owner
+}`) as unknown as TypedDocumentString<GetAllLicensesForListQuery, GetAllLicensesForListQueryVariables>;
+export const DeveloperLicenseByClientIdSummaryDocument = new TypedDocumentString(`
+    query DeveloperLicenseByClientIdSummary($clientId: Address!) {
+  developerLicense(by: { clientId: $clientId }) {
+    tokenId
+    alias
+    clientId
+  }
+}
+    `) as unknown as TypedDocumentString<DeveloperLicenseByClientIdSummaryQuery, DeveloperLicenseByClientIdSummaryQueryVariables>;
 export const GetDeveloperLicensesForWebhooksDocument = new TypedDocumentString(`
     query GetDeveloperLicensesForWebhooks($owner: Address!) {
   developerLicenses(first: 100, filterBy: { owner: $owner }) {

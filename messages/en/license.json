@@ -166,12 +166,7 @@
     "copied": "API key copied!"
   },
   "vehicles": {
-    "metadataTitle": "Licensed vehicles | {appName}",
-    "loadError": "Something went wrong fetching the vehicle details",
-    "breadcrumbVehicles": "Vehicles",
-    "connectedVehicles": "Connected vehicles",
-    "testVehicles": "({count, plural, one {# test vehicle} other {# test vehicles}})",
-    "vehicleDetails": "Vehicle details"
+    "metadataTitle": "Licensed vehicles | {appName}"
   },
   "renounce": {
     "title": "Renounce vehicle access?",

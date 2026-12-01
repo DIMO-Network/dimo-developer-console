@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "Vehicles | {appName}",
-    "licensesNeedRedirectUri": "This team's licenses need a redirect URI first.",
-    "teamNoLicenses": "This team has no developer licenses yet.",
-    "addRedirectUri": "Add a redirect URI to your license to see the vehicles shared with it.",
-    "createLicense": "Create a developer license to see the vehicles shared with it.",
     "goToLicenses": "Go to licenses",
     "sharedVehicles": "Shared vehicles",
     "searchPlaceholder": "Search by token ID or owner address",
@@ -12,6 +8,10 @@
     "invalidSearch": "Enter a token ID or a full 0x address.",
     "jwtMessage": "Generate a developer JWT to see when each vehicle was last seen.",
     "licensesError": "There was a problem fetching your developer licenses"
+  },
+  "redirect": {
+    "notShared": "This vehicle isn't shared with any of your licenses.",
+    "licenseNotFound": "We couldn't find that license."
   },
   "header": {
     "fallbackName": "Vehicle {tokenId}",

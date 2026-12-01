@@ -18,8 +18,8 @@ jest.mock('@/app/license/[tokenId]/branding/components/BrandingTab', () => ({
 jest.mock('@/app/license/[tokenId]/access/components/AccessTab', () => ({
   AccessTab: () => null,
 }));
-jest.mock('@/app/license/vehicles/[clientId]/components/View/View', () => ({
-  View: () => null,
+jest.mock('@/app/vehicles/components/LicenseVehiclesRedirect', () => ({
+  LicenseVehiclesRedirect: () => null,
 }));
 jest.mock('@/components/OwnerOnly', () => ({ OwnerOnly: () => null }));
 jest.mock('@/layouts/AuthorizedLayout/AuthorizedLayout', () => ({

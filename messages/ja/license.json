@@ -166,12 +166,7 @@
     "copied": "APIキーをコピーしました"
   },
   "vehicles": {
-    "metadataTitle": "ライセンス対象の車両 | {appName}",
-    "loadError": "車両の詳細の取得中に問題が発生しました",
-    "breadcrumbVehicles": "車両",
-    "connectedVehicles": "接続済みの車両",
-    "testVehicles": "（{count, plural, other {テスト車両#台}}）",
-    "vehicleDetails": "車両の詳細"
+    "metadataTitle": "ライセンス対象の車両 | {appName}"
   },
   "renounce": {
     "title": "車両へのアクセスを放棄しますか？",

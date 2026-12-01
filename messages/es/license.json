@@ -166,12 +166,7 @@
     "copied": "¡Clave de API copiada!"
   },
   "vehicles": {
-    "metadataTitle": "Vehículos con licencia | {appName}",
-    "loadError": "Algo salió mal al obtener los detalles del vehículo",
-    "breadcrumbVehicles": "Vehículos",
-    "connectedVehicles": "Vehículos conectados",
-    "testVehicles": "({count, plural, one {# vehículo de prueba} other {# vehículos de prueba}})",
-    "vehicleDetails": "Detalles del vehículo"
+    "metadataTitle": "Vehículos con licencia | {appName}"
   },
   "renounce": {
     "title": "¿Renunciar al acceso al vehículo?",

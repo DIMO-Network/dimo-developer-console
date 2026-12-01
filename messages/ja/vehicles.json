@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "車両 | {appName}",
-    "licensesNeedRedirectUri": "このチームのライセンスには、まずリダイレクトURIが必要です。",
-    "teamNoLicenses": "このチームにはまだ開発者ライセンスがありません。",
-    "addRedirectUri": "ライセンスと共有されている車両を表示するには、ライセンスにリダイレクトURIを追加してください。",
-    "createLicense": "ライセンスと共有されている車両を表示するには、開発者ライセンスを作成してください。",
     "goToLicenses": "ライセンスへ移動",
     "sharedVehicles": "共有された車両",
     "searchPlaceholder": "トークンIDまたは所有者のアドレスで検索",
@@ -12,6 +8,10 @@
     "invalidSearch": "トークンIDまたは完全な0xアドレスを入力してください。",
     "jwtMessage": "各車両の最終通信日時を表示するには、開発者JWTを生成してください。",
     "licensesError": "開発者ライセンスの取得中に問題が発生しました"
+  },
+  "redirect": {
+    "notShared": "This vehicle isn't shared with any of your licenses.",
+    "licenseNotFound": "We couldn't find that license."
   },
   "header": {
     "fallbackName": "車両{tokenId}",

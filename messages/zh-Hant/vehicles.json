@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "車輛 | {appName}",
-    "licensesNeedRedirectUri": "此團隊的授權需要先設定重新導向URI。",
-    "teamNoLicenses": "此團隊還沒有開發者授權。",
-    "addRedirectUri": "請為您的授權新增重新導向URI，即可查看與其共享的車輛。",
-    "createLicense": "請建立開發者授權，即可查看與其共享的車輛。",
     "goToLicenses": "前往授權",
     "sharedVehicles": "共享的車輛",
     "searchPlaceholder": "依Token ID或擁有者地址搜尋",
@@ -12,6 +8,10 @@
     "invalidSearch": "請輸入Token ID或完整的0x地址。",
     "jwtMessage": "請產生開發者JWT，即可查看每輛車的最後回報時間。",
     "licensesError": "擷取您的開發者授權時發生問題"
+  },
+  "redirect": {
+    "notShared": "This vehicle isn't shared with any of your licenses.",
+    "licenseNotFound": "We couldn't find that license."
   },
   "header": {
     "fallbackName": "車輛{tokenId}",

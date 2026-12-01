@@ -166,12 +166,7 @@
     "copied": "已複製API金鑰！"
   },
   "vehicles": {
-    "metadataTitle": "授權車輛 | {appName}",
-    "loadError": "擷取車輛詳細資料時發生錯誤",
-    "breadcrumbVehicles": "車輛",
-    "connectedVehicles": "已連接的車輛",
-    "testVehicles": "（{count, plural, other {#輛測試車輛}}）",
-    "vehicleDetails": "車輛詳細資料"
+    "metadataTitle": "授權車輛 | {appName}"
   },
   "renounce": {
     "title": "要放棄車輛存取權限嗎？",
