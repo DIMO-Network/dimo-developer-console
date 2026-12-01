@@ -126,10 +126,12 @@ describe('VehiclePage', () => {
     });
     render(<VehiclePage tokenId={190231} />);
     expect(
-      screen.getByText("This vehicle isn't shared with any of your licenses"),
+      screen.getByText("This vehicle isn't shared with this license"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/The owner hasn't granted any of your licenses access/),
+      screen.getByText(
+        /The owner hasn't granted this license access to this vehicle's data/,
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Summary' })).toBeDisabled();
     expect(useSubjectFreshness).toHaveBeenLastCalledWith(
@@ -154,7 +156,7 @@ describe('VehiclePage', () => {
       loading: false,
     });
     render(<VehiclePage tokenId={190231} />);
-    expect(screen.queryByText(/isn't shared with any of your licenses/)).toBeNull();
+    expect(screen.queryByText(/isn't shared with this license/)).toBeNull();
     expect(useSubjectFreshness).toHaveBeenLastCalledWith(
       expect.objectContaining({ clientId: '0xaaa', enabled: true }),
     );
@@ -181,6 +183,29 @@ describe('VehiclePage', () => {
     );
     expect(screen.queryByRole('link', { name: 'Not Granted' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Fleet Pulse' })).toBeNull();
+  });
+
+  it('shows not-shared for the shell license while linking to another license that is granted', () => {
+    (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
+      developerLicenses: [lic('0xaaa', 'Fleet Pulse', 42), lic('0xbbb', 'Other App', 7)],
+      loading: false,
+    });
+    (useQuery as unknown as jest.Mock).mockReturnValue({
+      data: { vehicle: { ...vehicle(['0xbbb']), tokenId: 1234 } },
+      loading: false,
+    });
+    render(<VehiclePage tokenId={1234} />);
+    expect(
+      screen.getByText("This vehicle isn't shared with this license"),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Also shared with')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Other App' })).toHaveAttribute(
+      'href',
+      '/license/7/vehicles/1234',
+    );
+    expect(useSubjectFreshness).toHaveBeenLastCalledWith(
+      expect.objectContaining({ enabled: false }),
+    );
   });
 
   it('sets the breadcrumb trail to the vehicle name and clears it on unmount', () => {

@@ -104,13 +104,13 @@ export const AccessNotice: FC<Props> = ({
           title={
             clientId
               ? t('accessNotice.notSharedTitleLicense', { license: licenseLabel })
-              : t('accessNotice.notSharedTitleAny')
+              : t('accessNotice.notSharedTitleThis')
           }
         >
           <p className="max-w-xl text-body-sm text-muted">
             {clientId
               ? t('accessNotice.notSharedBodyLicense')
-              : t('accessNotice.notSharedBodyAny')}
+              : t('accessNotice.notSharedBodyThis')}
           </p>
           <Button variant="secondary" onClick={onViewSharing}>
             {t('accessNotice.viewSharing')}
