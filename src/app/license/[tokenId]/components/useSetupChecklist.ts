@@ -18,11 +18,12 @@ export const useSetupChecklist = () => {
   const { tokenId, license, summary, isOwner } = useLicenseShell();
   const { signers, redirectURIs } = useFragment(SignerFragmentFragmentDoc, license);
   const { uris } = useRedirectUris(redirectURIs.nodes);
-  const registry = useLicenseSignerRegistry(tokenId);
+  const registry = useLicenseSignerRegistry(tokenId, isOwner);
   const { activeTeam, isLoading: teamLoading } = useTeam();
   // Same key and fetch as ConfigurationList, so the two share one cached list.
   const configs = useQuery({
     queryKey: ['configurations', summary.clientId],
+    enabled: isOwner,
     queryFn: () =>
       fetchJson<IConfigurationListItem[]>(
         `/api/configurations?clientId=${encodeURIComponent(summary.clientId)}`,

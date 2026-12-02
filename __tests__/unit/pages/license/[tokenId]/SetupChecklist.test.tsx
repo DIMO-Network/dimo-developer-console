@@ -6,7 +6,7 @@ const mockRegistry = jest.fn();
 const mockFetchJson = jest.fn();
 const mockCount = jest.fn();
 jest.mock('@/hooks/useLicenseSignerRegistry', () => ({
-  useLicenseSignerRegistry: () => mockRegistry(),
+  useLicenseSignerRegistry: (...args: unknown[]) => mockRegistry(...args),
 }));
 jest.mock('@/utils/fetchJson', () => ({ fetchJson: (p: string) => mockFetchJson(p) }));
 jest.mock('@/hooks/useIdentityQuery', () => ({ useIdentityQuery: () => mockCount() }));
@@ -112,6 +112,12 @@ describe('SetupChecklist', () => {
     cleanup();
     await setup();
     expect(screen.getByText('Set up this license')).toBeInTheDocument();
+  });
+
+  it('does not run the checklist queries for a non-owner', async () => {
+    await setup({ isOwner: false });
+    expect(mockFetchJson).not.toHaveBeenCalled();
+    expect(mockRegistry).toHaveBeenCalledWith(42, false);
   });
 
   it('stays hidden while the key registry loads, then shows', async () => {

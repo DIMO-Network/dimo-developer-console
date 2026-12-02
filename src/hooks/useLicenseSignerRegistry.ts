@@ -8,11 +8,11 @@ import { unwrap } from '@/utils/teamApiError';
 
 // Who each key on a license is for (spec: key registry). Enabled rows only,
 // by lowercase address: Identity checksums, console-api may not.
-export const useLicenseSignerRegistry = (tokenId: number) => {
+export const useLicenseSignerRegistry = (tokenId: number, enabled = true) => {
   const { activeTeam, isLoading } = useTeam();
   const query = useQuery({
     queryKey: ['license-signers', activeTeam?.id ?? null, tokenId],
-    enabled: !isLoading && !!activeTeam,
+    enabled: enabled && !isLoading && !!activeTeam,
     retry: false,
     queryFn: async () =>
       unwrap(
