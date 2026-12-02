@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 import '@/components/Button/Button.css';
 import './LicenseCard.css';
 import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
+import { useVehiclesTabVisible } from '@/app/license/[tokenId]/useVehiclesTabVisible';
 
 export const DEVELOPER_LICENSE_SUMMARY_FRAGMENT = gql(`
   fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
@@ -40,6 +41,7 @@ export const LicenseCard = (props: {
   const router = useRouter();
   const t = useTranslations('common');
   const format = useFormatter();
+  const vehiclesVisible = useVehiclesTabVisible();
   const { data: vehicleData, loading: vehicleLoading } = useIdentityQuery(
     GET_VEHICLE_COUNT_BY_CLIENT_ID,
     {
@@ -89,6 +91,8 @@ export const LicenseCard = (props: {
             </span>
             {vehicleLoading ? (
               <BubbleLoader isLoading isSmall />
+            ) : !vehiclesVisible ? (
+              <span className="license-card-metric">{format.number(vehicleCount)}</span>
             ) : (
               <Anchor
                 href={licenseHref(license.tokenId, 'vehicles')}
