@@ -7,6 +7,7 @@
     "teamEmptyBody": "Licenses the team owner creates show up here."
   },
   "breadcrumbLicenses": "Licenses",
+  "breadcrumbLabel": "Breadcrumb",
   "shell": {
     "tabs": {
       "vehicles": "Vehicles",
@@ -19,7 +20,8 @@
       "credits": "{credits, plural, one {# credit used} other {# credits used}}",
       "creditsNeedToken": "Create a developer token to see usage"
     },
-    "newSharingLink": "New sharing link"
+    "newSharingLink": "New sharing link",
+    "tabsLabel": "License sections"
   },
   "details": {
     "metadataTitle": "License Details | {appName}",
@@ -202,7 +204,9 @@
     "redirectUri": "Add a redirect URI",
     "apiKey": "Create an API key",
     "sharingLink": "Create a sharing link",
-    "optional": "Optional: if you use Login with DIMO"
+    "optional": "Optional: if you use Login with DIMO",
+    "done": "Done",
+    "todo": "To do"
   },
   "vehiclesTab": {
     "emptyBeforeSetup": "No vehicles yet. Finish setting up this license above to start connecting vehicles."

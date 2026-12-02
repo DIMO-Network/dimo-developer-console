@@ -7,6 +7,7 @@
     "teamEmptyBody": "チームのオーナーが作成したライセンスがここに表示されます。"
   },
   "breadcrumbLicenses": "ライセンス",
+  "breadcrumbLabel": "パンくずリスト",
   "shell": {
     "tabs": {
       "vehicles": "車両",
@@ -19,7 +20,8 @@
       "credits": "{credits, plural, other {#クレジット使用済み}}",
       "creditsNeedToken": "使用状況を表示するには開発者JWTを作成してください"
     },
-    "newSharingLink": "新しい共有リンク"
+    "newSharingLink": "新しい共有リンク",
+    "tabsLabel": "ライセンスのセクション"
   },
   "details": {
     "metadataTitle": "ライセンスの詳細 | {appName}",
@@ -202,7 +204,9 @@
     "redirectUri": "リダイレクトURIを追加",
     "apiKey": "APIキーを作成",
     "sharingLink": "共有リンクを作成",
-    "optional": "任意：Login with DIMOを使用する場合"
+    "optional": "任意：Login with DIMOを使用する場合",
+    "done": "完了",
+    "todo": "未完了"
   },
   "vehiclesTab": {
     "emptyBeforeSetup": "車両はまだありません。上でこのライセンスのセットアップを完了すると、車両の接続を開始できます。"

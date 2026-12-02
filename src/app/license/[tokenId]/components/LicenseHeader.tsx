@@ -16,7 +16,10 @@ export const LicenseHeader = ({ trail }: { trail: string | null }) => {
 
   return (
     <div className="license-header">
-      <nav className="flex items-center gap-1.5 text-label text-muted">
+      <nav
+        aria-label={t('breadcrumbLabel')}
+        className="flex items-center gap-1.5 text-label text-muted"
+      >
         <Link href="/licenses" className="transition-colors hover:text-ink">
           {t('breadcrumbLicenses')}
         </Link>

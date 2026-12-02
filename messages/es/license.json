@@ -7,6 +7,7 @@
     "teamEmptyBody": "Aquí aparecen las licencias que crea el propietario del equipo."
   },
   "breadcrumbLicenses": "Licencias",
+  "breadcrumbLabel": "Ruta de navegación",
   "shell": {
     "tabs": {
       "vehicles": "Vehículos",
@@ -19,7 +20,8 @@
       "credits": "{credits, plural, one {# crédito usado} other {# créditos usados}}",
       "creditsNeedToken": "Crea un JWT de desarrollador para ver el uso"
     },
-    "newSharingLink": "Nuevo enlace para compartir"
+    "newSharingLink": "Nuevo enlace para compartir",
+    "tabsLabel": "Secciones de la licencia"
   },
   "details": {
     "metadataTitle": "Detalles de la licencia | {appName}",
@@ -202,7 +204,9 @@
     "redirectUri": "Agrega una URI de redirección",
     "apiKey": "Crea una clave de API",
     "sharingLink": "Crea un enlace para compartir",
-    "optional": "Opcional: si usas Login with DIMO"
+    "optional": "Opcional: si usas Login with DIMO",
+    "done": "Hecho",
+    "todo": "Pendiente"
   },
   "vehiclesTab": {
     "emptyBeforeSetup": "Aún no hay vehículos. Termina de configurar esta licencia arriba para empezar a conectar vehículos."

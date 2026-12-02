@@ -29,6 +29,9 @@ export const SetupChecklist = () => {
               ) : (
                 <span className="h-4 w-4 rounded-full border border-muted" aria-hidden />
               )}
+              <span className="sr-only">
+                {t(step.done ? 'setup.done' : 'setup.todo')}
+              </span>
               <span>{t(`setup.${step.id}`)}</span>
               {!step.required && (
                 <span className="text-label text-muted">{t('setup.optional')}</span>

@@ -152,6 +152,14 @@ describe('LicenseShell', () => {
     ).toBeInTheDocument();
   });
 
+  it('names the breadcrumb and the tab bar', async () => {
+    await open();
+    expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('navigation', { name: 'License sections' }),
+    ).toBeInTheDocument();
+  });
+
   it('adds the trail a page sets to the breadcrumb', async () => {
     await open(<Trail label="Toyota Camry 2020" />);
     const breadcrumb = screen.getByText('Toyota Camry 2020').closest('nav');

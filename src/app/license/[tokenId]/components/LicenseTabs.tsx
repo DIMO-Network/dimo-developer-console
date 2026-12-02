@@ -19,7 +19,7 @@ export const LicenseTabs = ({ tokenId }: { tokenId: number }) => {
   };
 
   return (
-    <nav className="license-tabs">
+    <nav className="license-tabs" aria-label={t('shell.tabsLabel')}>
       {visibleTabs({ isMember, dataAccessEnabled: TEAM_DATA_ACCESS_ENABLED }).map(
         (tab) => (
           <Link

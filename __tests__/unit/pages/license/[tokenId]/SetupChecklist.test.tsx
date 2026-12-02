@@ -157,6 +157,16 @@ describe('SetupChecklist', () => {
     );
   });
 
+  it('says in text which steps are done and which are to do', async () => {
+    await setup();
+    const done = screen.getByRole('link', { name: /Add a redirect URI/ });
+    expect(done).toHaveTextContent('Done');
+    expect(done.querySelector('.sr-only')).not.toBeNull();
+    expect(screen.getByRole('link', { name: /Create an API key/ })).toHaveTextContent(
+      'To do',
+    );
+  });
+
   it('marks the sharing step optional and links to a new link', async () => {
     await setup();
     const link = screen.getByRole('link', { name: /Create a sharing link/ });

@@ -7,6 +7,7 @@
     "teamEmptyBody": "团队所有者创建的许可证会显示在这里。"
   },
   "breadcrumbLicenses": "许可证",
+  "breadcrumbLabel": "面包屑导航",
   "shell": {
     "tabs": {
       "vehicles": "车辆",
@@ -19,7 +20,8 @@
       "credits": "{credits, plural, other {已使用#点数}}",
       "creditsNeedToken": "创建开发者JWT以查看用量"
     },
-    "newSharingLink": "新建共享链接"
+    "newSharingLink": "新建共享链接",
+    "tabsLabel": "许可证分区"
   },
   "details": {
     "metadataTitle": "许可证详情 | {appName}",
@@ -202,7 +204,9 @@
     "redirectUri": "添加重定向URI",
     "apiKey": "创建API密钥",
     "sharingLink": "创建共享链接",
-    "optional": "可选：如果您使用Login with DIMO"
+    "optional": "可选：如果您使用Login with DIMO",
+    "done": "已完成",
+    "todo": "待办"
   },
   "vehiclesTab": {
     "emptyBeforeSetup": "还没有车辆。请先完成上方此许可证的设置，再开始连接车辆。"
