@@ -10,7 +10,7 @@
     "licensesError": "擷取您的開發者授權時發生問題"
   },
   "redirect": {
-    "notShared": "此車輛未與你的任何授權共享。",
+    "notShared": "此車輛未與您的任何授權共享。",
     "licenseNotFound": "找不到該授權。"
   },
   "header": {
@@ -72,7 +72,7 @@
     "notSharedTitleLicense": "此車輛未與{license}共享",
     "notSharedTitleThis": "此車輛未與此授權共享",
     "notSharedBodyLicense": "擁有者尚未授予此授權存取權限，因此無法在此讀取其資料。您仍可查看它與哪些應用程式共享。",
-    "notSharedBodyThis": "擁有者尚未授予此授權存取此車輛資料的權限，因此無法在此讀取。你仍可查看它與哪些應用程式共享。",
+    "notSharedBodyThis": "擁有者尚未授予此授權存取此車輛資料的權限，因此無法在此讀取。您仍可查看它與哪些應用程式共享。",
     "viewSharing": "查看共享",
     "memberExpiredTitle": "您與{license}的連線已過期",
     "memberConnectTitle": "連接您的錢包以讀取此車輛",

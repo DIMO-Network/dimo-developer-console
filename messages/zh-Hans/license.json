@@ -202,7 +202,7 @@
     "redirectUri": "添加重定向URI",
     "apiKey": "创建API密钥",
     "sharingLink": "创建共享链接",
-    "optional": "可选：如果你使用Login with DIMO"
+    "optional": "可选：如果您使用Login with DIMO"
   },
   "vehiclesTab": {
     "emptyBeforeSetup": "还没有车辆。请先完成上方此许可证的设置，再开始连接车辆。"
