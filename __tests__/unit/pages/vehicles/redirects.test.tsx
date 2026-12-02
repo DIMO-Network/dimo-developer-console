@@ -34,9 +34,14 @@ const lic = (clientId: string, tokenId: number) =>
     redirectURIs: { nodes: [{ uri: 'https://x' }] },
   });
 
-const setLicenses = (licenses: LocalDeveloperLicense[], loading = false) =>
+const setLicenses = (
+  licenses: LocalDeveloperLicense[],
+  loading = false,
+  all: { clientId: string; tokenId: number }[] = licenses as never,
+) =>
   (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
     developerLicenses: licenses,
+    allLicenses: all,
     loading,
     error: undefined,
   });
@@ -44,6 +49,7 @@ const setLicenses = (licenses: LocalDeveloperLicense[], loading = false) =>
 const failedLicenses = () =>
   (useValidDeveloperLicenses as jest.Mock).mockReturnValue({
     developerLicenses: [],
+    allLicenses: [],
     loading: false,
     error: new Error('boom'),
   });
@@ -67,6 +73,16 @@ describe('VehiclesRedirect', () => {
   it('goes to the license named in ?license=', () => {
     params = new URLSearchParams('license=0xABC');
     setLicenses([lic('0xdef', 7), lic('0xabc', 42)]);
+    render(<VehiclesRedirect />);
+    expect(replace).toHaveBeenCalledWith('/license/42/vehicles');
+  });
+
+  it('goes to the license in ?license= even when it has no redirect URI yet', () => {
+    params = new URLSearchParams('license=0xabc');
+    setLicenses([lic('0xdef', 7)], false, [
+      { clientId: '0xdef', tokenId: 7 },
+      { clientId: '0xabc', tokenId: 42 },
+    ]);
     render(<VehiclesRedirect />);
     expect(replace).toHaveBeenCalledWith('/license/42/vehicles');
   });
@@ -203,7 +219,7 @@ describe('VehicleRedirect', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('treats a non-numeric token ID as not shared, without querying', () => {
+  it('treats a non-numeric token ID as not found, without querying', () => {
     setLicenses([lic('0xabc', 42)]);
     (useIdentityQuery as jest.Mock).mockReturnValue({ loading: false, data: undefined });
     render(<VehicleRedirect tokenId="abc" />);
@@ -212,6 +228,18 @@ describe('VehicleRedirect', () => {
       expect.objectContaining({ skip: true }),
     );
     expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('No vehicle has token ID abc.');
+    expect(replace).toHaveBeenCalledWith('/licenses');
+  });
+
+  it('says the vehicle does not exist, not that it is unshared, when Identity has none', () => {
+    setLicenses([lic('0xabc', 42)]);
+    (useIdentityQuery as jest.Mock).mockReturnValue({
+      loading: false,
+      data: { vehicle: null },
+    });
+    render(<VehicleRedirect tokenId="1234" />);
+    expect(toast.error).toHaveBeenCalledWith('No vehicle has token ID 1234.');
     expect(replace).toHaveBeenCalledWith('/licenses');
   });
 

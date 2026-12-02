@@ -10,10 +10,10 @@ export const VehiclesRedirect = () => {
   const t = useTranslations('vehicles');
   const { replace } = useRouter();
   const fromUrl = (useSearchParams().get('license') ?? '').toLowerCase();
-  const { developerLicenses, loading, error } = useReadyLicenses();
+  const { developerLicenses, allLicenses, loading, error } = useReadyLicenses();
 
   const target =
-    developerLicenses.find((l) => l.clientId.toLowerCase() === fromUrl) ??
+    allLicenses.find((l) => l.clientId.toLowerCase() === fromUrl) ??
     (developerLicenses.length === 1 ? developerLicenses[0] : undefined);
   const destination =
     loading || error

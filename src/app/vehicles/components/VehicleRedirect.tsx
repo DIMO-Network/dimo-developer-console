@@ -23,6 +23,7 @@ export const VehicleRedirect = ({ tokenId }: { tokenId: string }) => {
   const loading = licenses.loading || vehicle.loading;
   const failed = !!licenses.error || !!vehicle.error;
 
+  const exists = numeric && !!vehicle.data?.vehicle;
   const grantees = new Set(
     vehicle.data?.vehicle?.sacds.nodes.map((n) => n.grantee.toLowerCase()),
   );
@@ -46,9 +47,11 @@ export const VehicleRedirect = ({ tokenId }: { tokenId: string }) => {
   useEffect(() => {
     if (!destination || handled.current === destination) return;
     handled.current = destination;
-    if (destination === '/licenses') toast.error(t('redirect.notShared'));
+    if (destination === '/licenses') {
+      toast.error(exists ? t('redirect.notShared') : t('page.notFound', { tokenId }));
+    }
     replace(destination);
-  }, [destination, replace, t]);
+  }, [destination, replace, t, exists, tokenId]);
 
   if (licenses.error) {
     return <p className="text-body text-fg">{t('list.licensesError')}</p>;
