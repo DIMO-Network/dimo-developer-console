@@ -61,8 +61,8 @@
       "reload": "重新載入"
     },
     "newer": {
-      "open": "您開啟版本{base}期間，版本{version}已發布。",
-      "edited": "您在編輯版本{base}期間，版本{version}已發布。重新載入即可查看，但您未發布的變更將被捨棄。"
+      "notice": "您開啟版本{base}期間，版本{version}已發布。載入後，您未發布的變更將被捨棄。",
+      "load": "載入版本{version}"
     }
   }
 }

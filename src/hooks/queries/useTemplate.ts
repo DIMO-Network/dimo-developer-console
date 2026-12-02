@@ -50,23 +50,25 @@ export const useTemplate = (id: string) =>
  * Asks for the bundle again outside the query, so a failure leaves the page as
  * it was: the query's own refetch would put it in an error state, and the page
  * renders an error state instead of the editor. On success the cache gets the
- * fresh bundle. Resolves true when it did.
+ * fresh bundle, which is also returned, so the caller can check what came back
+ * (a read can lag, and a template can be gone). Null when the request failed.
  */
 export const useRecheckTemplate = (id: string) => {
   const queryClient = useQueryClient();
-  return useCallback(async () => {
+  return useCallback(async (): Promise<TemplateBundle | null> => {
     try {
       const fresh = await fetchTemplateBundle(id);
       queryClient.setQueryData(templateKey(id), fresh);
-      return true;
+      return fresh;
     } catch {
-      return false;
+      return null;
     }
   }, [id, queryClient]);
 };
 
-export const usePublishTemplate = (id: string) =>
-  useMutation<
+export const usePublishTemplate = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<
     Template,
     PublishFailure,
     { payload: TemplatePayload; version: number | null }
@@ -84,7 +86,25 @@ export const usePublishTemplate = (id: string) =>
       }
       return json.template as Template;
     },
+    // The worker answers with the template as stored (definitions-worker's PUT
+    // returns the document writeTemplate stored, the same shape GET serves):
+    // keep it, rather than reading it back, which could lag and answer with
+    // the version replaced. Only over an older copy of it: a newer one is
+    // another curator's and stays, and a bundle cached while the template
+    // didn't exist carries the create tier's entitlement, so that one is
+    // marked stale for its next read instead.
+    onSuccess: (template) => {
+      const old = queryClient.getQueryData<TemplateBundle>(templateKey(id));
+      if (old?.template) {
+        if (template.version > old.template.version) {
+          queryClient.setQueryData<TemplateBundle>(templateKey(id), { ...old, template });
+        }
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: templateKey(id) });
+    },
   });
+};
 
 /**
  * The PUT itself. Split out so the timeout is applied in one place and a

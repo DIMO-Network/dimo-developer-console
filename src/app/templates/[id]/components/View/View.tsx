@@ -27,7 +27,7 @@ interface Props {
 
 export const TemplateEditorView: FC<Props> = ({ id }) => {
   const t = useTranslations('templates');
-  const { data, isLoading, error, refetch } = useTemplate(id);
+  const { data, isLoading, error } = useTemplate(id);
   const publish = usePublishTemplate(id);
 
   const [draft, setDraft] = useState<Template | null>(null);
@@ -35,6 +35,15 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   // made on travel together: this moves only when the draft is re-seeded,
   // never on its own because newer data arrived.
   const [base, setBase] = useState<Template | null>(null);
+  // Counts re-seeds. The editors are keyed on it: their cells keep their own
+  // text, seeded once, so every re-seed has to remount them for the draft to
+  // be what is on screen.
+  const [seeds, setSeeds] = useState(0);
+  const seed = useCallback((template: Template) => {
+    setDraft(template);
+    setBase(template);
+    setSeeds((n) => n + 1);
+  }, []);
   const [notes, setNotes] = useState<Normalisation[]>([]);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const [conflict, setConflict] = useState<{
@@ -72,21 +81,33 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
     const fresh = data?.template;
     if (!fresh) return;
     if (draft === null) {
-      setDraft(fresh);
-      setBase(fresh);
+      seed(fresh);
       return;
     }
     // Versions are immutable: the same number is the same body, and a lower
     // one (a lagging read) must never move the page backwards.
     if (dirty || !base || fresh.version <= base.version) return;
-    if (editorRef.current?.contains(document.activeElement)) return;
-    setDraft(fresh);
-    setBase(fresh);
+    const editors = editorRef.current;
+    if (editors?.contains(document.activeElement)) return;
+    // A cell holding text that didn't parse keeps it out of the draft too.
+    if (editors?.querySelector('[aria-invalid="true"]')) return;
+    seed(fresh);
     // Said of the version being left.
     setPublished(null);
     setNotes([]);
     setServerErrors([]);
-  }, [data, draft, base, dirty, blurs]);
+  }, [data, draft, base, dirty, blurs, seed]);
+
+  // Switches to the newer version the notice offers. It is already loaded, so
+  // nothing is fetched and nothing can fail.
+  const loadNewer = () => {
+    if (!data?.template) return;
+    seed(data.template);
+    setConflict(null);
+    setPublished(null);
+    setNotes([]);
+    setServerErrors([]);
+  };
 
   // Newer than the draft's base and not followed: there are edits, or one is
   // being typed.
@@ -109,6 +130,8 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
     [draft, data],
   );
 
+  const recheckTemplate = useRecheckTemplate(id);
+
   // The fresh document has to be in hand BEFORE the draft is cleared. Clearing
   // first and letting the refetch land later hands the seeding effect the stale
   // template it already has: the draft is re-seeded from it, the effect then
@@ -120,13 +143,26 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   // base version too, so a wrong order here would no longer send an old body
   // as a newer version; it is kept as the order that shows the right body
   // first time.)
+  //
+  // Fetched outside the query (recheckTemplate): a failure leaves the page and
+  // the draft as they were and says so, where the query's own refetch would
+  // put the page in an error state with the draft already cleared.
   const onReload = async () => {
     setReloading(true);
     try {
-      await refetch();
-      setDraft(null);
-      setConflict(null);
-      setServerErrors([]);
+      const current = (await recheckTemplate())?.template;
+      // Only onto the version the conflict named, or later: a read that lags
+      // behind it, or finds the template gone, would discard the draft for
+      // nothing. The draft stays, and so does the panel.
+      if (current && (!conflict || current.version >= conflict.actual)) {
+        setDraft(null);
+        setConflict(null);
+        setServerErrors([]);
+        setNotes([]);
+        setPublished(null);
+      } else {
+        setServerErrors([t('editor.loadFailed')]);
+      }
     } finally {
       setReloading(false);
     }
@@ -137,12 +173,12 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   // so the draft re-seeds from the new body, never under a newer version.
   // Discarding it loses nothing: read only, there are no edits in it.
   // A failed re-check changes nothing: the banner and its way forward stay.
-  const recheckTemplate = useRecheckTemplate(id);
   const [rechecking, setRechecking] = useState(false);
   const recheckAccess = useCallback(async () => {
     setRechecking(true);
     try {
-      if (await recheckTemplate()) setDraft(null);
+      // Not onto a template that is gone: nothing would re-seed the draft.
+      if ((await recheckTemplate())?.template) setDraft(null);
     } finally {
       setRechecking(false);
     }
@@ -172,8 +208,10 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
       });
       setPublished(result.version);
       setNotes([]);
-      await refetch();
-      setDraft(null);
+      // The worker answers with the template as stored, so that is the new
+      // base: no read after the write, which could lag and answer with the
+      // version just replaced. usePublishTemplate puts it in the cache too.
+      seed(result);
     } catch (err) {
       const failure = err as PublishFailure;
       if (failure.status === 409 && failure.conflict) setConflict(failure.conflict);
@@ -249,15 +287,18 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
 
           {newerVersion !== null && !conflict && (
             <div role="status" className="flex flex-col gap-2 rounded-card bg-card p-4">
+              {/* Always says what loading discards: a cell can be holding text
+                  that isn't in the draft yet, even when nothing reads as
+                  edited. */}
               <span className="text-body-sm text-fg">
-                {t(dirty ? 'editor.newer.edited' : 'editor.newer.open', {
+                {t('editor.newer.notice', {
                   version: newerVersion,
                   base: loadedVersion ?? '',
                 })}
               </span>
               <div>
-                <Button variant="secondary" loading={reloading} onClick={onReload}>
-                  {t('editor.conflict.reload')}
+                <Button variant="secondary" onClick={loadNewer}>
+                  {t('editor.newer.load', { version: newerVersion })}
                 </Button>
               </div>
             </div>
@@ -295,13 +336,17 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
 
           <NormalisationPanel notes={notes} onDismiss={() => setNotes([])} />
 
-          {/* Keyed on the base version: cells keep their own text, seeded once,
-              so a draft that follows a newer version has to remount them for
-              it to show. Versions are immutable, so the same version is the
-              same body and nothing remounts mid-edit; nor does it follow while
-              focus is in here (see the seeding effect). */}
+          {/* Keyed on the re-seed count: cells keep their own text, seeded
+              once, so a re-seed has to remount them for the draft to be what
+              is on screen. Following a newer version never remounts while
+              focus is in here (see the seeding effect); the other re-seeds
+              come from Publish, Reload and Load, which take focus with the
+              click. Inert while a publish is in flight, because it re-seeds
+              from what the worker stored: an edit made meanwhile would be
+              lost. */}
           <div
-            key={loadedVersion ?? 'unpublished'}
+            key={seeds}
+            inert={publish.isPending}
             ref={editorRef}
             className="flex flex-col gap-6"
             onBlur={(e) => {

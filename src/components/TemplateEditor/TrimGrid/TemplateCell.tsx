@@ -95,6 +95,9 @@ export const TemplateCell: FC<Props> = ({
           type="text"
           inputMode={def.type === 'string' ? 'text' : 'decimal'}
           aria-label={ariaLabel}
+          // Also how the template page knows this cell holds text that isn't
+          // in the draft, and must not be swapped for a newer version.
+          aria-invalid={error ? true : undefined}
           placeholder={NOT_SET}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}

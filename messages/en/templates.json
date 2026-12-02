@@ -61,8 +61,8 @@
       "reload": "Reload"
     },
     "newer": {
-      "open": "Version {version} was published while you had version {base} open.",
-      "edited": "Version {version} was published while you were editing version {base}. Reloading shows it and discards your unpublished changes."
+      "notice": "Version {version} was published while you had version {base} open. Loading it discards any changes you haven't published.",
+      "load": "Load version {version}"
     }
   }
 }

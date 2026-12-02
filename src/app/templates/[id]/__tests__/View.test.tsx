@@ -10,6 +10,7 @@ const t = camry as unknown as Template;
 const publish = jest.fn();
 const refetch = jest.fn();
 const recheck = jest.fn();
+let publishPending = false;
 
 // A mutable bundle rather than a second module mock: the read-only branch is a
 // different entitlement, not a different module, and the component must derive
@@ -29,7 +30,7 @@ let bundle: {
 
 jest.mock('@/hooks/queries/useTemplate', () => ({
   useTemplate: () => ({ data: bundle, isLoading: false, error: null, refetch }),
-  usePublishTemplate: () => ({ mutateAsync: publish, isPending: false }),
+  usePublishTemplate: () => ({ mutateAsync: publish, isPending: publishPending }),
   useRecheckTemplate: () => recheck,
 }));
 
@@ -60,6 +61,7 @@ describe('TemplateEditorView', () => {
     publish.mockReset().mockResolvedValue({ ...t, version: t.version + 1 });
     refetch.mockReset();
     recheck.mockReset();
+    publishPending = false;
   });
 
   it('shows the current version and the author of the version it loaded', () => {
@@ -201,9 +203,10 @@ describe('TemplateEditorView', () => {
     expect(city).toHaveValue('31');
     expect(highway()).toHaveValue(String(t.trims[0].attributes.mpg_highway));
     expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
+    // Saying what loading it would cost, though nothing reads as edited yet.
     expect(
       screen.getByText(
-        `Version ${t.version + 2} was published while you had version ${t.version} open.`,
+        `Version ${t.version + 2} was published while you had version ${t.version} open. Loading it discards any changes you haven't published.`,
       ),
     ).toBeInTheDocument();
 
@@ -211,7 +214,9 @@ describe('TemplateEditorView', () => {
     // Publish asks for it: a conflict, not an overwrite.
     act(() => city.blur());
     expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
-    expect(screen.getByText(/discards your unpublished changes/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Load version ${t.version + 2}` }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
     await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
     expect(publish.mock.calls[0][0].version).toBe(t.version);
@@ -244,6 +249,136 @@ describe('TemplateEditorView', () => {
     expect(highway()).toHaveValue('41');
   });
 
+  it('loads the newer version from the notice without fetching anything', () => {
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    edit();
+    bundle = { ...authorBundle(), template: newerVersion() };
+    rerender(<TemplateEditorView id={t.id} />);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: `Load version ${t.version + 2}` }),
+    );
+
+    expect(highway()).toHaveValue('41');
+    expect(
+      within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox'),
+    ).toHaveValue(String(t.trims[0].attributes.mpg_city));
+    expect(screen.getByText(new RegExp(`v${t.version + 2}\\b`))).toBeInTheDocument();
+    expect(screen.queryByText(/was published while you had/)).not.toBeInTheDocument();
+    expect(recheck).not.toHaveBeenCalled();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the draft, and says so, when Reload fails', async () => {
+    publish.mockRejectedValueOnce({
+      status: 409,
+      conflict: { expected: t.version, actual: t.version + 2 },
+    });
+    recheck.mockResolvedValue(null);
+    render(<TemplateEditorView id={t.id} />);
+    edit();
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+    await screen.findByRole('alert');
+
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+
+    expect(await screen.findByText('Could not load this template')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox'),
+    ).toHaveValue('27');
+    expect(screen.getByRole('button', { name: /reload/i })).toBeInTheDocument();
+  });
+
+  // A 409 naming a version, and a Reload whose read doesn't reach it.
+  const conflictThenReload = async (answer: unknown) => {
+    publish.mockRejectedValueOnce({
+      status: 409,
+      conflict: { expected: t.version, actual: t.version + 2 },
+    });
+    recheck.mockResolvedValue(answer);
+    render(<TemplateEditorView id={t.id} />);
+    edit();
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: /reload/i }));
+    expect(await screen.findByText('Could not load this template')).toBeInTheDocument();
+  };
+  const keptDraft = () => {
+    expect(
+      within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox'),
+    ).toHaveValue('27');
+    expect(screen.getByRole('alert')).toHaveTextContent(`version ${t.version + 2}`);
+  };
+
+  it('keeps the draft when Reload reads a version older than the conflict named', async () => {
+    // A lagging read: the version the draft is on, not the one that won.
+    await conflictThenReload({ ...authorBundle(), template: t });
+    keptDraft();
+  });
+
+  it('keeps the draft when Reload finds the template gone', async () => {
+    await conflictThenReload({ ...authorBundle(), template: null });
+    keptDraft();
+  });
+
+  it('takes the editors out of reach while a publish is in flight', () => {
+    const inertAround = () => screen.getByTestId('cell-mpg_city-0').closest('[inert]');
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    expect(inertAround()).toBeNull();
+
+    publishPending = true;
+    rerender(<TemplateEditorView id={t.id} />);
+    expect(inertAround()).not.toBeNull();
+
+    publishPending = false;
+    rerender(<TemplateEditorView id={t.id} />);
+    expect(inertAround()).toBeNull();
+  });
+
+  it('starts from the template the publish answered with, not a read after it', async () => {
+    const stored = {
+      ...t,
+      version: t.version + 1,
+      trims: t.trims.map((trim, i) =>
+        i === 0 ? { ...trim, attributes: { ...trim.attributes, mpg_city: 27 } } : trim,
+      ),
+    } as Template;
+    publish.mockResolvedValue(stored);
+    render(<TemplateEditorView id={t.id} />);
+    edit();
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+
+    // The mocked query still answers with the old version, as a lagging read
+    // would; the page is on the published one regardless.
+    await waitFor(() =>
+      expect(screen.getByText(new RegExp(`v${t.version + 1}\\b`))).toBeInTheDocument(),
+    );
+    expect(
+      within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox'),
+    ).toHaveValue('27');
+    expect(screen.getByRole('button', { name: /^publish/i })).toBeDisabled();
+    expect(refetch).not.toHaveBeenCalled();
+  });
+
+  it('does not follow a newer version while a cell holds text that did not parse', () => {
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    const city = within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox');
+    act(() => city.focus());
+    fireEvent.change(city, { target: { value: '27mpg' } });
+
+    bundle = { ...authorBundle(), template: newerVersion() };
+    rerender(<TemplateEditorView id={t.id} />);
+    act(() => city.blur());
+
+    // Refused by the cell, so not in the draft, but not thrown away either.
+    expect(city).toHaveAttribute('aria-invalid', 'true');
+    expect(city).toHaveValue('27mpg');
+    expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `Load version ${t.version + 2}` }),
+    ).toBeInTheDocument();
+  });
+
   it('reloads onto the version it reloaded, body and all, before letting the draft re-seed', async () => {
     // The conflict panel exists to stop a lost update, so its Reload must not
     // cause one. Clearing the draft and firing refetch() without awaiting it
@@ -261,10 +396,10 @@ describe('TemplateEditorView', () => {
         i === 0 ? { ...trim, attributes: { ...trim.attributes, mpg_highway: 41 } } : trim,
       ),
     } as Template;
-    refetch.mockImplementation(async () => {
+    recheck.mockImplementation(async () => {
       await Promise.resolve();
       bundle = { ...authorBundle(), template: newer };
-      return { data: bundle };
+      return bundle;
     });
     publish.mockRejectedValueOnce({
       status: 409,
@@ -436,7 +571,7 @@ describe('TemplateEditorView', () => {
     // The license was created in the meantime: the re-check answers licensed.
     recheck.mockImplementation(async () => {
       bundle = authorBundle();
-      return true;
+      return bundle;
     });
     render(<TemplateEditorView id={t.id} />);
     expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull();
@@ -451,7 +586,7 @@ describe('TemplateEditorView', () => {
 
   it('keeps the page as it was when the re-check fails', async () => {
     bundle = lockedOut('license-required', 'licenseRequired');
-    recheck.mockResolvedValue(false);
+    recheck.mockResolvedValue(null);
     render(<TemplateEditorView id={t.id} />);
     showTab();
     await waitFor(() => expect(recheck).toHaveBeenCalledTimes(1));
@@ -469,7 +604,7 @@ describe('TemplateEditorView', () => {
 
   it('checks access again in place when the check itself failed', async () => {
     bundle = lockedOut('unavailable', 'licenseUnavailable');
-    recheck.mockResolvedValue(false);
+    recheck.mockResolvedValue(null);
     render(<TemplateEditorView id={t.id} />);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(recheck).toHaveBeenCalledTimes(1));
