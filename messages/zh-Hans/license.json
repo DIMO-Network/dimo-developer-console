@@ -16,7 +16,7 @@
     },
     "stats": {
       "vehicles": "{count, plural, other {#辆车}}",
-      "credits": "{credits, plural, other {已使用#个积分}}",
+      "credits": "{credits, plural, other {已使用#点数}}",
       "creditsNeedToken": "创建开发者JWT以查看用量"
     },
     "newSharingLink": "新建共享链接"
