@@ -150,7 +150,11 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   const onReload = async () => {
     setReloading(true);
     try {
-      if (await recheckTemplate()) {
+      const current = (await recheckTemplate())?.template;
+      // Only onto the version the conflict named, or later: a read that lags
+      // behind it, or finds the template gone, would discard the draft for
+      // nothing. The draft stays, and so does the panel.
+      if (current && (!conflict || current.version >= conflict.actual)) {
         setDraft(null);
         setConflict(null);
         setServerErrors([]);
@@ -173,7 +177,8 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   const recheckAccess = useCallback(async () => {
     setRechecking(true);
     try {
-      if (await recheckTemplate()) setDraft(null);
+      // Not onto a template that is gone: nothing would re-seed the draft.
+      if ((await recheckTemplate())?.template) setDraft(null);
     } finally {
       setRechecking(false);
     }
@@ -333,10 +338,15 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
 
           {/* Keyed on the re-seed count: cells keep their own text, seeded
               once, so a re-seed has to remount them for the draft to be what
-              is on screen. Never while focus is in here (see the seeding
-              effect), so nothing is remounted mid-edit. */}
+              is on screen. Following a newer version never remounts while
+              focus is in here (see the seeding effect); the other re-seeds
+              come from Publish, Reload and Load, which take focus with the
+              click. Inert while a publish is in flight, because it re-seeds
+              from what the worker stored: an edit made meanwhile would be
+              lost. */}
           <div
             key={seeds}
+            inert={publish.isPending}
             ref={editorRef}
             className="flex flex-col gap-6"
             onBlur={(e) => {
