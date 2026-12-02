@@ -16,7 +16,7 @@
     },
     "stats": {
       "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
-      "credits": "{credits} credits used",
+      "credits": "{credits, plural, one {# credit used} other {# credits used}}",
       "creditsNeedToken": "Create a developer token to see usage"
     },
     "newSharingLink": "New sharing link"

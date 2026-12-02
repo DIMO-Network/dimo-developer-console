@@ -36,13 +36,20 @@ describe('HeaderStats', () => {
       'href',
       '/license/42/vehicles',
     );
-    await screen.findByText('1 credits used');
+    await screen.findByText('1 credit used');
   });
 
   it('shows the credits used', async () => {
     fetchMock.mockReturnValue(respond(200, { numOfCreditsUsed: 38210 }));
     renderStats();
     expect(await screen.findByText('38,210 credits used')).toBeInTheDocument();
+  });
+
+  it('says credit, not credits, for a single credit', async () => {
+    fetchMock.mockReturnValue(respond(200, { numOfCreditsUsed: 1 }));
+    renderStats();
+    expect(await screen.findByText('1 credit used')).toBeInTheDocument();
+    expect(screen.queryByText('1 credits used')).not.toBeInTheDocument();
   });
 
   it('asks for a developer token, on Developer access, when there is none', () => {
@@ -74,6 +81,6 @@ describe('HeaderStats', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(String(url)).not.toContain('jwt');
     expect(init.headers['X-Developer-Jwt']).toBe('dev.jwt');
-    await screen.findByText('1 credits used');
+    await screen.findByText('1 credit used');
   });
 });

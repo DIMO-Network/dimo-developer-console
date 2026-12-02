@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { useCreditTracker } from '@/hooks/useCreditTracker';
 import { useEventEmitter } from '@/hooks/useEventEmitter';
@@ -38,7 +38,6 @@ const VehicleCount = ({ tokenId, clientId }: Props) => {
 
 const CreditsUsed = ({ tokenId, clientId }: Props) => {
   const t = useTranslations('license');
-  const format = useFormatter();
   const { getUsageByLicense } = useCreditTracker();
   // null until known: a failed lookup must not read as no usage.
   const [credits, setCredits] = useState<number | null>(null);
@@ -91,7 +90,7 @@ const CreditsUsed = ({ tokenId, clientId }: Props) => {
       target="_blank"
       className="license-header__stat-link"
     >
-      {t('shell.stats.credits', { credits: format.number(credits) })}
+      {t('shell.stats.credits', { credits })}
     </Link>
   );
 };

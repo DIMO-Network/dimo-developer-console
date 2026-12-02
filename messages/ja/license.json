@@ -9,17 +9,17 @@
   "breadcrumbLicenses": "ライセンス",
   "shell": {
     "tabs": {
-      "vehicles": "Vehicles",
-      "sharing": "Sharing links",
-      "branding": "Branding",
-      "access": "Developer access"
+      "vehicles": "車両",
+      "sharing": "共有リンク",
+      "branding": "ブランド",
+      "access": "開発者アクセス"
     },
     "stats": {
-      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
-      "credits": "{credits} credits used",
-      "creditsNeedToken": "Create a developer token to see usage"
+      "vehicles": "{count, plural, other {#台の車両}}",
+      "credits": "{credits, plural, other {#クレジット使用済み}}",
+      "creditsNeedToken": "使用状況を表示するには開発者JWTを作成してください"
     },
-    "newSharingLink": "New sharing link"
+    "newSharingLink": "新しい共有リンク"
   },
   "details": {
     "metadataTitle": "ライセンスの詳細 | {appName}",
@@ -197,14 +197,14 @@
     "unavailable": "利用できません"
   },
   "setup": {
-    "title": "Set up this license",
-    "progress": "{done} of {total}",
-    "redirectUri": "Add a redirect URI",
-    "apiKey": "Create an API key",
-    "sharingLink": "Create a sharing link",
-    "optional": "Optional: if you use Login with DIMO"
+    "title": "このライセンスをセットアップ",
+    "progress": "{done}/{total}",
+    "redirectUri": "リダイレクトURIを追加",
+    "apiKey": "APIキーを作成",
+    "sharingLink": "共有リンクを作成",
+    "optional": "任意：Login with DIMOを使用する場合"
   },
   "vehiclesTab": {
-    "emptyBeforeSetup": "No vehicles yet. Finish setting up this license above to start connecting vehicles."
+    "emptyBeforeSetup": "車両はまだありません。上でこのライセンスのセットアップを完了すると、車両の接続を開始できます。"
   }
 }

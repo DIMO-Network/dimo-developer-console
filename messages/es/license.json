@@ -9,17 +9,17 @@
   "breadcrumbLicenses": "Licencias",
   "shell": {
     "tabs": {
-      "vehicles": "Vehicles",
-      "sharing": "Sharing links",
-      "branding": "Branding",
-      "access": "Developer access"
+      "vehicles": "Vehículos",
+      "sharing": "Enlaces para compartir",
+      "branding": "Marca",
+      "access": "Acceso de desarrollador"
     },
     "stats": {
-      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
-      "credits": "{credits} credits used",
-      "creditsNeedToken": "Create a developer token to see usage"
+      "vehicles": "{count, plural, one {# vehículo} other {# vehículos}}",
+      "credits": "{credits, plural, one {# crédito usado} other {# créditos usados}}",
+      "creditsNeedToken": "Crea un JWT de desarrollador para ver el uso"
     },
-    "newSharingLink": "New sharing link"
+    "newSharingLink": "Nuevo enlace para compartir"
   },
   "details": {
     "metadataTitle": "Detalles de la licencia | {appName}",
@@ -197,14 +197,14 @@
     "unavailable": "No disponible"
   },
   "setup": {
-    "title": "Set up this license",
-    "progress": "{done} of {total}",
-    "redirectUri": "Add a redirect URI",
-    "apiKey": "Create an API key",
-    "sharingLink": "Create a sharing link",
-    "optional": "Optional: if you use Login with DIMO"
+    "title": "Configura esta licencia",
+    "progress": "{done} de {total}",
+    "redirectUri": "Agrega una URI de redirección",
+    "apiKey": "Crea una clave de API",
+    "sharingLink": "Crea un enlace para compartir",
+    "optional": "Opcional: si usas Login with DIMO"
   },
   "vehiclesTab": {
-    "emptyBeforeSetup": "No vehicles yet. Finish setting up this license above to start connecting vehicles."
+    "emptyBeforeSetup": "Aún no hay vehículos. Termina de configurar esta licencia arriba para empezar a conectar vehículos."
   }
 }

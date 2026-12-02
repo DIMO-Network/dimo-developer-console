@@ -10,14 +10,14 @@
     "licensesError": "获取您的开发者许可证时出现问题"
   },
   "redirect": {
-    "notShared": "This vehicle isn't shared with any of your licenses.",
-    "licenseNotFound": "We couldn't find that license."
+    "notShared": "此车辆未与你的任何许可证共享。",
+    "licenseNotFound": "我们找不到该许可证。"
   },
   "header": {
     "fallbackName": "车辆{tokenId}",
     "owner": "所有者<address>{short}</address>",
     "minted": "铸造于{date}",
-    "alsoSharedWith": "Also shared with"
+    "alsoSharedWith": "还共享给"
   },
   "page": {
     "loadFailed": "加载此车辆时出了点问题。",
@@ -70,9 +70,9 @@
     "reconnectWallet": "使用钱包重新连接",
     "errorTitle": "我们无法检查您对{license}的访问权限。",
     "notSharedTitleLicense": "此车辆未与{license}共享",
-    "notSharedTitleThis": "This vehicle isn't shared with this license",
+    "notSharedTitleThis": "此车辆未与此许可证共享",
     "notSharedBodyLicense": "所有者尚未授予此许可证访问权限，因此无法在此读取其数据。您仍可查看它与哪些应用共享。",
-    "notSharedBodyThis": "The owner hasn't granted this license access to this vehicle's data, so it can't be read here. You can still see which apps it is shared with.",
+    "notSharedBodyThis": "所有者尚未授予此许可证访问此车辆数据的权限，因此无法在此读取。你仍可查看它与哪些应用共享。",
     "viewSharing": "查看共享",
     "memberExpiredTitle": "您与{license}的连接已过期",
     "memberConnectTitle": "连接您的钱包以查看此车辆",

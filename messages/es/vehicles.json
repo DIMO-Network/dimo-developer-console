@@ -10,14 +10,14 @@
     "licensesError": "Hubo un problema al obtener tus licencias de desarrollador"
   },
   "redirect": {
-    "notShared": "This vehicle isn't shared with any of your licenses.",
-    "licenseNotFound": "We couldn't find that license."
+    "notShared": "Este vehículo no está compartido con ninguna de tus licencias.",
+    "licenseNotFound": "No pudimos encontrar esa licencia."
   },
   "header": {
     "fallbackName": "Vehículo {tokenId}",
     "owner": "Propietario <address>{short}</address>",
     "minted": "Acuñado el {date}",
-    "alsoSharedWith": "Also shared with"
+    "alsoSharedWith": "También compartido con"
   },
   "page": {
     "loadFailed": "Algo salió mal al cargar este vehículo.",
@@ -70,9 +70,9 @@
     "reconnectWallet": "Reconectar con tu wallet",
     "errorTitle": "No pudimos comprobar tu acceso a {license}.",
     "notSharedTitleLicense": "Este vehículo no está compartido con {license}",
-    "notSharedTitleThis": "This vehicle isn't shared with this license",
+    "notSharedTitleThis": "Este vehículo no está compartido con esta licencia",
     "notSharedBodyLicense": "El propietario no otorgó acceso a esta licencia, así que sus datos no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
-    "notSharedBodyThis": "The owner hasn't granted this license access to this vehicle's data, so it can't be read here. You can still see which apps it is shared with.",
+    "notSharedBodyThis": "El propietario no otorgó a esta licencia acceso a los datos de este vehículo, así que no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
     "viewSharing": "Ver uso compartido",
     "memberExpiredTitle": "Tu conexión con {license} venció",
     "memberConnectTitle": "Conecta tu wallet para ver los datos de este vehículo",

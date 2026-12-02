@@ -10,14 +10,14 @@
     "licensesError": "開発者ライセンスの取得中に問題が発生しました"
   },
   "redirect": {
-    "notShared": "This vehicle isn't shared with any of your licenses.",
-    "licenseNotFound": "We couldn't find that license."
+    "notShared": "この車両は、どのライセンスとも共有されていません。",
+    "licenseNotFound": "そのライセンスが見つかりませんでした。"
   },
   "header": {
     "fallbackName": "車両{tokenId}",
     "owner": "所有者 <address>{short}</address>",
     "minted": "発行日 {date}",
-    "alsoSharedWith": "Also shared with"
+    "alsoSharedWith": "その他の共有先"
   },
   "page": {
     "loadFailed": "この車両の読み込み中に問題が発生しました。",
@@ -70,9 +70,9 @@
     "reconnectWallet": "ウォレットで再接続",
     "errorTitle": "{license}へのアクセスを確認できませんでした。",
     "notSharedTitleLicense": "この車両は{license}と共有されていません",
-    "notSharedTitleThis": "This vehicle isn't shared with this license",
+    "notSharedTitleThis": "この車両はこのライセンスと共有されていません",
     "notSharedBodyLicense": "所有者がこのライセンスにアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
-    "notSharedBodyThis": "The owner hasn't granted this license access to this vehicle's data, so it can't be read here. You can still see which apps it is shared with.",
+    "notSharedBodyThis": "所有者がこのライセンスに車両のデータへのアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
     "viewSharing": "共有を表示",
     "memberExpiredTitle": "{license}への接続の有効期限が切れました",
     "memberConnectTitle": "この車両のデータを読み取るにはウォレットを接続してください",
