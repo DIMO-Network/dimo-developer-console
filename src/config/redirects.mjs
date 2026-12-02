@@ -20,7 +20,7 @@ export const redirects = [
   },
   {
     source: '/license/:tokenId/details',
-    destination: '/license/:tokenId/vehicles',
+    destination: '/license/:tokenId',
     permanent: true,
   },
   {
