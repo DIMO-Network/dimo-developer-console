@@ -31,6 +31,10 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   const publish = usePublishTemplate(id);
 
   const [draft, setDraft] = useState<Template | null>(null);
+  // The template the draft was seeded from. A body and the version it was
+  // made on travel together: this moves only when the draft is re-seeded,
+  // never on its own because newer data arrived.
+  const [base, setBase] = useState<Template | null>(null);
   const [notes, setNotes] = useState<Normalisation[]>([]);
   const [serverErrors, setServerErrors] = useState<string[]>([]);
   const [conflict, setConflict] = useState<{
@@ -40,19 +44,28 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   const [published, setPublished] = useState<number | null>(null);
   const [reloading, setReloading] = useState(false);
 
-  // The version loaded, held apart from the draft: it is what If-Match sends,
-  // and it must not move when the draft does.
-  const loadedVersion = data?.template?.version ?? null;
+  // What If-Match sends: the version of the draft's base, not of the latest
+  // data. It must not move when the draft does, nor when a refetch lands under
+  // a draft that wasn't re-seeded from it -- that would send an old body as a
+  // newer version, and the worker's compare-and-swap would let it overwrite.
+  const loadedVersion = base?.version ?? null;
   const readOnly = !(data?.entitlement.canPublish ?? false);
 
-  useEffect(() => {
-    if (data?.template && draft === null) setDraft(data.template);
-  }, [data, draft]);
-
   const dirty =
-    draft !== null &&
-    data?.template !== null &&
-    JSON.stringify(draft) !== JSON.stringify(data?.template);
+    draft !== null && base !== null && JSON.stringify(draft) !== JSON.stringify(base);
+
+  // Seed the draft, and follow newer data while the draft holds nothing of the
+  // user's: coming back to a template shows the cached copy first and then
+  // refetches it, and a reconnect refetches too. A draft with edits stays on
+  // the version they were made on, so Publish gets a conflict, not a win.
+  useEffect(() => {
+    const fresh = data?.template;
+    if (!fresh) return;
+    if (draft === null || (!dirty && fresh !== base)) {
+      setDraft(fresh);
+      setBase(fresh);
+    }
+  }, [data, draft, base, dirty]);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -75,7 +88,10 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   // a body nobody reloaded. The next Publish sends the new version with the old
   // body, the worker's compare-and-swap passes, and the other curator's edits
   // are gone -- the lost update this whole panel exists to prevent. Same
-  // ordering as onPublish, for the same reason.
+  // ordering as onPublish, for the same reason. (The draft now carries its
+  // base version too, so a wrong order here would no longer send an old body
+  // as a newer version; it is kept as the order that shows the right body
+  // first time.)
   const onReload = async () => {
     setReloading(true);
     try {
@@ -160,17 +176,14 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
                 {draft.manufacturer.name} {draft.model} {draft.year}
               </Title>
               <span className="text-body-sm text-muted">
-                {t.rich(
-                  data.template?.author ? 'editor.headerWithAuthor' : 'editor.header',
-                  {
-                    code: (chunks) => (
-                      <span className="break-all font-mono text-code">{chunks}</span>
-                    ),
-                    id: draft.id,
-                    version: loadedVersion ?? '',
-                    author: data.template?.author ?? '',
-                  },
-                )}
+                {t.rich(base?.author ? 'editor.headerWithAuthor' : 'editor.header', {
+                  code: (chunks) => (
+                    <span className="break-all font-mono text-code">{chunks}</span>
+                  ),
+                  id: draft.id,
+                  version: loadedVersion ?? '',
+                  author: base?.author ?? '',
+                })}
               </span>
             </div>
             {!readOnly && (
@@ -238,31 +251,37 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
 
           <NormalisationPanel notes={notes} onDismiss={() => setNotes([])} />
 
-          <TrimGrid
-            template={draft}
-            vocab={data.vocabulary}
-            readOnly={readOnly}
-            onChange={setDraft}
-            onNormalise={(note) => setNotes((prev) => [...prev, note])}
-          />
+          {/* Keyed on the base version: cells keep their own text, seeded once,
+              so a draft that follows a newer version has to remount them for
+              it to show. Versions are immutable, so the same version is the
+              same body and nothing remounts mid-edit. */}
+          <React.Fragment key={loadedVersion ?? 'unpublished'}>
+            <TrimGrid
+              template={draft}
+              vocab={data.vocabulary}
+              readOnly={readOnly}
+              onChange={setDraft}
+              onNormalise={(note) => setNotes((prev) => [...prev, note])}
+            />
 
-          <div className="flex flex-col gap-3">
-            {draft.trims.map((trim, i) => (
-              <TrimSelectorEditor
-                // Keyed on the position, never on the name: the name input
-                // below rewrites trim.name on every keystroke, so a name key
-                // changes per character, React remounts the subtree, and the
-                // input loses focus after one character while every local draft
-                // in the trim is discarded mid-edit. Position is what is stable
-                // here -- trims are appended and removed, never reordered.
-                key={i}
-                template={draft}
-                trimIndex={i}
-                readOnly={readOnly}
-                onChange={setDraft}
-              />
-            ))}
-          </div>
+            <div className="flex flex-col gap-3">
+              {draft.trims.map((trim, i) => (
+                <TrimSelectorEditor
+                  // Keyed on the position, never on the name: the name input
+                  // below rewrites trim.name on every keystroke, so a name key
+                  // changes per character, React remounts the subtree, and the
+                  // input loses focus after one character while every local draft
+                  // in the trim is discarded mid-edit. Position is what is stable
+                  // here -- trims are appended and removed, never reordered.
+                  key={i}
+                  template={draft}
+                  trimIndex={i}
+                  readOnly={readOnly}
+                  onChange={setDraft}
+                />
+              ))}
+            </div>
+          </React.Fragment>
         </div>
       )}
     </QueryPageWrapper>

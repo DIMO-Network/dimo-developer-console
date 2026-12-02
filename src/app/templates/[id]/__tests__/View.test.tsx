@@ -127,6 +127,65 @@ describe('TemplateEditorView', () => {
     expect(publish).toHaveBeenCalledTimes(1);
   });
 
+  // A newer version can also arrive on its own: coming back to the page shows
+  // the cached template and refetches it (staleTime 0), and a reconnect
+  // refetches too. The draft was seeded from what was on screen first.
+  const newerVersion = () =>
+    ({
+      ...t,
+      version: t.version + 2,
+      trims: t.trims.map((trim, i) =>
+        i === 0 ? { ...trim, attributes: { ...trim.attributes, mpg_highway: 41 } } : trim,
+      ),
+    }) as Template;
+  const highway = () =>
+    within(screen.getByTestId('cell-mpg_highway-0')).getByRole('textbox');
+
+  it('follows a newer version that lands while nothing is edited, and publishes on top of it', async () => {
+    const newer = newerVersion();
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+
+    bundle = { ...authorBundle(), template: newer };
+    rerender(<TemplateEditorView id={t.id} />);
+
+    // The version on the page and the body under it are the same document.
+    expect(screen.getByText(new RegExp(`v${t.version + 2}`))).toBeInTheDocument();
+    expect(highway()).toHaveValue('41');
+    expect(screen.getByRole('button', { name: /^publish/i })).toBeDisabled();
+
+    publish.mockResolvedValue({ ...newer, version: newer.version + 1 });
+    edit();
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+    const { payload, version } = publish.mock.calls[0][0];
+    expect(version).toBe(t.version + 2);
+    expect(payload.trims[0].attributes.mpg_highway).toBe(41);
+  });
+
+  it('keeps edits made before a newer version lands, and publishes them against the version they were made on', async () => {
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    edit();
+
+    bundle = { ...authorBundle(), template: newerVersion() };
+    rerender(<TemplateEditorView id={t.id} />);
+
+    // The user's edit is still there, still on the version it was made on.
+    expect(
+      within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox'),
+    ).toHaveValue('27');
+    expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
+
+    // So Publish asks for the old version, and the worker answers 409 rather
+    // than letting this body overwrite the newer one.
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+    const { payload, version } = publish.mock.calls[0][0];
+    expect(version).toBe(t.version);
+    expect(payload.trims[0].attributes.mpg_highway).toBe(
+      t.trims[0].attributes.mpg_highway,
+    );
+  });
+
   it('reloads onto the version it reloaded, body and all, before letting the draft re-seed', async () => {
     // The conflict panel exists to stop a lost update, so its Reload must not
     // cause one. Clearing the draft and firing refetch() without awaiting it
