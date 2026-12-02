@@ -16,7 +16,7 @@
   },
   "table": {
     "loading": "加载中…",
-    "loadError": "无法加载配置，请刷新页面重试。",
+    "loadError": "无法加载配置。",
     "empty": "暂无配置。",
     "createFirst": "创建您的第一个配置",
     "name": "名称",
@@ -36,7 +36,7 @@
     "subtitle": "编辑配置",
     "updated": "配置更新成功",
     "updateFailed": "更新配置失败，请重试。",
-    "loadFailed": "无法加载此配置，请刷新页面重试。"
+    "loadFailed": "无法加载此配置。"
   },
   "form": {
     "basics": {

@@ -16,7 +16,7 @@
   },
   "table": {
     "loading": "Loading…",
-    "loadError": "Could not load configurations. Reload to try again.",
+    "loadError": "Could not load configurations.",
     "empty": "No configurations yet.",
     "createFirst": "Create your first configuration",
     "name": "Name",
@@ -36,7 +36,7 @@
     "subtitle": "Edit configuration",
     "updated": "Configuration successfully updated",
     "updateFailed": "Failed to update configuration. Please try again.",
-    "loadFailed": "Couldn't load this configuration. Reload the page to try again."
+    "loadFailed": "Couldn't load this configuration."
   },
   "form": {
     "basics": {

@@ -37,8 +37,10 @@
   "create": {
     "preparing": "Preparing to create the developer license",
     "creating": "Creating developer license...",
+    "syncing": "Adding it to your licenses…",
     "loading": "Loading",
-    "created": "Developer license created! Refresh the page to see your changes.",
+    "created": "Developer license “{name}” created",
+    "stillSyncing": "It's taking a little longer than usual to show up. It will appear in your list on its own.",
     "nameInUse": "Developer License name already in use. Please try again using a different name.",
     "failed": "Something went wrong while confirming the transaction",
     "namePlaceholder": "My project"

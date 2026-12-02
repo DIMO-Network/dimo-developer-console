@@ -56,7 +56,7 @@
     "add": "添加品牌",
     "loading": "正在加载品牌…",
     "none": "未设置品牌。",
-    "loadFailed": "加载品牌失败，请检查网络连接后刷新页面。",
+    "loadFailed": "加载品牌失败。",
     "workspaceFailed": "无法加载您的工作区，请重新登录后重试。",
     "deleteFailed": "删除品牌失败，请重试。",
     "deleteTitle": "删除{name}？",

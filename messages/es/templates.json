@@ -59,6 +59,10 @@
       "moved": "Esta plantilla pasó a la versión {actual} mientras editabas la versión {expected}.",
       "kept": "Tu borrador no se descartó y no se publicó nada. Vuelve a cargar para ver la versión actual y luego vuelve a aplicar tus cambios.",
       "reload": "Recargar"
+    },
+    "newer": {
+      "notice": "Se publicó la versión {version} mientras tenías abierta la versión {base}. Al cargarla se descartan los cambios que no hayas publicado.",
+      "load": "Cargar la versión {version}"
     }
   }
 }

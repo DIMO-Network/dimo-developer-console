@@ -308,14 +308,15 @@
       "unavailable": "无法检查访问权限",
       "readOnly": "{title} — 只读",
       "hardwareLocked": "车辆随附哪种硬件由DIMO决定，因此硬件模板字段保持锁定。",
+      "createLicense": "创建开发者许可证",
       "reason": {
         "curator": "您是DIMO审核员，因此这里的所有内容都不会对您锁定。",
-        "licenseUnavailable": "我们暂时无法检查您的DIMO开发者许可证，因此所有内容均不可编辑。请稍后重新加载，问题应会消除。",
+        "licenseUnavailable": "我们暂时无法检查您的DIMO开发者许可证，因此所有内容均不可编辑。请稍后重试。",
         "create": "{via, select, owner {您持有DIMO开发者许可证{license}。此车型年款尚未发布任何内容，您将编写第一个版本。} other {您是DIMO开发者许可证{license}的签名者。此车型年款尚未发布任何内容，您将编写第一个版本。}}",
         "licensed": "{via, select, owner {您持有DIMO开发者许可证{license}，这样即可在此发布更改。} other {您是DIMO开发者许可证{license}的签名者，这样即可在此发布更改。}}",
-        "manufacturerUnavailable": "我们暂时无法检查谁持有该品牌的制造商NFT。请稍后重新加载，问题应会消除。",
+        "manufacturerUnavailable": "我们暂时无法检查谁持有该品牌的制造商NFT。请稍后重试。",
         "manufacturer": "您持有{make}制造商NFT（#{tokenId}），因此您可以编辑该品牌。",
-        "licenseRequired": "编辑模板需要DIMO开发者许可证，而此账号既未持有许可证，也不是任何许可证的签名者。请在“开发者许可证”下创建一个，然后重新加载此页面。",
+        "licenseRequired": "编辑模板需要DIMO开发者许可证，而此账号既未持有许可证，也不是任何许可证的签名者。",
         "license": "#{tokenId}",
         "licenseWithAlias": "#{tokenId}，{alias}",
         "vehicles": "{count, plural, =0 {尚无车辆使用它。} =1 {已有一辆车在使用它，因此发布将改变对该车辆的描述。} other {已有#辆车在使用它，因此发布将改变对所有这些车辆的描述。}}",
@@ -385,7 +386,8 @@
     "helpComma": "逗号分隔："
   },
   "workspaceName": {
-    "updated": "开发者许可证名称已成功更新。请刷新以查看更改。",
+    "updated": "开发者许可证已重命名",
+    "stillSyncing": "新名称显示所需时间比平时稍长，此页面会自动更新。",
     "inUse": "开发者许可证名称已被使用。请换一个名称重试。",
     "failed": "更新开发者许可证名称失败",
     "title": "编辑开发者许可证名称",

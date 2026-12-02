@@ -16,7 +16,7 @@
   },
   "table": {
     "loading": "Cargando…",
-    "loadError": "No se pudieron cargar las configuraciones. Vuelve a cargar la página para intentarlo de nuevo.",
+    "loadError": "No se pudieron cargar las configuraciones.",
     "empty": "Todavía no hay configuraciones.",
     "createFirst": "Crea tu primera configuración",
     "name": "Nombre",
@@ -36,7 +36,7 @@
     "subtitle": "Editar configuración",
     "updated": "Configuración actualizada correctamente",
     "updateFailed": "No se pudo actualizar la configuración. Inténtalo de nuevo.",
-    "loadFailed": "No se pudo cargar esta configuración. Vuelve a cargar la página para intentarlo de nuevo."
+    "loadFailed": "No se pudo cargar esta configuración."
   },
   "form": {
     "basics": {

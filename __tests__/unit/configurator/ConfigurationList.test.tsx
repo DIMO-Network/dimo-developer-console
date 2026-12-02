@@ -54,8 +54,19 @@ describe('ConfigurationList', () => {
     (global.fetch as jest.Mock).mockResolvedValue(respond({}, 502));
     renderList();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load configurations. Reload to try again.',
+      'Could not load configurations.',
     );
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/reload/i);
+  });
+
+  it('loads the list again from Try again', async () => {
+    (global.fetch as jest.Mock)
+      .mockResolvedValueOnce(respond({}, 502))
+      .mockResolvedValueOnce(respond(mockConfigs));
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('My Config')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('renders a list of configurations', async () => {

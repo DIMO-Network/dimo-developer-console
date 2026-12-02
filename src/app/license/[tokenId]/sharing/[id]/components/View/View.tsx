@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useQuery as useRestQuery } from '@tanstack/react-query';
 import { fetchJson } from '@/utils/fetchJson';
 import { Loader } from '@/components/Loader';
+import { Button } from '@/components/Button';
 import { useEffect, useRef, useState } from 'react';
 import { PageSubtitle } from '@/components/PageSubtitle';
 import { ConfigurationForm } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm';
@@ -19,6 +20,7 @@ import { useLicenseShell } from '@/app/license/[tokenId]/components/LicenseShell
 
 export const View = ({ params }: { params: Promise<{ id: string }> }) => {
   const t = useTranslations('configurator');
+  const tCommon = useTranslations('common');
   const { license, setTrail } = useLicenseShell();
   const [configurationId, setConfigurationId] = useState<string>();
 
@@ -40,7 +42,12 @@ export const View = ({ params }: { params: Promise<{ id: string }> }) => {
 
   const { reset } = methods;
 
-  const { data: saved, error: loadError } = useRestQuery({
+  const {
+    data: saved,
+    error: loadError,
+    refetch: retryLoad,
+    isFetching: retrying,
+  } = useRestQuery({
     queryKey: ['configuration', configurationId],
     enabled: !!configurationId,
     // Fill the form once, like a one-shot load: a refetch must not reset edits.
@@ -106,7 +113,21 @@ export const View = ({ params }: { params: Promise<{ id: string }> }) => {
   return (
     <div className="flex flex-col gap-6">
       <PageSubtitle subtitle={t('edit.subtitle')} />
-      {(loadError || fillFailed) && <p>{t('edit.loadFailed')}</p>}
+      {(loadError || fillFailed) && (
+        <div className="flex flex-col items-start gap-3">
+          <p role="alert">{t('edit.loadFailed')}</p>
+          {/* A failed request can succeed next time; a record that didn't parse won't. */}
+          {loadError && !fillFailed && (
+            <Button
+              variant="secondary"
+              loading={retrying}
+              onClick={() => void retryLoad()}
+            >
+              {tCommon('actions.retry')}
+            </Button>
+          )}
+        </div>
+      )}
       {!loadError && !fillFailed && !filled && <Loader isLoading />}
       {filled && (
         <FormProvider {...methods}>

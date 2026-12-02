@@ -308,14 +308,15 @@
       "unavailable": "No se pudo verificar el acceso",
       "readOnly": "{title} — solo lectura",
       "hardwareLocked": "Qué hardware viene con un auto lo decide DIMO, por eso el campo de plantilla de hardware está bloqueado.",
+      "createLicense": "Crear una licencia de desarrollador",
       "reason": {
         "curator": "Eres curador de DIMO, así que aquí no hay nada bloqueado para ti.",
-        "licenseUnavailable": "No pudimos verificar tu licencia de desarrollador de DIMO en este momento, así que no se puede editar nada. Vuelve a cargar en un momento y debería resolverse.",
+        "licenseUnavailable": "No pudimos verificar tu licencia de desarrollador de DIMO en este momento, así que no se puede editar nada. Inténtalo de nuevo en un momento.",
         "create": "{via, select, owner {Tienes la licencia de desarrollador de DIMO {license}. Todavía no se ha publicado nada para este año de modelo, así que tú escribes la primera.} other {Firmas por la licencia de desarrollador de DIMO {license}. Todavía no se ha publicado nada para este año de modelo, así que tú escribes la primera.}}",
         "licensed": "{via, select, owner {Tienes la licencia de desarrollador de DIMO {license}, y eso es todo lo que necesitas para publicar cambios aquí.} other {Firmas por la licencia de desarrollador de DIMO {license}, y eso es todo lo que necesitas para publicar cambios aquí.}}",
-        "manufacturerUnavailable": "No pudimos verificar quién tiene el Manufacturer NFT de esta marca en este momento. Vuelve a cargar en un momento y debería resolverse.",
+        "manufacturerUnavailable": "No pudimos verificar quién tiene el Manufacturer NFT de esta marca en este momento. Inténtalo de nuevo en un momento.",
         "manufacturer": "Tienes el Manufacturer NFT de {make} (#{tokenId}), así que puedes editar esta marca.",
-        "licenseRequired": "Para editar una plantilla se necesita una licencia de desarrollador de DIMO, y esta cuenta no tiene ninguna ni firma por ninguna. Crea una en Licencias de desarrollador y vuelve a cargar esta página.",
+        "licenseRequired": "Para editar una plantilla se necesita una licencia de desarrollador de DIMO, y esta cuenta no tiene ninguna ni firma por ninguna.",
         "license": "#{tokenId}",
         "licenseWithAlias": "#{tokenId}, {alias}",
         "vehicles": "{count, plural, =0 {Todavía no la usa ningún auto.} =1 {Ya la usa un auto, así que publicar cambia cómo se describe ese auto.} other {Ya la usan # autos, así que publicar cambia cómo se describen todos.}}",
@@ -385,7 +386,8 @@
     "helpComma": "Separados por comas:"
   },
   "workspaceName": {
-    "updated": "El nombre de la licencia de desarrollador se actualizó correctamente. Actualiza la página para ver los cambios.",
+    "updated": "Se cambió el nombre de la licencia de desarrollador",
+    "stillSyncing": "El nuevo nombre está tardando un poco más de lo habitual en aparecer. Esta página se actualizará automáticamente.",
     "inUse": "El nombre de la licencia de desarrollador ya está en uso. Inténtalo de nuevo con otro nombre.",
     "failed": "No se pudo actualizar el nombre de la licencia de desarrollador",
     "title": "Editar el nombre de la licencia de desarrollador",

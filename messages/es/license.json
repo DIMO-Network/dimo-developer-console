@@ -56,7 +56,7 @@
     "add": "Agregar marca",
     "loading": "Cargando marcas…",
     "none": "No hay ninguna marca configurada.",
-    "loadFailed": "No se pudieron cargar las marcas. Revisa tu conexión y vuelve a cargar la página.",
+    "loadFailed": "No se pudieron cargar las marcas.",
     "workspaceFailed": "No se pudo cargar tu espacio de trabajo. Vuelve a iniciar sesión e inténtalo de nuevo.",
     "deleteFailed": "No se pudo eliminar la marca. Inténtalo de nuevo.",
     "deleteTitle": "¿Eliminar {name}?",

@@ -37,8 +37,10 @@
   "create": {
     "preparing": "Preparando la creación de la licencia de desarrollador",
     "creating": "Creando la licencia de desarrollador…",
+    "syncing": "Agregándola a tus licencias…",
     "loading": "Cargando",
-    "created": "¡Licencia de desarrollador creada! Actualiza la página para ver los cambios.",
+    "created": "Licencia de desarrollador “{name}” creada",
+    "stillSyncing": "Está tardando un poco más de lo habitual en aparecer. Aparecerá en tu lista automáticamente.",
     "nameInUse": "El nombre de la licencia de desarrollador ya está en uso. Inténtalo de nuevo con otro nombre.",
     "failed": "Algo salió mal al confirmar la transacción",
     "namePlaceholder": "Mi proyecto"

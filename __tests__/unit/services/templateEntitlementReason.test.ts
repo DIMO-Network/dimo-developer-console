@@ -60,7 +60,7 @@ describe('the English entitlement reason', () => {
     [
       'license unavailable',
       { developerLicense: down() },
-      "We couldn't check your DIMO developer license just now, so nothing is editable. Reload in a moment and it should clear.",
+      "We couldn't check your DIMO developer license just now, so nothing is editable. Try again in a moment.",
     ],
     [
       'create, owner with alias, no cars',
@@ -98,7 +98,7 @@ describe('the English entitlement reason', () => {
         developerLicense: jest.fn().mockResolvedValue({ kind: 'none' }),
         manufacturerOwner: down(),
       },
-      "We couldn't check who holds the Manufacturer NFT for this make just now. Reload in a moment and it should clear.",
+      "We couldn't check who holds the Manufacturer NFT for this make just now. Try again in a moment.",
     ],
     [
       'manufacturer',
@@ -114,7 +114,7 @@ describe('the English entitlement reason', () => {
     [
       'license required',
       { developerLicense: jest.fn().mockResolvedValue({ kind: 'none' }) },
-      "Editing a template takes a DIMO developer license, and this account doesn't hold one or sign for one. Create one under Developer licenses, then reload this page.",
+      "Editing a template takes a DIMO developer license, and this account doesn't hold one or sign for one.",
     ],
   ])('%s', async (_, over, reason) => {
     expect((await resolveEntitlement(args(over))).reason).toBe(reason);

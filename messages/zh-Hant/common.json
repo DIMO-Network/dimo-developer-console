@@ -308,14 +308,15 @@
       "unavailable": "無法檢查存取權限",
       "readOnly": "{title} — 唯讀",
       "hardwareLocked": "車輛出廠搭載哪種硬體由DIMO決定，因此硬體範本欄位維持鎖定。",
+      "createLicense": "建立開發者授權",
       "reason": {
         "curator": "您是DIMO內容管理員，因此這裡的所有內容都不會對您鎖定。",
-        "licenseUnavailable": "我們目前無法檢查您的DIMO開發者授權，因此無法編輯任何內容。請稍後重新載入，問題應會排除。",
+        "licenseUnavailable": "我們目前無法檢查您的DIMO開發者授權，因此無法編輯任何內容。請稍後再試。",
         "create": "{via, select, owner {您持有DIMO開發者授權{license}。此車型年份尚未發布任何內容，因此您將撰寫第一份。} other {您代表DIMO開發者授權{license}簽署。此車型年份尚未發布任何內容，因此您將撰寫第一份。}}",
         "licensed": "{via, select, owner {您持有DIMO開發者授權{license}，這就足以在此發布變更。} other {您代表DIMO開發者授權{license}簽署，這就足以在此發布變更。}}",
-        "manufacturerUnavailable": "我們目前無法檢查誰持有此廠牌的製造商NFT。請稍後重新載入，問題應會排除。",
+        "manufacturerUnavailable": "我們目前無法檢查誰持有此廠牌的製造商NFT。請稍後再試。",
         "manufacturer": "您持有{make}製造商NFT（#{tokenId}），因此您可以編輯此廠牌。",
-        "licenseRequired": "編輯範本需要DIMO開發者授權，但此帳號並未持有授權，也未代表任何授權簽署。請在「開發者授權」下建立一個，然後重新載入此頁面。",
+        "licenseRequired": "編輯範本需要DIMO開發者授權，但此帳號並未持有授權，也未代表任何授權簽署。",
         "license": "#{tokenId}",
         "licenseWithAlias": "#{tokenId}（{alias}）",
         "vehicles": "{count, plural, =0 {目前尚無車輛使用此範本。} =1 {已有一輛車使用此範本，因此發布會改變該車輛的描述方式。} other {已有#輛車使用此範本，因此發布會改變所有這些車輛的描述方式。}}",
@@ -385,7 +386,8 @@
     "helpComma": "以逗號分隔："
   },
   "workspaceName": {
-    "updated": "開發者授權名稱已成功更新。請重新整理以查看變更。",
+    "updated": "開發者授權已重新命名",
+    "stillSyncing": "新名稱顯示所需時間比平常稍長，此頁面會自動更新。",
     "inUse": "此開發者授權名稱已被使用，請改用其他名稱再試一次。",
     "failed": "無法更新開發者授權名稱",
     "title": "編輯開發者授權名稱",

@@ -188,9 +188,24 @@ describe('Brand', () => {
   it('never reads a failed load as a license with no brand', async () => {
     (fetchJson as jest.Mock).mockRejectedValue(new Error('console-api is down'));
     renderBrand();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to load brands');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Couldn't load your brands.",
+    );
     expect(screen.queryByText('No brand set.')).not.toBeInTheDocument();
     expect(screen.queryByText('Add brand')).not.toBeInTheDocument();
+  });
+
+  it('retries a failed load in place instead of asking for a page reload', async () => {
+    (fetchJson as jest.Mock)
+      .mockRejectedValueOnce(new Error('console-api is down'))
+      .mockResolvedValueOnce({ workspace: WS, brands: [fleetBrand] });
+    renderBrand();
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/reload/i);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Fleet App')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows loading state initially', () => {

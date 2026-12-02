@@ -10,7 +10,7 @@ import { useLicenseShell } from './LicenseShellContext';
 
 export const LicenseHeader = ({ trail }: { trail: string | null }) => {
   const t = useTranslations('license');
-  const { tokenId, summary, isOwner, refetch } = useLicenseShell();
+  const { tokenId, summary, isOwner } = useLicenseShell();
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const name = summary.alias ?? t('details.fallbackName', { tokenId });
 
@@ -65,7 +65,6 @@ export const LicenseHeader = ({ trail }: { trail: string | null }) => {
         isOpen={isRenameOpen}
         setIsOpen={setIsRenameOpen}
         license={summary}
-        onSuccess={refetch}
       />
     </div>
   );
