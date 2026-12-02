@@ -61,8 +61,8 @@
       "reload": "重新加载"
     },
     "newer": {
-      "open": "在您打开版本{base}期间，版本{version}已发布。",
-      "edited": "在您编辑版本{base}期间，版本{version}已发布。重新加载即可查看，但您未发布的更改将被丢弃。"
+      "notice": "在您打开版本{base}期间，版本{version}已发布。加载后，您未发布的更改将被丢弃。",
+      "load": "加载版本{version}"
     }
   }
 }

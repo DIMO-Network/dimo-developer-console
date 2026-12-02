@@ -65,8 +65,9 @@ export const useRecheckTemplate = (id: string) => {
   }, [id, queryClient]);
 };
 
-export const usePublishTemplate = (id: string) =>
-  useMutation<
+export const usePublishTemplate = (id: string) => {
+  const queryClient = useQueryClient();
+  return useMutation<
     Template,
     PublishFailure,
     { payload: TemplatePayload; version: number | null }
@@ -84,7 +85,14 @@ export const usePublishTemplate = (id: string) =>
       }
       return json.template as Template;
     },
+    // The worker answers with the template as stored: keep it, rather than
+    // reading it back, which could lag and answer with the version replaced.
+    onSuccess: (template) =>
+      queryClient.setQueryData<TemplateBundle>(templateKey(id), (old) =>
+        old ? { ...old, template } : old,
+      ),
   });
+};
 
 /**
  * The PUT itself. Split out so the timeout is applied in one place and a

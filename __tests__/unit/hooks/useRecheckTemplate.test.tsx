@@ -8,7 +8,11 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useRecheckTemplate, useTemplate } from '@/hooks/queries/useTemplate';
+import {
+  usePublishTemplate,
+  useRecheckTemplate,
+  useTemplate,
+} from '@/hooks/queries/useTemplate';
 
 const bundle = (kind: string) => ({
   template: null,
@@ -95,5 +99,30 @@ describe('useRecheckTemplate', () => {
     expect(ok).toBe(false);
     expect(result.current.query.error).toBeNull();
     expect(result.current.query.data?.entitlement.kind).toBe('license-required');
+  });
+
+  it('keeps the template a publish answered with, rather than reading it back', async () => {
+    const queryClient = client();
+    queryClient.setQueryData(['template', 't1'], bundle('licensed'));
+    const stored = { id: 't1', version: 8 };
+    global.fetch = jest
+      .fn()
+      .mockResolvedValue(answer(200, { template: stored })) as never;
+    const { result } = renderHook(() => usePublishTemplate('t1'), {
+      wrapper: wrapper(queryClient),
+    });
+
+    await act(async () => {
+      await result.current.mutateAsync({ payload: {} as never, version: 7 });
+    });
+
+    const cached = queryClient.getQueryData<{ template: unknown; entitlement: unknown }>([
+      'template',
+      't1',
+    ]);
+    expect(cached?.template).toEqual(stored);
+    // The rest of the bundle is untouched, and nothing was read back.
+    expect(cached?.entitlement).toEqual({ kind: 'licensed' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 });

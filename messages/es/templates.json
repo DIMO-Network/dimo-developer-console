@@ -61,8 +61,8 @@
       "reload": "Recargar"
     },
     "newer": {
-      "open": "Se publicó la versión {version} mientras tenías abierta la versión {base}.",
-      "edited": "Se publicó la versión {version} mientras editabas la versión {base}. Al recargar la verás, y se descartarán tus cambios sin publicar."
+      "notice": "Se publicó la versión {version} mientras tenías abierta la versión {base}. Al cargarla se descartan los cambios que no hayas publicado.",
+      "load": "Cargar la versión {version}"
     }
   }
 }
