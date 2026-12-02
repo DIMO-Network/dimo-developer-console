@@ -96,6 +96,62 @@ describe('LicenseShell', () => {
     expect(screen.getByRole('link', { name: 'Sharing links' })).toBeInTheDocument();
   });
 
+  it('says the license was not found, and links back to the licenses', async () => {
+    mockQuery.mockReturnValue({
+      data: { developerLicense: null },
+      loading: false,
+      refetch: jest.fn(),
+    });
+    await act(async () => {
+      render(
+        <LicenseShell params={Promise.resolve({ tokenId: '42' })}>{null}</LicenseShell>,
+      );
+    });
+    expect(screen.getByText("We couldn't find that license.")).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to licenses' })).toHaveAttribute(
+      'href',
+      '/licenses',
+    );
+  });
+
+  it('keeps the page when a background refetch fails', async () => {
+    mockQuery.mockReturnValue({
+      data: { developerLicense: license },
+      error: new Error('network'),
+      loading: false,
+      refetch: jest.fn(),
+    });
+    await act(async () => {
+      render(
+        <LicenseShell params={Promise.resolve({ tokenId: '42' })}>
+          <p>tab body</p>
+        </LicenseShell>,
+      );
+    });
+    expect(screen.getByText('tab body')).toBeInTheDocument();
+    expect(
+      screen.queryByText('There was an error fetching the license details'),
+    ).toBeNull();
+  });
+
+  it('shows the load error when there is no data', async () => {
+    mockQuery.mockReturnValue({
+      data: undefined,
+      error: new Error('network'),
+      loading: false,
+      refetch: jest.fn(),
+    });
+    await act(async () => {
+      render(
+        <LicenseShell params={Promise.resolve({ tokenId: '42' })}>{null}</LicenseShell>,
+      );
+    });
+    expect(screen.queryByText('#42')).toBeNull();
+    expect(
+      screen.getByText('There was an error fetching the license details'),
+    ).toBeInTheDocument();
+  });
+
   it('adds the trail a page sets to the breadcrumb', async () => {
     await open(<Trail label="Toyota Camry 2020" />);
     const breadcrumb = screen.getByText('Toyota Camry 2020').closest('nav');

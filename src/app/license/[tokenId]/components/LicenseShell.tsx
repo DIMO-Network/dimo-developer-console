@@ -1,5 +1,6 @@
 'use client';
 import { use, useCallback, useMemo, useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { gql, useFragment } from '@/gql';
 import { DeveloperLicenseSummaryFragmentFragmentDoc } from '@/gql/graphql';
@@ -38,6 +39,7 @@ interface Props {
 
 export const LicenseShell = ({ params, children }: Props) => {
   const t = useTranslations('license');
+  const tVehicles = useTranslations('vehicles');
   const tokenId = Number(use(params).tokenId);
   const { data, loading, error, refetch } = useIdentityQuery(GET_LICENSE_SHELL, {
     variables: { tokenId },
@@ -64,7 +66,7 @@ export const LicenseShell = ({ params, children }: Props) => {
     );
   }
 
-  if (error) {
+  if (error && !data) {
     return (
       <div className="license-shell">
         <p>{t('details.loadError')}</p>
@@ -72,7 +74,16 @@ export const LicenseShell = ({ params, children }: Props) => {
     );
   }
 
-  if (!data?.developerLicense) return null;
+  if (!data?.developerLicense) {
+    return (
+      <div className="license-shell flex flex-col gap-2">
+        <p className="text-body text-fg">{tVehicles('redirect.licenseNotFound')}</p>
+        <Link href="/licenses" className="text-body-sm text-ink underline">
+          {tVehicles('list.goToLicenses')}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     // Above the tabs so a pending URI change survives a tab switch; keyed so it
