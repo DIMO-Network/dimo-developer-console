@@ -1,6 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 
 const mockDevJwts = { authenticated: true };
+const mockTeam = { isMember: false };
+const mockFlags = { dataAccess: false };
+jest.mock('@/hooks/useTeam', () => ({ useTeam: () => mockTeam }));
+jest.mock('@/utils/featureFlags', () => ({
+  get TEAM_DATA_ACCESS_ENABLED() {
+    return mockFlags.dataAccess;
+  },
+}));
 jest.mock('@/hooks/useIdentityQuery', () => ({
   useIdentityQuery: () => ({ data: { vehicles: { totalCount: 1204 } }, loading: false }),
 }));
@@ -19,12 +27,15 @@ import { HeaderStats } from '@/app/license/[tokenId]/components/HeaderStats';
 const respond = (status: number, body: unknown) =>
   Promise.resolve({ ok: status >= 200 && status < 300, status, json: async () => body });
 
-const renderStats = () => render(<HeaderStats tokenId={42} clientId="0xabc" />);
+const renderStats = (isOwner = true) =>
+  render(<HeaderStats tokenId={42} clientId="0xabc" isOwner={isOwner} />);
 
 describe('HeaderStats', () => {
   const fetchMock = jest.fn();
   beforeEach(() => {
     mockDevJwts.authenticated = true;
+    mockTeam.isMember = false;
+    mockFlags.dataAccess = false;
     fetchMock.mockReset();
     global.fetch = fetchMock as never;
   });
@@ -36,6 +47,24 @@ describe('HeaderStats', () => {
       'href',
       '/license/42/vehicles',
     );
+    await screen.findByText('1 credit used');
+  });
+
+  it('shows the vehicle count as plain text to a member without data access', async () => {
+    mockTeam.isMember = true;
+    fetchMock.mockReturnValue(respond(200, { numOfCreditsUsed: 1 }));
+    renderStats(false);
+    expect(screen.getByText('1,204 vehicles')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '1,204 vehicles' })).toBeNull();
+    await screen.findByText('1 credit used');
+  });
+
+  it('links the vehicle count for a member once data access is on', async () => {
+    mockTeam.isMember = true;
+    mockFlags.dataAccess = true;
+    fetchMock.mockReturnValue(respond(200, { numOfCreditsUsed: 1 }));
+    renderStats(false);
+    expect(screen.getByRole('link', { name: '1,204 vehicles' })).toBeInTheDocument();
     await screen.findByText('1 credit used');
   });
 
@@ -60,6 +89,24 @@ describe('HeaderStats', () => {
       screen.getByRole('link', { name: 'Create a developer token to see usage' }),
     ).toHaveAttribute('href', '/license/42/access');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends a member to Vehicles for the token when that tab is visible', () => {
+    mockDevJwts.authenticated = false;
+    mockTeam.isMember = true;
+    mockFlags.dataAccess = true;
+    renderStats(false);
+    expect(
+      screen.getByRole('link', { name: 'Create a developer token to see usage' }),
+    ).toHaveAttribute('href', '/license/42/vehicles');
+  });
+
+  it('shows plain text to a member who has no tab to make a token on', () => {
+    mockDevJwts.authenticated = false;
+    mockTeam.isMember = true;
+    renderStats(false);
+    expect(screen.queryByRole('link', { name: /developer token/ })).toBeNull();
+    expect(screen.getByText('Create a developer token to see usage')).toBeInTheDocument();
   });
 
   // An outage used to read as a license that had used nothing.

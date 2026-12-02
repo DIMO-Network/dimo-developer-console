@@ -56,7 +56,7 @@ export const LicenseHeader = ({ trail }: { trail: string | null }) => {
             onCopySuccessMessage={t('details.clientIdCopied')}
           />
         </div>
-        <HeaderStats tokenId={tokenId} clientId={summary.clientId} />
+        <HeaderStats tokenId={tokenId} clientId={summary.clientId} isOwner={isOwner} />
       </div>
       <WorkspaceNameModal
         isOpen={isRenameOpen}
