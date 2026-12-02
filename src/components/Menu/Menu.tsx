@@ -65,7 +65,9 @@ export const Menu: FC = withLoadingStatus(() => {
   };
 
   const isHighlighted = (link: string | (() => void)) =>
-    typeof link === 'string' && pathname.startsWith(link);
+    typeof link === 'string' &&
+    (pathname.startsWith(link) ||
+      (link === '/licenses' && pathname.startsWith('/license/')));
 
   const logoutItem = {
     labelKey: 'menu.logout',
