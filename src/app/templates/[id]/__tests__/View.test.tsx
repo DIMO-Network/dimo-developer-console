@@ -186,6 +186,64 @@ describe('TemplateEditorView', () => {
     );
   });
 
+  it('never swaps the version under a cell being typed in', async () => {
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    const city = within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox');
+    act(() => city.focus());
+    // Typed, not yet committed: the cell holds it until focus leaves.
+    fireEvent.change(city, { target: { value: '31' } });
+
+    bundle = { ...authorBundle(), template: newerVersion() };
+    rerender(<TemplateEditorView id={t.id} />);
+
+    // Same input, same focus, same text, same version.
+    expect(document.activeElement).toBe(city);
+    expect(city).toHaveValue('31');
+    expect(highway()).toHaveValue(String(t.trims[0].attributes.mpg_highway));
+    expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        `Version ${t.version + 2} was published while you had version ${t.version} open.`,
+      ),
+    ).toBeInTheDocument();
+
+    // Leaving the cell commits the edit, so the draft stays on its version and
+    // Publish asks for it: a conflict, not an overwrite.
+    act(() => city.blur());
+    expect(screen.getByText(new RegExp(`v${t.version}\\b`))).toBeInTheDocument();
+    expect(screen.getByText(/discards your unpublished changes/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^publish/i }));
+    await waitFor(() => expect(publish).toHaveBeenCalledTimes(1));
+    expect(publish.mock.calls[0][0].version).toBe(t.version);
+  });
+
+  it('follows the newer version once focus leaves with nothing changed', () => {
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+    const city = within(screen.getByTestId('cell-mpg_city-0')).getByRole('textbox');
+    act(() => city.focus());
+
+    bundle = { ...authorBundle(), template: newerVersion() };
+    rerender(<TemplateEditorView id={t.id} />);
+    expect(highway()).toHaveValue(String(t.trims[0].attributes.mpg_highway));
+
+    act(() => city.blur());
+
+    expect(highway()).toHaveValue('41');
+    expect(screen.getByText(new RegExp(`v${t.version + 2}\\b`))).toBeInTheDocument();
+    expect(screen.queryByText(/was published while you/)).not.toBeInTheDocument();
+  });
+
+  it('never moves back to an older version a lagging read returns', () => {
+    bundle = { ...authorBundle(), template: newerVersion() };
+    const { rerender } = render(<TemplateEditorView id={t.id} />);
+
+    bundle = authorBundle();
+    rerender(<TemplateEditorView id={t.id} />);
+
+    expect(screen.getByText(new RegExp(`v${t.version + 2}\\b`))).toBeInTheDocument();
+    expect(highway()).toHaveValue('41');
+  });
+
   it('reloads onto the version it reloaded, body and all, before letting the draft re-seed', async () => {
     // The conflict panel exists to stop a lost update, so its Reload must not
     // cause one. Clearing the draft and firing refetch() without awaiting it

@@ -24,6 +24,13 @@ const bundle = (template: Template) => ({
   },
 });
 
+const realFetch = global.fetch;
+let client: QueryClient;
+afterEach(() => {
+  global.fetch = realFetch;
+  client.clear();
+});
+
 it('shows the newer version, body and number together, when a revisit refetches one', async () => {
   const newer = {
     ...t,
@@ -32,7 +39,7 @@ it('shows the newer version, body and number together, when a revisit refetches 
       i === 0 ? { ...trim, attributes: { ...trim.attributes, mpg_highway: 41 } } : trim,
     ),
   } as Template;
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(['template', t.id], bundle(t));
   let answer!: (r: unknown) => void;
   global.fetch = jest.fn(

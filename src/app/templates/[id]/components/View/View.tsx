@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState, type FC } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/Button';
 import { Title } from '@/components/Title';
@@ -54,18 +54,46 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
   const dirty =
     draft !== null && base !== null && JSON.stringify(draft) !== JSON.stringify(base);
 
-  // Seed the draft, and follow newer data while the draft holds nothing of the
-  // user's: coming back to a template shows the cached copy first and then
-  // refetches it, and a reconnect refetches too. A draft with edits stays on
-  // the version they were made on, so Publish gets a conflict, not a win.
+  // The grid and trim editors. Their cells keep typed text to themselves until
+  // focus leaves them, so while focus is in here the draft can look untouched
+  // with an edit in progress.
+  const editorRef = useRef<HTMLDivElement>(null);
+  // Bumped when focus leaves the editors, to check again for newer data.
+  const [blurs, setBlurs] = useState(0);
+
+  // Seed the draft, and follow a newer version while the draft holds nothing
+  // of the user's: coming back to a template shows the cached copy first and
+  // then refetches it, and a reconnect refetches too. Never while focus is in
+  // the editors: the text being typed isn't in the draft yet, and remounting
+  // the cell would drop it, or commit it onto the old body as it unmounts. A
+  // draft with edits stays on the version they were made on, so Publish gets
+  // a conflict, not a win; the notice below offers the newer one.
   useEffect(() => {
     const fresh = data?.template;
     if (!fresh) return;
-    if (draft === null || (!dirty && fresh !== base)) {
+    if (draft === null) {
       setDraft(fresh);
       setBase(fresh);
+      return;
     }
-  }, [data, draft, base, dirty]);
+    // Versions are immutable: the same number is the same body, and a lower
+    // one (a lagging read) must never move the page backwards.
+    if (dirty || !base || fresh.version <= base.version) return;
+    if (editorRef.current?.contains(document.activeElement)) return;
+    setDraft(fresh);
+    setBase(fresh);
+    // Said of the version being left.
+    setPublished(null);
+    setNotes([]);
+    setServerErrors([]);
+  }, [data, draft, base, dirty, blurs]);
+
+  // Newer than the draft's base and not followed: there are edits, or one is
+  // being typed.
+  const newerVersion =
+    data?.template && base && data.template.version > base.version
+      ? data.template.version
+      : null;
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -219,6 +247,22 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
             </p>
           )}
 
+          {newerVersion !== null && !conflict && (
+            <div role="status" className="flex flex-col gap-2 rounded-card bg-card p-4">
+              <span className="text-body-sm text-fg">
+                {t(dirty ? 'editor.newer.edited' : 'editor.newer.open', {
+                  version: newerVersion,
+                  base: loadedVersion ?? '',
+                })}
+              </span>
+              <div>
+                <Button variant="secondary" loading={reloading} onClick={onReload}>
+                  {t('editor.conflict.reload')}
+                </Button>
+              </div>
+            </div>
+          )}
+
           {conflict && (
             <div
               role="alert"
@@ -254,8 +298,19 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
           {/* Keyed on the base version: cells keep their own text, seeded once,
               so a draft that follows a newer version has to remount them for
               it to show. Versions are immutable, so the same version is the
-              same body and nothing remounts mid-edit. */}
-          <React.Fragment key={loadedVersion ?? 'unpublished'}>
+              same body and nothing remounts mid-edit; nor does it follow while
+              focus is in here (see the seeding effect). */}
+          <div
+            key={loadedVersion ?? 'unpublished'}
+            ref={editorRef}
+            className="flex flex-col gap-6"
+            onBlur={(e) => {
+              // Focus leaving the editors altogether, not moving between cells.
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setBlurs((n) => n + 1);
+              }
+            }}
+          >
             <TrimGrid
               template={draft}
               vocab={data.vocabulary}
@@ -281,7 +336,7 @@ export const TemplateEditorView: FC<Props> = ({ id }) => {
                 />
               ))}
             </div>
-          </React.Fragment>
+          </div>
         </div>
       )}
     </QueryPageWrapper>
