@@ -11,7 +11,7 @@
   "shell": {
     "tabs": {
       "vehicles": "車両",
-      "sharing": "共有リンク",
+      "sharing": "共有構成",
       "branding": "ブランド",
       "access": "開発者アクセス"
     },
@@ -20,7 +20,7 @@
       "credits": "{credits, plural, other {#クレジット使用済み}}",
       "creditsNeedToken": "使用状況を表示するには開発者JWTを作成してください"
     },
-    "newSharingLink": "新しい共有リンク",
+    "newSharingLink": "新しい共有構成",
     "tabsLabel": "ライセンスのセクション"
   },
   "details": {
@@ -203,7 +203,7 @@
     "progress": "{done}/{total}",
     "redirectUri": "リダイレクトURIを追加",
     "apiKey": "APIキーを作成",
-    "sharingLink": "共有リンクを作成",
+    "sharingLink": "共有構成を作成",
     "optional": "任意：Login with DIMOを使用する場合",
     "done": "完了",
     "todo": "未完了"

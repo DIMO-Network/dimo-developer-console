@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "listTitle": "SDKコンフィギュレーター | {appName}",
-    "newTitle": "新しい構成 | {appName}",
-    "editTitle": "構成を編集 | {appName}"
+    "listTitle": "共有構成 | {appName}",
+    "newTitle": "新しい共有構成 | {appName}",
+    "editTitle": "共有構成を編集 | {appName}"
   },
   "components": {
     "LoginWithDimo": "Login with DIMO",
@@ -11,8 +11,8 @@
   },
   "list": {
     "subtitle": "Login with DIMOコンフィギュレーター",
-    "newConfiguration": "新しい構成",
-    "intro": "車両オーナーがアプリケーションにデータの権限を付与するには、車両共有リンクが必要です。<docsLink>LIWDでconfigurationIdを使用する方法を見る</docsLink>"
+    "newConfiguration": "新しい共有構成",
+    "intro": "車両オーナーは、共有構成のリンクからアプリケーションにデータの権限を付与します。<docsLink>LIWDでconfigurationIdを使用する方法を見る</docsLink>"
   },
   "table": {
     "loading": "読み込み中…",
@@ -28,12 +28,12 @@
     "deleteFailed": "構成を削除できませんでした"
   },
   "new": {
-    "subtitle": "新しい構成",
+    "subtitle": "新しい共有構成",
     "created": "構成を作成しました",
     "createFailed": "構成を作成できませんでした。もう一度お試しください。"
   },
   "edit": {
-    "subtitle": "構成を編集",
+    "subtitle": "共有構成を編集",
     "updated": "構成を更新しました",
     "updateFailed": "構成を更新できませんでした。もう一度お試しください。",
     "loadFailed": "この構成を読み込めませんでした。"

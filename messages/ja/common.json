@@ -134,7 +134,7 @@
     "vehiclesConnected": "接続済みの車両",
     "noVehicles": "接続済みの車両はありません",
     "sharingUnavailable": "共有ステータスを取得できません",
-    "configurations": "{count, plural, other {#件の構成}} →",
+    "configurations": "{count, plural, other {#件の共有構成}} →",
     "sharingCopied": "共有リンクをコピーしました",
     "sharingLink": "車両共有リンク",
     "notConfigured": "未設定。車両共有を設定する →",

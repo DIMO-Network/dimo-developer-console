@@ -175,7 +175,7 @@ describe('SetupChecklist', () => {
 
   it('marks the sharing step optional and links to a new link', async () => {
     await setup();
-    const link = screen.getByRole('link', { name: /Create a sharing link/ });
+    const link = screen.getByRole('link', { name: /Create a sharing configuration/ });
     expect(link).toHaveAttribute('href', '/license/42/sharing/new');
     expect(link).toHaveTextContent('Optional: if you use Login with DIMO');
   });

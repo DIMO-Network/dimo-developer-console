@@ -11,7 +11,7 @@
   "shell": {
     "tabs": {
       "vehicles": "車輛",
-      "sharing": "共享連結",
+      "sharing": "共享組態",
       "branding": "品牌",
       "access": "開發者存取"
     },
@@ -20,7 +20,7 @@
       "credits": "{credits, plural, other {已使用#點數}}",
       "creditsNeedToken": "建立開發者JWT以查看用量"
     },
-    "newSharingLink": "新增共享連結",
+    "newSharingLink": "新增共享組態",
     "tabsLabel": "授權分區"
   },
   "details": {
@@ -203,7 +203,7 @@
     "progress": "{done}/{total}",
     "redirectUri": "新增重新導向URI",
     "apiKey": "建立API金鑰",
-    "sharingLink": "建立共享連結",
+    "sharingLink": "建立共享組態",
     "optional": "選填：如果您使用Login with DIMO",
     "done": "已完成",
     "todo": "待辦"

@@ -1,8 +1,8 @@
 {
   "metadata": {
-    "listTitle": "SDK配置器 | {appName}",
-    "newTitle": "新建配置 | {appName}",
-    "editTitle": "编辑配置 | {appName}"
+    "listTitle": "共享配置 | {appName}",
+    "newTitle": "新建共享配置 | {appName}",
+    "editTitle": "编辑共享配置 | {appName}"
   },
   "components": {
     "LoginWithDimo": "Login with DIMO",
@@ -11,8 +11,8 @@
   },
   "list": {
     "subtitle": "Login with DIMO配置器",
-    "newConfiguration": "新建配置",
-    "intro": "车主需要通过车辆共享链接向您的应用授予数据权限。<docsLink>了解如何在LIWD中使用configurationId</docsLink>"
+    "newConfiguration": "新建共享配置",
+    "intro": "车主通过共享配置的链接向您的应用授予数据权限。<docsLink>了解如何在LIWD中使用configurationId</docsLink>"
   },
   "table": {
     "loading": "加载中…",
@@ -28,12 +28,12 @@
     "deleteFailed": "删除配置失败"
   },
   "new": {
-    "subtitle": "新建配置",
+    "subtitle": "新建共享配置",
     "created": "配置创建成功",
     "createFailed": "创建配置失败，请重试。"
   },
   "edit": {
-    "subtitle": "编辑配置",
+    "subtitle": "编辑共享配置",
     "updated": "配置更新成功",
     "updateFailed": "更新配置失败，请重试。",
     "loadFailed": "无法加载此配置。"

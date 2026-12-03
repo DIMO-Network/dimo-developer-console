@@ -11,7 +11,7 @@
   "shell": {
     "tabs": {
       "vehicles": "Vehicles",
-      "sharing": "Sharing links",
+      "sharing": "Sharing configurations",
       "branding": "Branding",
       "access": "Developer access"
     },
@@ -20,7 +20,7 @@
       "credits": "{credits, plural, one {# credit used} other {# credits used}}",
       "creditsNeedToken": "Create a developer token to see usage"
     },
-    "newSharingLink": "New sharing link",
+    "newSharingLink": "New sharing configuration",
     "tabsLabel": "License sections"
   },
   "details": {
@@ -203,7 +203,7 @@
     "progress": "{done} of {total}",
     "redirectUri": "Add a redirect URI",
     "apiKey": "Create an API key",
-    "sharingLink": "Create a sharing link",
+    "sharingLink": "Create a sharing configuration",
     "optional": "Optional: if you use Login with DIMO",
     "done": "Done",
     "todo": "To do"

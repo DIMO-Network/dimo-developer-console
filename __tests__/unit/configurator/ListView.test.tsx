@@ -25,14 +25,18 @@ const open = (owner: string) => {
 };
 
 describe('ListView', () => {
-  it("passes the license's owner down and offers New configuration to them", () => {
+  it("passes the license's owner down and offers New sharing configuration to them", () => {
     open('0xabc');
     expect(screen.getByText('list for 0xabc')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'New configuration' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'New sharing configuration' }),
+    ).toBeInTheDocument();
   });
 
-  it('offers no New configuration on a license another wallet owns', () => {
+  it('offers no New sharing configuration on a license another wallet owns', () => {
     open('0xother');
-    expect(screen.queryByRole('button', { name: 'New configuration' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'New sharing configuration' }),
+    ).toBeNull();
   });
 });

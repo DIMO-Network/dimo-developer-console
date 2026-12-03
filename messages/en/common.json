@@ -134,7 +134,7 @@
     "vehiclesConnected": "Vehicles connected",
     "noVehicles": "No vehicles connected",
     "sharingUnavailable": "Sharing status unavailable",
-    "configurations": "{count, plural, one {# configuration} other {# configurations}} →",
+    "configurations": "{count, plural, one {# sharing configuration} other {# sharing configurations}} →",
     "sharingCopied": "Sharing link copied",
     "sharingLink": "Vehicle sharing link",
     "notConfigured": "Not configured — set up vehicle sharing →",

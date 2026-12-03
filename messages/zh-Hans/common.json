@@ -134,7 +134,7 @@
     "vehiclesConnected": "已连接车辆",
     "noVehicles": "没有已连接的车辆",
     "sharingUnavailable": "共享状态不可用",
-    "configurations": "{count, plural, other {#个配置}} →",
+    "configurations": "{count, plural, other {#个共享配置}} →",
     "sharingCopied": "共享链接已复制",
     "sharingLink": "车辆共享链接",
     "notConfigured": "未配置 — 设置车辆共享 →",

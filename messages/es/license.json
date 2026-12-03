@@ -11,7 +11,7 @@
   "shell": {
     "tabs": {
       "vehicles": "Vehículos",
-      "sharing": "Enlaces para compartir",
+      "sharing": "Configuraciones para compartir",
       "branding": "Marca",
       "access": "Acceso de desarrollador"
     },
@@ -20,7 +20,7 @@
       "credits": "{credits, plural, one {# crédito usado} other {# créditos usados}}",
       "creditsNeedToken": "Crea un JWT de desarrollador para ver el uso"
     },
-    "newSharingLink": "Nuevo enlace para compartir",
+    "newSharingLink": "Nueva configuración para compartir",
     "tabsLabel": "Secciones de la licencia"
   },
   "details": {
@@ -203,7 +203,7 @@
     "progress": "{done} de {total}",
     "redirectUri": "Agrega una URI de redirección",
     "apiKey": "Crea una clave de API",
-    "sharingLink": "Crea un enlace para compartir",
+    "sharingLink": "Crea una configuración para compartir",
     "optional": "Opcional: si usas Login with DIMO",
     "done": "Hecho",
     "todo": "Pendiente"
