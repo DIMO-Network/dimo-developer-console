@@ -23,6 +23,7 @@
     "component": "種類",
     "actions": "操作",
     "untitled": "（無題）",
+    "uriNotOnLicense": "このライセンスにありません",
     "copyLink": "リンクをコピー",
     "linkCopied": "共有リンクをコピーしました",
     "deleteFailed": "構成を削除できませんでした"

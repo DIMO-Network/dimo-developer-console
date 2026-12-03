@@ -23,6 +23,7 @@
     "component": "類型",
     "actions": "操作",
     "untitled": "（未命名）",
+    "uriNotOnLicense": "不在此授權中",
     "copyLink": "複製連結",
     "linkCopied": "已複製共享連結",
     "deleteFailed": "無法刪除組態"
