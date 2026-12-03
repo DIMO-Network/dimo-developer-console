@@ -47,7 +47,8 @@ export const createSubOrganization = async (
 // Recovery with a code session: the new passkey (CREATE_AUTHENTICATORS_V2) and
 // the removal of the old ones (DELETE_AUTHENTICATORS), both stamped by the
 // session the emailed code opened. accounts checks both are for this email's
-// own Turnkey user, forwards them and records the new passkey.
+// own Turnkey user, forwards them and records the new passkey. The removal is
+// null for an account with no passkeys: accounts refuses an empty one.
 export const recoverPasskey = async ({
   email,
   signedCreateAuthenticatorsRequest,
@@ -55,7 +56,7 @@ export const recoverPasskey = async ({
 }: {
   email: string;
   signedCreateAuthenticatorsRequest: TSignedRequest;
-  signedAuthenticatorRemoval: TSignedRequest;
+  signedAuthenticatorRemoval: TSignedRequest | null;
 }): Promise<void> => {
   await globalAccountClient.put(
     `/api/account/recovery`,

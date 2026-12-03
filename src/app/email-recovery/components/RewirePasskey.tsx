@@ -1,5 +1,7 @@
-import { FC, useEffect, useRef } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 import { BubbleLoader } from '@/components/BubbleLoader';
+import { Button } from '@/components/Button';
+import { TextError } from '@/components/TextError';
 import { usePasskey } from '@/hooks/usePasskey';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -13,48 +15,72 @@ interface IProps {
   onNext: (flow: string) => void;
 }
 
+// accounts keeps no account for the email: it would refuse the recovery, so
+// it stops before the passkey prompt.
+class NoAccountError extends Error {}
+
+// What stopped the recovery: before a passkey was made ('failed', the prompt
+// closed among them), after ('saveFailed': the device may keep a passkey that
+// doesn't sign in), no account, or a code session too near its end to finish.
+type Failure = 'failed' | 'saveFailed' | 'noAccount' | 'expired';
+
+// The prompt, the stamps and accounts' forwarding take this long at most.
+const SESSION_MARGIN_SECONDS = 30;
+
 export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   const t = useTranslations('email-recovery');
-  const tCommon = useTranslations('common');
   const { getNewUserPasskey } = usePasskey();
-  const { recovery } = useRecoveryFlow();
-  // Once per recovery: a second run would ask for a second passkey.
+  const { recovery, restart } = useRecoveryFlow();
+  // Once on its own: a second run would ask for a second passkey. Try again
+  // runs it on request.
   const started = useRef(false);
+  const [failure, setFailure] = useState<Failure | null>(null);
 
   // Stamped by the session the emailed code opened (RecoveryCode).
+  // `onPasskeyMade` marks the point after which the device holds a new passkey.
   const registerNewPasskey = async ({
     credential,
     email,
+    onPasskeyMade,
   }: {
     credential: TurnkeyCredential;
     email: string;
+    onPasskeyMade: () => void;
   }): Promise<void> => {
     const userInformation = await getUserInformation(email);
     const subOrganizationId = userInformation?.subOrganizationId;
+    if (!subOrganizationId) throw new NoAccountError();
 
     const client = getTurnkeyClient({
       authKey: credential.credentialBundle,
       eKey: credential.privateKey,
     });
 
-    const me = await client.getWhoami({ organizationId: subOrganizationId! });
+    const me = await client.getWhoami({ organizationId: subOrganizationId });
 
     const { attestation, encodedChallenge } = await getNewUserPasskey(me!.username!);
+    onPasskeyMade();
 
     const { authenticators } = await client.getAuthenticators({
       organizationId: me!.organizationId,
       userId: me!.userId,
     });
 
-    const signedRemoveAuthenticators = await client.stampDeleteAuthenticators({
-      type: 'ACTIVITY_TYPE_DELETE_AUTHENTICATORS',
-      timestampMs: Date.now().toString(),
-      organizationId: me!.organizationId,
-      parameters: {
-        userId: me!.userId,
-        authenticatorIds: authenticators!.map((auth) => auth.authenticatorId),
-      },
-    });
+    // Nothing to remove from an account with no passkeys: accounts refuses an
+    // empty removal.
+    const authenticatorIds = (authenticators ?? []).map((auth) => auth.authenticatorId);
+    const signedRemoveAuthenticators =
+      authenticatorIds.length > 0
+        ? await client.stampDeleteAuthenticators({
+            type: 'ACTIVITY_TYPE_DELETE_AUTHENTICATORS',
+            timestampMs: Date.now().toString(),
+            organizationId: me!.organizationId,
+            parameters: {
+              userId: me!.userId,
+              authenticatorIds,
+            },
+          })
+        : null;
 
     // The new passkey, with Turnkey's current activity for adding one (the
     // recovery activity it replaces retires).
@@ -81,30 +107,61 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
     });
   };
 
-  const handleRewirePasskey = async ({
-    credential,
-    email,
-  }: {
-    credential: TurnkeyCredential;
-    email: string;
-  }) => {
+  const rewirePasskey = async () => {
+    const { credential, email } = recovery;
+    if (!credential || !email) return;
+    if (credential.expiry - Date.now() / 1000 < SESSION_MARGIN_SECONDS) {
+      setFailure('expired');
+      return;
+    }
+    setFailure(null);
+    let passkeyMade = false;
     try {
-      await registerNewPasskey({ credential, email });
+      await registerNewPasskey({
+        credential,
+        email,
+        onPasskeyMade: () => {
+          passkeyMade = true;
+        },
+      });
       toast.success(t('rewire.success'));
       onNext('rewire-passkey');
     } catch (error) {
-      console.error('Error while rewiring passkey', error);
-      toast.error(tCommon('errors.somethingWentWrong'));
-      Sentry.captureException(error);
+      if (error instanceof NoAccountError) {
+        setFailure('noAccount');
+        return;
+      }
+      // NotAllowedError: the person closed the passkey prompt, or it timed out.
+      if ((error as Error)?.name !== 'NotAllowedError') {
+        console.error('Error while rewiring passkey', error);
+        Sentry.captureException(error);
+      }
+      setFailure(passkeyMade ? 'saveFailed' : 'failed');
     }
   };
 
   useEffect(() => {
-    const { credential, email } = recovery;
-    if (!credential || !email || started.current) return;
+    if (!recovery.credential || !recovery.email || started.current) return;
     started.current = true;
-    void handleRewirePasskey({ credential, email });
+    void rewirePasskey();
   }, [recovery]);
+
+  const failureMessage = (): string | null => {
+    switch (failure) {
+      case 'failed':
+        return t('rewire.failed');
+      case 'saveFailed':
+        return t('rewire.saveFailed');
+      case 'noAccount':
+        return t('rewire.noAccount');
+      case 'expired':
+        return t('rewire.expired');
+      default:
+        return null;
+    }
+  };
+  const message = failureMessage();
+  const canTryAgain = failure === 'failed' || failure === 'saveFailed';
 
   return (
     <div className="email-recovery__form">
@@ -115,8 +172,24 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
         <div className="otp-login-text">
           <p>{t('rewire.body')}</p>
         </div>
-        <BubbleLoader isLoading={true} />
-        <p className="text-center text-body-sm text-muted">{t('rewire.progress')}</p>
+        {message ? (
+          <>
+            <TextError errorMessage={message} />
+            {canTryAgain && (
+              <Button type="button" variant="brand" onClick={() => void rewirePasskey()}>
+                {t('rewire.tryAgain')}
+              </Button>
+            )}
+            <Button type="button" variant="secondary" onClick={restart}>
+              {t('rewire.startOver')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <BubbleLoader isLoading={true} />
+            <p className="text-center text-body-sm text-muted">{t('rewire.progress')}</p>
+          </>
+        )}
       </div>
     </div>
   );

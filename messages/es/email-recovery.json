@@ -17,12 +17,20 @@
     "resent": "Enviamos un código nuevo.",
     "resendFailed": "No se pudo enviar un código nuevo. Inténtalo de nuevo.",
     "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
-    "checkFailed": "No se pudo verificar ese código. Inténtalo de nuevo."
+    "checkFailed": "No se pudo verificar ese código. Inténtalo de nuevo.",
+    "moved": "Esta cuenta no puede restablecer sus claves de acceso aquí. Inicia sesión con un código por correo.",
+    "resendIn": "Enviar un código nuevo en {seconds} s"
   },
   "rewire": {
     "title": "Recupera el acceso a tu cuenta",
     "body": "Una clave de acceso es la forma más rápida y segura de iniciar sesión en DIMO.",
     "progress": "Reconfigurando tu clave de acceso...",
-    "success": "Clave de acceso reconfigurada correctamente"
+    "success": "Clave de acceso reconfigurada correctamente",
+    "failed": "No se pudo configurar tu nueva clave de acceso. Inténtalo de nuevo o empieza de nuevo.",
+    "saveFailed": "No se pudo guardar tu nueva clave de acceso. Tu dispositivo puede conservar una que no inicia sesión; puedes eliminarla. Inténtalo de nuevo o empieza de nuevo.",
+    "noAccount": "No hay ninguna cuenta de DIMO que recuperar para este correo.",
+    "expired": "Tardó demasiado. Empieza de nuevo para recibir un código nuevo.",
+    "tryAgain": "Intentar de nuevo",
+    "startOver": "Empezar de nuevo"
   }
 }

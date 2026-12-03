@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 let params = new URLSearchParams();
 const replace = jest.fn();
@@ -9,7 +9,7 @@ jest.mock('next/navigation', () => ({
 jest.mock('@/hooks/useErrorHandler', () => ({ useErrorHandler: jest.fn() }));
 jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
-  credentialForCode: jest.fn(),
+  codeSignIn: jest.fn(),
 }));
 const mockGetNewUserPasskey = jest.fn();
 jest.mock('@/hooks/usePasskey', () => ({
@@ -28,7 +28,11 @@ import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { getUserInformation, saveRecoveredPasskey } from '@/actions/user';
 import { View } from '@/app/email-recovery/components/View';
-import { credentialForCode, requestCode } from '@/services/emailCodeSession';
+import { codeSignIn, requestCode } from '@/services/emailCodeSession';
+import {
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
 import { getTurnkeyClient } from '@/services/turnkey';
 
 const EMAIL = 'dev+fleet@x.test';
@@ -71,10 +75,14 @@ const submitCode = (code = '123456') => {
 };
 
 describe('passkey recovery', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
   beforeEach(() => {
     params = new URLSearchParams();
     (requestCode as jest.Mock).mockResolvedValue('handle-1');
-    (credentialForCode as jest.Mock).mockResolvedValue(CREDENTIAL);
+    (codeSignIn as jest.Mock).mockResolvedValue({ credential: CREDENTIAL, did: null });
     (getUserInformation as jest.Mock).mockResolvedValue({ subOrganizationId: 'sub-1' });
     (saveRecoveredPasskey as jest.Mock).mockResolvedValue(true);
     (getTurnkeyClient as jest.Mock).mockReturnValue(client);
@@ -107,7 +115,7 @@ describe('passkey recovery', () => {
     submitCode('123456');
 
     await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
-    expect(credentialForCode).toHaveBeenCalledWith({
+    expect(codeSignIn).toHaveBeenCalledWith({
       email: EMAIL,
       codeHandle: 'handle-1',
       code: '123456',
@@ -159,7 +167,7 @@ describe('passkey recovery', () => {
   });
 
   it('says so when accounts refuses the code, and stays on it', async () => {
-    (credentialForCode as jest.Mock).mockResolvedValue(null);
+    (codeSignIn as jest.Mock).mockResolvedValue(null);
     render(<View />);
     await submitEmail();
     submitCode('000000');
@@ -172,7 +180,7 @@ describe('passkey recovery', () => {
   });
 
   it("says so, and reports it, when the code can't be checked", async () => {
-    (credentialForCode as jest.Mock).mockRejectedValue(new Error('accounts is down'));
+    (codeSignIn as jest.Mock).mockRejectedValue(new Error('accounts is down'));
     render(<View />);
     await submitEmail();
     submitCode();
@@ -188,8 +196,12 @@ describe('passkey recovery', () => {
     (requestCode as jest.Mock)
       .mockResolvedValueOnce('handle-1')
       .mockResolvedValueOnce('handle-2');
+    jest.useFakeTimers();
     render(<View />);
     await submitEmail();
+    act(() => {
+      jest.advanceTimersByTime(30_000);
+    });
 
     fireEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
     await waitFor(() => expect(requestCode).toHaveBeenCalledTimes(2));
@@ -199,10 +211,180 @@ describe('passkey recovery', () => {
     submitCode();
 
     await waitFor(() =>
-      expect(credentialForCode).toHaveBeenCalledWith(
+      expect(codeSignIn).toHaveBeenCalledWith(
         expect.objectContaining({ codeHandle: 'handle-2' }),
       ),
     );
+  });
+
+  // accounts answers a second send within 30 s with a decoy and sends nothing.
+  it('lets a new code be sent only 30 s after the last, and counts down', async () => {
+    jest.useFakeTimers();
+    render(<View />);
+    await submitEmail();
+
+    const resend = screen.getByRole('button', { name: 'Send a new code in 30s' });
+    expect(resend).toBeDisabled();
+    act(() => {
+      jest.advanceTimersByTime(10_000);
+    });
+    expect(screen.getByRole('button', { name: 'Send a new code in 20s' })).toBeDisabled();
+    act(() => {
+      jest.advanceTimersByTime(20_000);
+    });
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeEnabled();
+    expect(requestCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('says how long to wait after too many wrong codes', async () => {
+    (codeSignIn as jest.Mock).mockRejectedValue(new TooManyCodeTriesError(900));
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText('Too many tries. Try again in 15 min.'),
+    ).toBeInTheDocument();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("says when codes can't be checked right now", async () => {
+    (codeSignIn as jest.Mock).mockRejectedValue(new EmailCodeUnavailableError(503));
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "Email codes aren't available right now. Try again shortly.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  // accounts refuses a v1 recovery for an account that moved to accounts v2:
+  // say so before the passkey prompt, so no passkey is left on the device.
+  it('stops, before any passkey prompt, for an account that has a DID', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      did: 'did:dimo:abc',
+    });
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "This account can't reset its passkeys here. Sign in with an email code instead.",
+      ),
+    ).toBeInTheDocument();
+    expect(getTurnkeyClient).not.toHaveBeenCalled();
+    expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
+  });
+
+  it('stops, before any passkey prompt, when accounts has no account for the email', async () => {
+    (getUserInformation as jest.Mock).mockResolvedValue(null);
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText("There's no DIMO account for this email to recover."),
+    ).toBeInTheDocument();
+    expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
+    expect(saveRecoveredPasskey).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  // accounts refuses an empty DELETE_AUTHENTICATORS.
+  it('removes nothing from an account that had no passkeys', async () => {
+    client.getAuthenticators.mockResolvedValue({ authenticators: [] });
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    expect(client.stampDeleteAuthenticators).not.toHaveBeenCalled();
+    expect(saveRecoveredPasskey).toHaveBeenCalledWith({
+      email: EMAIL,
+      signedCreateAuthenticatorsRequest: SIGNED_CREATE,
+      signedAuthenticatorRemoval: null,
+    });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
+  });
+
+  it('says so when the new passkey cannot be saved, and tries again on request', async () => {
+    (saveRecoveredPasskey as jest.Mock)
+      .mockRejectedValueOnce(new Error('refused'))
+      .mockResolvedValueOnce(true);
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "Couldn't save your new passkey. Your device may keep one that doesn't sign you in; you can delete it. Try again, or start over.",
+      ),
+    ).toBeInTheDocument();
+    expect(captureException).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
+    expect(saveRecoveredPasskey).toHaveBeenCalledTimes(2);
+    expect(mockGetNewUserPasskey).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers to try again when the passkey prompt is closed, without reporting it', async () => {
+    mockGetNewUserPasskey.mockRejectedValueOnce(
+      Object.assign(new Error('closed'), { name: 'NotAllowedError' }),
+    );
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "Couldn't set up your new passkey. Try again, or start over.",
+      ),
+    ).toBeInTheDocument();
+    expect(captureException).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+  });
+
+  it('starts over from the email form on request', async () => {
+    (saveRecoveredPasskey as jest.Mock).mockRejectedValue(new Error('refused'));
+    render(<View />);
+    await submitEmail();
+    submitCode();
+    await screen.findByRole('button', { name: 'Start over' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+
+    expect(await screen.findByRole('email-input')).toBeInTheDocument();
+  });
+
+  it("asks to start over once the code's session has ended", async () => {
+    (saveRecoveredPasskey as jest.Mock).mockRejectedValue(new Error('refused'));
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: { ...CREDENTIAL, expiry: Math.floor(Date.now() / 1000) + 60 },
+      did: null,
+    });
+    render(<View />);
+    await submitEmail();
+    submitCode();
+    await screen.findByRole('button', { name: 'Try again' });
+    (getTurnkeyClient as jest.Mock).mockClear();
+
+    const later = Date.now() + 61_000;
+    jest.spyOn(Date, 'now').mockReturnValue(later);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(
+      await screen.findByText('That took too long. Start over for a new code.'),
+    ).toBeInTheDocument();
+    expect(getTurnkeyClient).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('says so when the code cannot be sent, and stays on the form', async () => {

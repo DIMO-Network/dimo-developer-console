@@ -19,6 +19,8 @@ export const EMPTY_RECOVERY: RecoveryFlow = {
 export const RecoveryFlowContext = createContext<{
   recovery: RecoveryFlow;
   updateRecovery: (next: Partial<RecoveryFlow>) => void;
-}>({ recovery: EMPTY_RECOVERY, updateRecovery: () => {} });
+  // Back to the email form, with nothing kept.
+  restart: () => void;
+}>({ recovery: EMPTY_RECOVERY, updateRecovery: () => {}, restart: () => {} });
 
 export const useRecoveryFlow = () => useContext(RecoveryFlowContext);

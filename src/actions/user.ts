@@ -89,7 +89,7 @@ export const createUserGlobalAccount = async (
 export const saveRecoveredPasskey = async (recovery: {
   email: string;
   signedCreateAuthenticatorsRequest: TSignedRequest;
-  signedAuthenticatorRemoval: TSignedRequest;
+  signedAuthenticatorRemoval: TSignedRequest | null;
 }) => {
   await withoutRequestDetails(recoverPasskey(recovery));
   return true;

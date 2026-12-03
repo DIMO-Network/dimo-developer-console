@@ -17,12 +17,20 @@
     "resent": "We sent a new code.",
     "resendFailed": "Couldn't send a new code. Try again.",
     "invalid": "That code didn't work. Check it and try again.",
-    "checkFailed": "Couldn't check that code. Try again."
+    "checkFailed": "Couldn't check that code. Try again.",
+    "moved": "This account can't reset its passkeys here. Sign in with an email code instead.",
+    "resendIn": "Send a new code in {seconds}s"
   },
   "rewire": {
     "title": "Let's get you back in",
     "body": "A passkey is the fastest and most secure way to sign in to DIMO.",
     "progress": "Rewriting your passkey...",
-    "success": "Passkey rewired successfully"
+    "success": "Passkey rewired successfully",
+    "failed": "Couldn't set up your new passkey. Try again, or start over.",
+    "saveFailed": "Couldn't save your new passkey. Your device may keep one that doesn't sign you in; you can delete it. Try again, or start over.",
+    "noAccount": "There's no DIMO account for this email to recover.",
+    "expired": "That took too long. Start over for a new code.",
+    "tryAgain": "Try again",
+    "startOver": "Start over"
   }
 }

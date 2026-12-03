@@ -1,12 +1,17 @@
 'use client';
-import { FC, FormEvent, useState } from 'react';
+import { FC, FormEvent, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { captureException } from '@sentry/nextjs';
 import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { TextError } from '@/components/TextError';
-import { credentialForCode, requestCode } from '@/services/emailCodeSession';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
+import { useResendCountdown } from '@/hooks/useResendCountdown';
+import { codeSignIn, requestCode } from '@/services/emailCodeSession';
 import { useRecoveryFlow } from './RecoveryFlowContext';
 
 interface IProps {
@@ -22,9 +27,14 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
   const { recovery, updateRecovery } = useRecoveryFlow();
   const { email, codeHandle } = recovery;
   const [code, setCode] = useState('');
-  const [error, setError] = useState<'invalid' | 'checkFailed' | null>(null);
+  // The message under the code, already translated.
+  const [error, setError] = useState<string | null>(null);
+  const codeErrorMessage = useEmailCodeErrorMessage();
   const [isChecking, setIsChecking] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  // The email form sent the code just before this step.
+  const { secondsLeft, start } = useResendCountdown();
+  useEffect(start, [start]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -32,17 +42,24 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
     setError(null);
     setIsChecking(true);
     try {
-      const credential = await credentialForCode({ email, codeHandle, code });
-      if (!credential) {
-        setError('invalid');
+      const signedIn = await codeSignIn({ email, codeHandle, code });
+      if (!signedIn) {
+        setError(t('code.invalid'));
         return;
       }
-      updateRecovery({ credential });
+      // accounts refuses this recovery for an account that moved to accounts
+      // v2: stop before the passkey prompt, so no passkey is left on the device.
+      if (signedIn.did) {
+        setError(t('code.moved'));
+        return;
+      }
+      updateRecovery({ credential: signedIn.credential });
       onNext('enter-code');
     } catch (checkError) {
-      // A refusal comes back as null: this is accounts or Turnkey failing.
-      captureException(checkError);
-      setError('checkFailed');
+      // A wrong code comes back as null: this is too many tries, or accounts or
+      // Turnkey failing.
+      if (isReportableCodeError(checkError)) captureException(checkError);
+      setError(codeErrorMessage(checkError) ?? t('code.checkFailed'));
     } finally {
       setIsChecking(false);
     }
@@ -53,12 +70,13 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
     setIsResending(true);
     try {
       updateRecovery({ codeHandle: await requestCode(email) });
+      start();
       setCode('');
       setError(null);
       toast.success(t('code.resent'));
     } catch (sendError) {
-      captureException(sendError);
-      toast.error(t('code.resendFailed'));
+      if (isReportableCodeError(sendError)) captureException(sendError);
+      toast.error(codeErrorMessage(sendError) ?? t('code.resendFailed'));
     } finally {
       setIsResending(false);
     }
@@ -84,8 +102,7 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
           autoComplete="one-time-code"
           autoFocus
         />
-        {error === 'invalid' && <TextError errorMessage={t('code.invalid')} />}
-        {error === 'checkFailed' && <TextError errorMessage={t('code.checkFailed')} />}
+        {error && <TextError errorMessage={error} />}
         <Button
           variant="brand"
           type="submit"
@@ -99,10 +116,12 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
           type="button"
           variant="secondary"
           loading={isResending}
-          disabled={isChecking || isResending}
+          disabled={isChecking || isResending || secondsLeft > 0}
           onClick={() => void handleResend()}
         >
-          {t('code.resend')}
+          {secondsLeft > 0
+            ? t('code.resendIn', { seconds: secondsLeft })
+            : t('code.resend')}
         </Button>
       </form>
     </div>

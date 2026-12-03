@@ -77,6 +77,14 @@ describe('saveRecoveredPasskey', () => {
     expect(recoverPasskey).toHaveBeenCalledWith(recovery);
   });
 
+  it('hands on no removal for an account that had no passkeys', async () => {
+    (recoverPasskey as jest.Mock).mockResolvedValue(undefined);
+    const withoutRemoval = { ...recovery, signedAuthenticatorRemoval: null };
+
+    await expect(saveRecoveredPasskey(withoutRemoval)).resolves.toBe(true);
+    expect(recoverPasskey).toHaveBeenCalledWith(withoutRemoval);
+  });
+
   // Next logs what a Server Action throws, every field of it.
   it('throws without the request it sent: the email and the stamps', async () => {
     const refused = new AxiosError(

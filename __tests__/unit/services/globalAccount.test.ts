@@ -49,6 +49,30 @@ describe('recoverPasskey', () => {
   });
 });
 
+// An account with no passkeys has nothing to remove: accounts refuses an empty
+// DELETE_AUTHENTICATORS, and takes the removal as optional.
+it('sends no removal for an account that had no passkeys', async () => {
+  const signedCreateAuthenticatorsRequest = signed(
+    'ACTIVITY_TYPE_CREATE_AUTHENTICATORS_V2',
+  );
+
+  await globalAccount.recoverPasskey({
+    email: 'dev@x.test',
+    signedCreateAuthenticatorsRequest,
+    signedAuthenticatorRemoval: null,
+  });
+
+  expect(mockPut).toHaveBeenCalledWith(
+    '/api/account/recovery',
+    {
+      email: 'dev@x.test',
+      signedCreateAuthenticatorsRequest,
+      signedAuthenticatorRemoval: null,
+    },
+    { headers: { 'Content-Type': 'application/json' } },
+  );
+});
+
 // Turnkey retires its legacy OTP (INIT_OTP_AUTH, OTP_AUTH) and email recovery
 // (INIT_USER_EMAIL_RECOVERY, RECOVER_USER) on 2027-01-16.
 it("no longer offers accounts' routes on Turnkey's retired flows", () => {

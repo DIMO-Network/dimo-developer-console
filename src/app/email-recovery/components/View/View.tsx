@@ -40,9 +40,13 @@ export const View = () => {
     (next: Partial<RecoveryFlow>) => setRecovery((current) => ({ ...current, ...next })),
     [],
   );
+  const restart = useCallback(() => {
+    setRecovery(EMPTY_RECOVERY);
+    setFlow('email-form');
+  }, []);
   const recoveryFlow = useMemo(
-    () => ({ recovery, updateRecovery }),
-    [recovery, updateRecovery],
+    () => ({ recovery, updateRecovery, restart }),
+    [recovery, updateRecovery, restart],
   );
   const { Component: EmailRecoveryFlow } =
     emailRecoveryFlows[flow as keyof typeof emailRecoveryFlows] ??
