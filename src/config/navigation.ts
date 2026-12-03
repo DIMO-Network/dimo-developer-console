@@ -13,7 +13,7 @@ import { TEMPLATE_EDITOR_ENABLED } from '@/utils/featureFlags';
 
 const LICENSE_VEHICLE_DETAIL_REGEX = /^\/license\/\d+\/vehicles\/\d+$/;
 // The license and every page under its tabs.
-const LICENSE_REGEX = /^\/license\/\d+(\/(vehicles|sharing|branding|access)(\/.*)?)?$/;
+const LICENSE_REGEX = /^\/license\/\d+(\/(vehicles|sharing|api-keys)(\/.*)?)?$/;
 const TEMPLATE_EDIT_REGEX = /^\/templates\/[^/]+$/;
 const CREATE_WEBHOOK_REGEX = /^\/webhooks\/create\/[^/]+$/;
 const EDIT_WEBHOOK_REGEX = /^\/webhooks\/edit\/[^/]+\/[^/]+$/;

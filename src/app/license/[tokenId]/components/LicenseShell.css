@@ -32,7 +32,7 @@
 }
 
 .license-header__client-id {
-  @apply min-w-0;
+  @apply flex min-w-0 items-center gap-2;
 
   /* A client id is one unbroken token; let it wrap on a phone. */
   .copyable-row {
@@ -42,6 +42,10 @@
       @apply min-w-0 break-all;
     }
   }
+}
+
+.license-header__client-id-label {
+  @apply shrink-0 text-label text-muted;
 }
 
 .license-header__stats {

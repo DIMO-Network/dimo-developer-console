@@ -1,11 +1,9 @@
-export type LicenseTab = 'vehicles' | 'sharing' | 'branding' | 'access';
+// Vehicles; Sharing: what a vehicle owner sees when they share (sharing
+// configurations, the redirect URIs they return to, brands); API keys: what
+// your server uses.
+export type LicenseTab = 'vehicles' | 'sharing' | 'api-keys';
 
-export const LICENSE_TABS: readonly LicenseTab[] = [
-  'vehicles',
-  'sharing',
-  'branding',
-  'access',
-];
+export const LICENSE_TABS: readonly LicenseTab[] = ['vehicles', 'sharing', 'api-keys'];
 
 interface TabAccess {
   isMember: boolean;
@@ -23,7 +21,7 @@ export const visibleTabs = ({ isMember, dataAccessEnabled }: TabAccess): License
 
 export const defaultTab = (access: TabAccess): LicenseTab => visibleTabs(access)[0];
 
-const TAB_PATH = /^\/license\/[^/]+\/(vehicles|sharing|branding|access)(\/|$)/;
+const TAB_PATH = /^\/license\/[^/]+\/(vehicles|sharing|api-keys)(\/|$)/;
 
 export const tabFromPath = (pathname: string): LicenseTab | null =>
   (pathname.match(TAB_PATH)?.[1] as LicenseTab | undefined) ?? null;

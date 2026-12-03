@@ -28,10 +28,9 @@ export const LicenseTabs = ({ tokenId }: { tokenId: number }) => {
       nav.scrollLeft = left - 3;
   }, [current]);
   const labels: Record<LicenseTab, string> = {
-    vehicles: t('shell.tabs.vehicles'),
-    sharing: t('shell.tabs.sharing'),
-    branding: t('shell.tabs.branding'),
-    access: t('shell.tabs.access'),
+    'vehicles': t('shell.tabs.vehicles'),
+    'sharing': t('shell.tabs.sharing'),
+    'api-keys': t('shell.tabs.apiKeys'),
   };
 
   return (

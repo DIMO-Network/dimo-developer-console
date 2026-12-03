@@ -11,14 +11,14 @@
   "shell": {
     "tabs": {
       "vehicles": "Vehicles",
-      "sharing": "Sharing configurations",
-      "branding": "Branding",
-      "access": "Developer access"
+      "sharing": "Sharing",
+      "apiKeys": "API keys"
     },
+    "clientId": "Client ID",
     "stats": {
       "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
       "credits": "{credits, plural, one {# credit used} other {# credits used}}",
-      "creditsNeedToken": "Create a developer JWT to see usage"
+      "creditsNeedToken": "Generate a developer JWT to see usage"
     },
     "newSharingLink": "New sharing configuration",
     "tabsLabel": "License sections"
@@ -35,7 +35,7 @@
   },
   "jwts": {
     "title": "Developer JWTs",
-    "generateNew": "Generate new JWT",
+    "generateNew": "Generate developer JWT",
     "empty": "No developer JWTs found",
     "copied": "JWT copied!",
     "deleteLabel": "Delete JWT",
@@ -49,10 +49,11 @@
     "invalidToken": "Invalid"
   },
   "redirectUris": {
-    "title": "Authorized redirect URIs"
+    "title": "Redirect URIs",
+    "description": "Where Login with DIMO sends people back after they share. Developer JWTs are issued for one of these too, so API keys need at least one."
   },
   "brand": {
-    "title": "Brand",
+    "title": "Brands",
     "add": "Add brand",
     "loading": "Loading brands…",
     "none": "No brand set.",
@@ -108,11 +109,11 @@
   "signers": {
     "title": "API keys",
     "apiKeyButton": "Create an API key for your server",
-    "apiKeyExplainer": "For apps that mint developer JWTs on their own servers. To test from the console, use Copy JWT.",
+    "apiKeyExplainer": "For apps that mint developer JWTs on their own servers. To test from the console, use Copy developer JWT.",
     "generateApiKey": "Generate API key",
     "checkingConsole": "Checking console access…",
-    "signerAddress": "Signer address",
-    "signerAddressNote": "*This is not your API key. If you have lost your API key, you will need to generate a new one.",
+    "signerAddress": "API key address",
+    "signerAddressNote": "Each API key's public address. The key itself is shown only once, when it's created.",
     "enabledOn": "Enabled on",
     "belongsTo": "Belongs to",
     "assign": "Assign",
@@ -133,13 +134,13 @@
     "deleteLoading": "Waiting for the network to confirm…"
   },
   "consoleAccess": {
-    "explainer": "Console access lets this console make developer JWTs for this license, so you can test without creating an API key. Turning it on adds your console key as a signer, in one transaction.",
+    "explainer": "Console access lets this console make developer JWTs for this license, so you can test without creating an API key. Turning it on adds your console key as an API key, in one transaction.",
     "enable": "Enable console access",
     "enabling": "Turning on console access…",
     "memberOff": "The license owner hasn't turned on console access yet.",
     "notOwnerOnChain": "Your console wallet doesn't own this license on-chain, so it can't turn on console access.",
-    "copyJwt": "Copy JWT",
-    "noRedirectUri": "Add a redirect URI above to make developer JWTs.",
+    "copyJwt": "Copy developer JWT",
+    "noRedirectUri": "Add a redirect URI on the <sharingLink>Sharing tab</sharingLink> to make developer JWTs.",
     "jwtCopied": "JWT copied!",
     "jwtFailed": "Couldn't make a JWT. Try again."
   },
@@ -190,8 +191,8 @@
     "rowActions": "Row actions",
     "simulated": "Simulated",
     "columns": {
-      "tokenDid": "Vehicle token DID",
-      "mmy": "Vehicle MMY",
+      "tokenDid": "DID",
+      "mmy": "Vehicle",
       "sources": "Sources",
       "lastSeen": "Last seen"
     },

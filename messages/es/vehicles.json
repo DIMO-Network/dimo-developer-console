@@ -36,8 +36,8 @@
   "rail": {
     "dataSources": "Fuentes de datos",
     "owner": "Propietario",
-    "sharing": "Uso compartido",
-    "appsWithAccess": "Apps con acceso",
+    "sharing": "Apps con acceso",
+    "appsWithAccess": "Licencias con las que se comparte este vehículo",
     "checking": "Comprobando…",
     "unavailable": "No disponible",
     "access": {
@@ -73,7 +73,7 @@
     "notSharedTitleThis": "Este vehículo no está compartido con esta licencia",
     "notSharedBodyLicense": "El propietario no otorgó acceso a esta licencia, así que sus datos no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
     "notSharedBodyThis": "El propietario no otorgó a esta licencia acceso a los datos de este vehículo, así que no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
-    "viewSharing": "Ver uso compartido",
+    "viewSharing": "Ver apps con acceso",
     "memberExpiredTitle": "Tu conexión con {license} venció",
     "memberConnectTitle": "Conecta tu wallet para ver los datos de este vehículo",
     "memberBody": "Tu wallet firma un JWT de desarrollador para {license}; el token se queda en este navegador.",
@@ -113,7 +113,7 @@
     "deviceDetails": "Detalles del dispositivo"
   },
   "sharing": {
-    "title": "Uso compartido",
+    "title": "Apps con acceso",
     "intro": "Apps a las que el propietario otorgó acceso a este vehículo. Cada concesión es un conjunto de permisos SACD registrado en la blockchain, con sus propias condiciones y vencimiento.",
     "noApps": "Ninguna app tiene acceso a este vehículo.",
     "ownerAccountTitle": "Concesiones de la cuenta del propietario",

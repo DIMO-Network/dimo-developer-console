@@ -220,7 +220,7 @@ export const ConfigurationForm: FC<Props> = ({ license, submit, editing = false 
               <p className="text-label font-normal text-muted">
                 {t('form.connection.noRedirectUri')}{' '}
                 <Link
-                  href={licenseHref(fragment.tokenId, 'access')}
+                  href={licenseHref(fragment.tokenId, 'sharing')}
                   className="text-ink underline"
                 >
                   {t('form.connection.goToConfigTab')}

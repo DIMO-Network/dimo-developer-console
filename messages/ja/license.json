@@ -11,14 +11,14 @@
   "shell": {
     "tabs": {
       "vehicles": "車両",
-      "sharing": "共有構成",
-      "branding": "ブランド",
-      "access": "開発者アクセス"
+      "sharing": "共有",
+      "apiKeys": "APIキー"
     },
+    "clientId": "クライアントID",
     "stats": {
       "vehicles": "{count, plural, other {#台の車両}}",
       "credits": "{credits, plural, other {#クレジット使用済み}}",
-      "creditsNeedToken": "使用状況を表示するには開発者JWTを作成してください"
+      "creditsNeedToken": "使用状況を表示するには開発者JWTを生成してください"
     },
     "newSharingLink": "新しい共有構成",
     "tabsLabel": "ライセンスのセクション"
@@ -35,7 +35,7 @@
   },
   "jwts": {
     "title": "開発者JWT",
-    "generateNew": "新しいJWTを生成",
+    "generateNew": "開発者JWTを生成",
     "empty": "開発者JWTが見つかりません",
     "copied": "JWTをコピーしました",
     "deleteLabel": "JWTを削除",
@@ -49,7 +49,8 @@
     "invalidToken": "無効"
   },
   "redirectUris": {
-    "title": "承認済みのリダイレクトURI"
+    "title": "リダイレクトURI",
+    "description": "共有後にLogin with DIMOがユーザーを戻す先です。開発者JWTもこのいずれかに対して発行されるため、APIキーを使うには少なくとも1つ必要です。"
   },
   "brand": {
     "title": "ブランド",
@@ -108,11 +109,11 @@
   "signers": {
     "title": "APIキー",
     "apiKeyButton": "サーバー用のAPIキーを作成",
-    "apiKeyExplainer": "自社サーバーで開発者JWTを発行するアプリ向けです。コンソールからテストする場合は「JWTをコピー」を使用してください。",
+    "apiKeyExplainer": "自社サーバーで開発者JWTを発行するアプリ向けです。コンソールからテストする場合は「開発者JWTをコピー」を使用してください。",
     "generateApiKey": "APIキーを生成",
     "checkingConsole": "コンソールアクセスを確認しています…",
-    "signerAddress": "署名者アドレス",
-    "signerAddressNote": "*これはAPIキーではありません。APIキーを紛失した場合は、新しいキーを生成する必要があります。",
+    "signerAddress": "APIキーのアドレス",
+    "signerAddressNote": "各APIキーの公開アドレスです。キー自体は作成時に一度だけ表示されます。",
     "enabledOn": "有効化日",
     "belongsTo": "割り当て先",
     "assign": "割り当て",
@@ -133,13 +134,13 @@
     "deleteLoading": "ネットワークでの確認を待っています…"
   },
   "consoleAccess": {
-    "explainer": "コンソールアクセスを有効にすると、このコンソールでこのライセンスの開発者JWTを作成できるため、APIキーを作成せずにテストできます。オンにすると、1回のトランザクションでコンソールキーが署名者として追加されます。",
+    "explainer": "コンソールアクセスを有効にすると、このコンソールでこのライセンスの開発者JWTを作成できるため、APIキーを作成せずにテストできます。オンにすると、1回のトランザクションでコンソールキーがAPIキーとして追加されます。",
     "enable": "コンソールアクセスを有効にする",
     "enabling": "コンソールアクセスをオンにしています…",
     "memberOff": "ライセンスのオーナーがまだコンソールアクセスをオンにしていません。",
     "notOwnerOnChain": "コンソールウォレットはブロックチェーン上でこのライセンスを所有していないため、コンソールアクセスをオンにできません。",
-    "copyJwt": "JWTをコピー",
-    "noRedirectUri": "開発者JWTを作成するには、上でリダイレクトURIを追加してください。",
+    "copyJwt": "開発者JWTをコピー",
+    "noRedirectUri": "開発者JWTを作成するには、<sharingLink>「共有」タブ</sharingLink>でリダイレクトURIを追加してください。",
     "jwtCopied": "JWTをコピーしました",
     "jwtFailed": "JWTを作成できませんでした。もう一度お試しください。"
   },
@@ -190,8 +191,8 @@
     "rowActions": "行の操作",
     "simulated": "シミュレーション",
     "columns": {
-      "tokenDid": "車両トークンDID",
-      "mmy": "メーカー/車種/年式",
+      "tokenDid": "DID",
+      "mmy": "車両",
       "sources": "ソース",
       "lastSeen": "最終通信"
     },

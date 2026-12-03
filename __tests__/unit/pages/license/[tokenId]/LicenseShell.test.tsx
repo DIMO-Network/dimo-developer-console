@@ -63,24 +63,23 @@ describe('LicenseShell', () => {
       'href',
       '/license/42/vehicles',
     );
-    expect(screen.getByRole('link', { name: 'Sharing configurations' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Sharing' })).toHaveAttribute(
       'href',
       '/license/42/sharing',
     );
-    expect(screen.getByRole('link', { name: 'Branding' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'API keys' })).toHaveAttribute(
       'href',
-      '/license/42/branding',
+      '/license/42/api-keys',
     );
-    expect(screen.getByRole('link', { name: 'Developer access' })).toHaveAttribute(
-      'href',
-      '/license/42/access',
-    );
+    expect(
+      screen.getAllByRole('link', { name: /^(Vehicles|Sharing|API keys)$/ }),
+    ).toHaveLength(3);
   });
 
   it('marks the parent tab current on a nested page', async () => {
     mockPath.current = '/license/42/sharing/new';
     await open();
-    expect(screen.getByRole('link', { name: 'Sharing configurations' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Sharing' })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -93,9 +92,7 @@ describe('LicenseShell', () => {
     mockTeam.mockReturnValue({ isMember: true, isOwner: false, ownerAddress: '0xowner' });
     await open();
     expect(screen.queryByRole('link', { name: 'Vehicles' })).toBeNull();
-    expect(
-      screen.getByRole('link', { name: 'Sharing configurations' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sharing' })).toBeInTheDocument();
   });
 
   it('says the license was not found, and links back to the licenses', async () => {

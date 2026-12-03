@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Brand } from '@/app/license/[tokenId]/branding/components/Brand/Brand';
+import { Brand } from '@/app/license/[tokenId]/sharing/components/Brand/Brand';
 
 jest.mock('@/gql', () => ({
   gql: (s: TemplateStringsArray) => s,

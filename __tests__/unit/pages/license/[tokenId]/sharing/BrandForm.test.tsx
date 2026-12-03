@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { BrandForm } from '@/app/license/[tokenId]/branding/components/Brand/components/BrandForm';
+import { BrandForm } from '@/app/license/[tokenId]/sharing/components/Brand/components/BrandForm';
 import type { BrandView } from '@/services/brand';
 
 jest.mock('@/actions/brand', () => ({

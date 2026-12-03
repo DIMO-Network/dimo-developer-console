@@ -140,16 +140,16 @@ describe('ConfigurationForm', () => {
     expect(screen.getByRole('button', { name: '15' })).toBeDisabled();
   });
 
-  it("says why it can't save without a redirect URI and links to Developer access", () => {
+  it("says why it can't save without a redirect URI and links to the Sharing tab", () => {
     renderForm({ redirectUri: '' }, jest.fn(), {
       ...license,
       tokenId: 1254,
       redirectURIs: { nodes: [] },
     });
     expect(screen.getByText(messages.form.connection.noRedirectUri)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to Developer access' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Go to Sharing' })).toHaveAttribute(
       'href',
-      '/license/1254/access',
+      '/license/1254/sharing',
     );
   });
 

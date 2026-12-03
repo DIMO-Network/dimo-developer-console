@@ -76,7 +76,7 @@ const CreditsUsed = ({ tokenId, clientId, isOwner }: Props & { isOwner: boolean 
   }, [clientId, isAuthenticatedAsDev, eventData]);
 
   if (!isAuthenticatedAsDev) {
-    const tokenTab = isOwner ? 'access' : vehiclesVisible ? 'vehicles' : null;
+    const tokenTab = isOwner ? 'api-keys' : vehiclesVisible ? 'vehicles' : null;
     return (
       <span className="license-header__stat">
         {tokenTab ? (

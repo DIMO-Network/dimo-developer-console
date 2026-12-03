@@ -13,7 +13,7 @@ import { useEventEmitter } from '@/hooks/useEventEmitter';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import { useMixPanel } from '@/hooks/useMixPanel';
 import { DeleteConfirmationModal } from '@/components/DeleteConfirmationModal';
-import { APIKeyModal } from '@/app/license/[tokenId]/access/components/Signers/components/APIKeyModal';
+import { APIKeyModal } from '@/app/license/[tokenId]/api-keys/components/Signers/components/APIKeyModal';
 import { generateWallet } from '@/utils/wallet';
 
 import { withLoadingStatus } from '@/hoc/withLoadingStatus';
@@ -34,6 +34,7 @@ import { CONSOLE_KEY_NOTE, isConsoleAccessOn } from './consoleAccessCopy';
 import { KeyHoldersModal, type KeyHolders } from './KeyHoldersModal';
 import type { LicenseSignerRecord } from '@/types/team';
 import { useRedirectUris } from '@/app/license/[tokenId]/components/redirectUriOverlay';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
 
 // Registry rows are written only after the chain confirms, so a row this new
 // that Identity doesn't list yet is Identity catching up, not a key turned off.
@@ -517,6 +518,7 @@ const SignersComponent: FC<Props> = ({ license, refetch }) => {
           onEnable={() => void enableConsoleAccess()}
           clientId={fragment.clientId}
           domain={redirectUris[0]?.uri ?? undefined}
+          redirectUrisHref={licenseHref(fragment.tokenId, 'sharing')}
         />
       )}
       <div>

@@ -54,6 +54,7 @@ export const LicenseHeader = ({ trail }: { trail: string | null }) => {
       </div>
       <div className="license-header__meta">
         <div className="license-header__client-id">
+          <span className="license-header__client-id-label">{t('shell.clientId')}</span>
           <CopyableRow
             value={summary.clientId}
             onCopySuccessMessage={t('details.clientIdCopied')}

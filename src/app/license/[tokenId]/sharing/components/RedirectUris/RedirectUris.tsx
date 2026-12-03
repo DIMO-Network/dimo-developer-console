@@ -37,6 +37,10 @@ export const RedirectUris: FC<Props> = ({ license, refetch }) => {
       <div className="flex flex-col justify-between gap-2 md:flex-row md:items-center md:gap-0">
         <h2 className="text-card-title text-ink">{t('redirectUris.title')}</h2>
       </div>
+      {/* Why it's on Sharing, and why API keys need one too. */}
+      <p className="max-w-prose text-body-sm text-muted">
+        {t('redirectUris.description')}
+      </p>
       <div className="flex flex-col gap-4">
         {isLicenseOwner && (
           <div>
