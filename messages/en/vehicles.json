@@ -36,8 +36,8 @@
   "rail": {
     "dataSources": "Data sources",
     "owner": "Owner",
-    "sharing": "Sharing",
-    "appsWithAccess": "Apps with access",
+    "sharing": "Apps with access",
+    "appsWithAccess": "Grants on the vehicle and owner account",
     "checking": "Checking…",
     "unavailable": "Unavailable",
     "access": {
@@ -73,7 +73,7 @@
     "notSharedTitleThis": "This vehicle isn't shared with this license",
     "notSharedBodyLicense": "The owner hasn't granted this license access, so its data can't be read here. You can still see which apps it is shared with.",
     "notSharedBodyThis": "The owner hasn't granted this license access to this vehicle's data, so it can't be read here. You can still see which apps it is shared with.",
-    "viewSharing": "View sharing",
+    "viewSharing": "View apps with access",
     "memberExpiredTitle": "Your connection to {license} has expired",
     "memberConnectTitle": "Connect your wallet to read this vehicle",
     "memberBody": "Your wallet signs a developer JWT for {license}; the token stays in this browser.",
@@ -113,7 +113,7 @@
     "deviceDetails": "Device details"
   },
   "sharing": {
-    "title": "Sharing",
+    "title": "Apps with access",
     "intro": "Apps the owner has granted access to this vehicle. Each grant is a SACD permission set recorded on-chain, with its own terms and expiry.",
     "noApps": "No apps have access to this vehicle.",
     "ownerAccountTitle": "Owner account grants",

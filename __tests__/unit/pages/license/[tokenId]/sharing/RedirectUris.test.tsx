@@ -47,8 +47,8 @@ jest.mock('@/components/DeleteConfirmationModal', () => ({
   DeleteConfirmationModal: () => null,
 }));
 
-import { RedirectUris } from '@/app/license/[tokenId]/access/components/RedirectUris/RedirectUris';
-import { DeveloperJwts } from '@/app/license/[tokenId]/access/components/DeveloperJwts/DeveloperJwts';
+import { RedirectUris } from '@/app/license/[tokenId]/sharing/components/RedirectUris/RedirectUris';
+import { DeveloperJwts } from '@/app/license/[tokenId]/api-keys/components/DeveloperJwts/DeveloperJwts';
 import { RedirectUriOverlayProvider } from '@/app/license/[tokenId]/components/redirectUriOverlay';
 
 type Nodes = { uri: string }[];

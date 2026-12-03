@@ -13,7 +13,7 @@ jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 import { toast } from 'sonner';
 import { saveDevJwt } from '@/utils/devJwt';
-import { ConsoleAccess } from '@/app/license/[tokenId]/access/components/Signers/ConsoleAccess';
+import { ConsoleAccess } from '@/app/license/[tokenId]/api-keys/components/Signers/ConsoleAccess';
 
 const CLIENT_ID = '0x3e8f2a1b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f' as const;
 const jwt = (exp: number) =>
@@ -45,7 +45,7 @@ describe('ConsoleAccess Copy JWT', () => {
   it("copies the license's stored JWT", async () => {
     saveDevJwt(CLIENT_ID, FUTURE);
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy JWT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy developer JWT' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(FUTURE));
     expect(getGlobalAccountDeveloperJwt).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith('JWT copied!');
@@ -58,7 +58,7 @@ describe('ConsoleAccess Copy JWT', () => {
       return true;
     });
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy JWT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy developer JWT' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(FUTURE));
     expect(getGlobalAccountDeveloperJwt).toHaveBeenCalledTimes(1);
     expect(getGlobalAccountDeveloperJwt).toHaveBeenCalledWith({
@@ -74,7 +74,7 @@ describe('ConsoleAccess Copy JWT', () => {
       return true;
     });
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy JWT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy developer JWT' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(FUTURE));
     expect(writeText).not.toHaveBeenCalledWith(PAST);
   });
@@ -91,16 +91,13 @@ describe('ConsoleAccess Copy JWT', () => {
         domain={undefined}
       />,
     );
-    expect(screen.getByRole('button', { name: 'Copy JWT' })).toBeDisabled();
-    expect(
-      screen.getByText('Add a redirect URI above to make developer JWTs.'),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy developer JWT' })).toBeDisabled();
   });
 
   it('says so when no JWT can be made', async () => {
     getGlobalAccountDeveloperJwt.mockResolvedValue(false);
     show();
-    fireEvent.click(screen.getByRole('button', { name: 'Copy JWT' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy developer JWT' }));
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith("Couldn't make a JWT. Try again."),
     );

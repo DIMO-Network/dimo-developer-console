@@ -9,26 +9,23 @@ describe('licenseRoutes', () => {
   it('builds hrefs', () => {
     expect(licenseHref(42, 'vehicles', 1234)).toBe('/license/42/vehicles/1234');
     expect(licenseHref('42', 'sharing', 'new')).toBe('/license/42/sharing/new');
-    expect(licenseHref(42, 'access')).toBe('/license/42/access');
+    expect(licenseHref(42, 'api-keys')).toBe('/license/42/api-keys');
   });
 
   it('shows the vehicles tab to owners, and to members with data access', () => {
     expect(visibleTabs({ isMember: false, dataAccessEnabled: false })).toEqual([
       'vehicles',
       'sharing',
-      'branding',
-      'access',
+      'api-keys',
     ]);
     expect(visibleTabs({ isMember: true, dataAccessEnabled: false })).toEqual([
       'sharing',
-      'branding',
-      'access',
+      'api-keys',
     ]);
     expect(visibleTabs({ isMember: true, dataAccessEnabled: true })).toEqual([
       'vehicles',
       'sharing',
-      'branding',
-      'access',
+      'api-keys',
     ]);
   });
 
@@ -40,7 +37,9 @@ describe('licenseRoutes', () => {
   it('reads the tab from a pathname', () => {
     expect(tabFromPath('/license/42/vehicles/1234')).toBe('vehicles');
     expect(tabFromPath('/license/42/sharing/cfg-1')).toBe('sharing');
-    expect(tabFromPath('/license/42/access')).toBe('access');
+    expect(tabFromPath('/license/42/api-keys')).toBe('api-keys');
+    // Retired tabs (redirected): not a current tab.
+    expect(tabFromPath('/license/42/access')).toBeNull();
     expect(tabFromPath('/license/42')).toBeNull();
     expect(tabFromPath('/license/42/details')).toBeNull();
   });

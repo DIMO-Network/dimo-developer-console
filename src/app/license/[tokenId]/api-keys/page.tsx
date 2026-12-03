@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { BrandingTab } from './components/BrandingTab';
+import { ApiKeysTab } from './components/ApiKeysTab';
 import configuration from '@/config';
 
 export const generateMetadata = async (): Promise<Metadata> => {
@@ -8,5 +8,5 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return { title: t('details.metadataTitle', { appName: configuration.appName }) };
 };
 
-const LicenseBrandingPage = () => <BrandingTab />;
-export default LicenseBrandingPage;
+const LicenseApiKeysPage = () => <ApiKeysTab />;
+export default LicenseApiKeysPage;

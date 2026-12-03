@@ -10,6 +10,7 @@
     "ExecuteAdvancedTransactionWithDimo": "Ejecutar transacción avanzada"
   },
   "list": {
+    "title": "Configuraciones para compartir",
     "newConfiguration": "Nueva configuración para compartir",
     "intro": "Los propietarios de vehículos otorgan permisos de datos a tu aplicación mediante el enlace de una configuración para compartir. <docsLink>Aprende a pasar el configurationId a Login with DIMO</docsLink>"
   },
@@ -19,7 +20,7 @@
     "empty": "Todavía no hay configuraciones.",
     "createFirst": "Crea tu primera configuración",
     "name": "Nombre",
-    "component": "Componente",
+    "component": "Tipo",
     "actions": "Acciones",
     "untitled": "(sin título)",
     "copyLink": "Copiar enlace",
@@ -50,7 +51,7 @@
       "clientId": "ID de cliente"
     },
     "component": {
-      "title": "Componente",
+      "title": "Tipo",
       "login": "🔑  Login with DIMO",
       "share": "🚗  Compartir vehículos con DIMO"
     },
@@ -59,8 +60,8 @@
       "redirectUri": "URI de redirección",
       "redirectUriRequired": "La URI de redirección es obligatoria",
       "select": "Seleccionar",
-      "noRedirectUri": "Esta licencia todavía no tiene una URI de redirección, así que no se puede guardar una configuración. Agrega una en la pestaña Acceso de desarrollador de la licencia.",
-      "goToConfigTab": "Ir a la pestaña Acceso de desarrollador",
+      "noRedirectUri": "Esta licencia todavía no tiene una URI de redirección, así que no se puede guardar una configuración. Agrega una primero.",
+      "goToConfigTab": "Agregar una URI de redirección",
       "expirationDate": "Fecha de vencimiento",
       "expirationDateSharingOnly": "Fecha de vencimiento (solo para compartir)",
       "expirationDateRequired": "La fecha de vencimiento es obligatoria",

@@ -10,6 +10,7 @@
     "ExecuteAdvancedTransactionWithDimo": "執行進階交易"
   },
   "list": {
+    "title": "共享組態",
     "newConfiguration": "新增共享組態",
     "intro": "車主透過共享組態的連結，將資料權限授予您的應用程式。<docsLink>了解如何將configurationId傳給Login with DIMO</docsLink>"
   },
@@ -19,7 +20,7 @@
     "empty": "尚無組態。",
     "createFirst": "建立您的第一個組態",
     "name": "名稱",
-    "component": "元件",
+    "component": "類型",
     "actions": "操作",
     "untitled": "（未命名）",
     "copyLink": "複製連結",
@@ -50,7 +51,7 @@
       "clientId": "用戶端ID"
     },
     "component": {
-      "title": "元件",
+      "title": "類型",
       "login": "🔑  Login with DIMO",
       "share": "🚗  與DIMO共享車輛"
     },
@@ -59,8 +60,8 @@
       "redirectUri": "重新導向URI",
       "redirectUriRequired": "必須填寫重新導向URI",
       "select": "請選擇",
-      "noRedirectUri": "此授權尚未設定重新導向URI，因此無法儲存組態。請在授權的「開發者存取」分頁中新增。",
-      "goToConfigTab": "前往「開發者存取」分頁",
+      "noRedirectUri": "此授權尚未設定重新導向URI，因此無法儲存組態。請先新增一個。",
+      "goToConfigTab": "新增重新導向URI",
       "expirationDate": "到期日",
       "expirationDateSharingOnly": "到期日（僅限共享）",
       "expirationDateRequired": "必須填寫到期日",

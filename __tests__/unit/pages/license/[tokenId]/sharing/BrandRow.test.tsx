@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { BrandRow } from '@/app/license/[tokenId]/branding/components/Brand/components/BrandRow';
+import { BrandRow } from '@/app/license/[tokenId]/sharing/components/Brand/components/BrandRow';
 import type { BrandView } from '@/services/brand';
 
 const baseBrand: BrandView = {

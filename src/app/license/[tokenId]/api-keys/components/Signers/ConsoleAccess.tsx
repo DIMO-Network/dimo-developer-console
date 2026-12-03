@@ -84,9 +84,6 @@ export const ConsoleAccess: FC<Props> = ({
       >
         {t('consoleAccess.copyJwt')}
       </Button>
-      {!domain && (
-        <p className="text-body-sm text-muted">{t('consoleAccess.noRedirectUri')}</p>
-      )}
     </div>
   );
 };

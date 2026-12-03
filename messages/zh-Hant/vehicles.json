@@ -36,8 +36,8 @@
   "rail": {
     "dataSources": "資料來源",
     "owner": "擁有者",
-    "sharing": "共享",
-    "appsWithAccess": "具存取權限的應用程式",
+    "sharing": "具存取權限的應用程式",
+    "appsWithAccess": "車輛和擁有者帳號授權",
     "checking": "檢查中…",
     "unavailable": "無法使用",
     "access": {
@@ -73,7 +73,7 @@
     "notSharedTitleThis": "此車輛未與此授權共享",
     "notSharedBodyLicense": "擁有者尚未授予此授權存取權限，因此無法在此讀取其資料。您仍可查看它與哪些應用程式共享。",
     "notSharedBodyThis": "擁有者尚未授予此授權存取此車輛資料的權限，因此無法在此讀取。您仍可查看它與哪些應用程式共享。",
-    "viewSharing": "查看共享",
+    "viewSharing": "查看具存取權限的應用程式",
     "memberExpiredTitle": "您與{license}的連線已過期",
     "memberConnectTitle": "連接您的錢包以讀取此車輛",
     "memberBody": "您的錢包會為{license}簽署開發者JWT，此權杖只會保存在這個瀏覽器中。",
@@ -113,7 +113,7 @@
     "deviceDetails": "裝置詳細資訊"
   },
   "sharing": {
-    "title": "共享",
+    "title": "具存取權限的應用程式",
     "intro": "擁有者已授予此車輛存取權限的應用程式。每項授權都是記錄在鏈上的SACD權限集，各有其條款與到期日。",
     "noApps": "沒有應用程式擁有此車輛的存取權限。",
     "ownerAccountTitle": "擁有者帳號授權",

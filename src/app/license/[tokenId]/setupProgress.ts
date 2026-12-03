@@ -1,5 +1,5 @@
 import type { LicenseSignerRecord } from '@/types/team';
-import { CONSOLE_KEY_NOTE } from './access/components/Signers/consoleAccessCopy';
+import { CONSOLE_KEY_NOTE } from './api-keys/components/Signers/consoleAccessCopy';
 import { licenseHref } from './licenseRoutes';
 
 export const countApiKeys = ({
@@ -44,13 +44,13 @@ export const setupProgress = ({
       id: 'redirectUri',
       done: redirectUriCount > 0,
       required: true,
-      href: licenseHref(tokenId, 'access'),
+      href: licenseHref(tokenId, 'sharing'),
     },
     {
       id: 'apiKey',
       done: apiKeyCount > 0,
       required: true,
-      href: licenseHref(tokenId, 'access'),
+      href: licenseHref(tokenId, 'api-keys'),
     },
     {
       id: 'sharingLink',

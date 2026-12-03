@@ -240,7 +240,7 @@ describe('VehiclePage', () => {
       loading: false,
     });
     render(<VehiclePage tokenId={190231} />);
-    expect(screen.getByRole('heading', { name: 'Sharing' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Apps with access' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /View terms/ }).length).toBeGreaterThan(0);
     expect(screen.getAllByText('No access').length).toBeGreaterThan(0);
   });

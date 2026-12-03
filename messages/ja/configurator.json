@@ -10,6 +10,7 @@
     "ExecuteAdvancedTransactionWithDimo": "高度なトランザクションを実行"
   },
   "list": {
+    "title": "共有構成",
     "newConfiguration": "新しい共有構成",
     "intro": "車両オーナーは、共有構成のリンクからアプリケーションにデータの権限を付与します。<docsLink>Login with DIMOにconfigurationIdを渡す方法を見る</docsLink>"
   },
@@ -19,7 +20,7 @@
     "empty": "構成はまだありません。",
     "createFirst": "最初の構成を作成",
     "name": "名前",
-    "component": "コンポーネント",
+    "component": "種類",
     "actions": "操作",
     "untitled": "（無題）",
     "copyLink": "リンクをコピー",
@@ -50,7 +51,7 @@
       "clientId": "クライアントID"
     },
     "component": {
-      "title": "コンポーネント",
+      "title": "種類",
       "login": "🔑  Login with DIMO",
       "share": "🚗  DIMOで車両を共有"
     },
@@ -59,8 +60,8 @@
       "redirectUri": "リダイレクトURI",
       "redirectUriRequired": "リダイレクトURIは必須です",
       "select": "選択してください",
-      "noRedirectUri": "このライセンスにはまだリダイレクトURIがないため、構成を保存できません。ライセンスの「開発者アクセス」タブで追加してください。",
-      "goToConfigTab": "「開発者アクセス」タブに移動",
+      "noRedirectUri": "このライセンスにはまだリダイレクトURIがないため、構成を保存できません。先に追加してください。",
+      "goToConfigTab": "リダイレクトURIを追加",
       "expirationDate": "有効期限",
       "expirationDateSharingOnly": "有効期限（共有のみ）",
       "expirationDateRequired": "有効期限は必須です",

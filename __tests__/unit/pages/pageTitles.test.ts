@@ -12,11 +12,8 @@ jest.mock('@/app/license/[tokenId]/sharing/[id]/components/View', () => ({
 jest.mock('@/app/license/[tokenId]/vehicles/components/VehiclesTab', () => ({
   VehiclesTab: () => null,
 }));
-jest.mock('@/app/license/[tokenId]/branding/components/BrandingTab', () => ({
-  BrandingTab: () => null,
-}));
-jest.mock('@/app/license/[tokenId]/access/components/AccessTab', () => ({
-  AccessTab: () => null,
+jest.mock('@/app/license/[tokenId]/api-keys/components/ApiKeysTab', () => ({
+  ApiKeysTab: () => null,
 }));
 jest.mock('@/app/vehicles/components/LicenseVehiclesRedirect', () => ({
   LicenseVehiclesRedirect: () => null,
@@ -32,8 +29,7 @@ jest.mock('@/app/templates/new/components/PresetView', () => ({
 jest.mock('@/app/app/list/components/View', () => ({ View: () => null }));
 
 import { generateMetadata as vehiclesTab } from '@/app/license/[tokenId]/vehicles/page';
-import { generateMetadata as brandingTab } from '@/app/license/[tokenId]/branding/page';
-import { generateMetadata as accessTab } from '@/app/license/[tokenId]/access/page';
+import { generateMetadata as apiKeysTab } from '@/app/license/[tokenId]/api-keys/page';
 import { generateMetadata as list } from '@/app/license/[tokenId]/sharing/page';
 import { generateMetadata as create } from '@/app/license/[tokenId]/sharing/new/page';
 import { generateMetadata as edit } from '@/app/license/[tokenId]/sharing/[id]/page';
@@ -47,8 +43,7 @@ import { generateMetadata as notFound } from '@/app/not-found';
 describe('page titles', () => {
   it.each([
     ['license vehicles', vehiclesTab, 'License Details'],
-    ['license branding', brandingTab, 'License Details'],
-    ['license access', accessTab, 'License Details'],
+    ['license API keys', apiKeysTab, 'License Details'],
     ['configurator list', list, 'Sharing configurations'],
     ['new configuration', create, 'New sharing configuration'],
     ['edit configuration', edit, 'Edit sharing configuration'],

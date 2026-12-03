@@ -41,7 +41,7 @@ const freshness = {
 };
 
 describe('SourceRail', () => {
-  it('lists the vehicle, its devices nested, the owner documents and sharing', () => {
+  it('lists the vehicle, its devices nested, the owner documents and the apps with access', () => {
     const onSelect = jest.fn();
     render(
       <SourceRail
@@ -64,7 +64,7 @@ describe('SourceRail', () => {
     expect(screen.getByText('Documents')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /AutoPi/ }));
     expect(onSelect).toHaveBeenCalledWith(graph.devices[0].did);
-    fireEvent.click(screen.getByRole('button', { name: /Sharing/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Apps with access/ }));
     expect(onSelect).toHaveBeenCalledWith('sharing');
   });
 

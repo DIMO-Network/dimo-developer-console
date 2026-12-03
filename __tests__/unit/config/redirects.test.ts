@@ -23,19 +23,33 @@ describe('redirects', () => {
   });
 
   // Next takes the first match, so each ?tab= rule comes before the plain one.
+  // The four-tab layout's Developer access and Branding tabs.
+  it('sends the retired tab URLs to the tab that has them now', () => {
+    expect(redirects).toContainEqual({
+      source: '/license/:tokenId/access',
+      destination: '/license/:tokenId/api-keys',
+      permanent: true,
+    });
+    expect(redirects).toContainEqual({
+      source: '/license/:tokenId/branding',
+      destination: '/license/:tokenId/sharing',
+      permanent: true,
+    });
+  });
+
   it('sends the old details URLs to their tab, permanently and in order', () => {
     const details = redirects.filter((r) => r.source === '/license/:tokenId/details');
     expect(details).toEqual([
       {
         source: '/license/:tokenId/details',
         has: [{ type: 'query', key: 'tab', value: 'config' }],
-        destination: '/license/:tokenId/access',
+        destination: '/license/:tokenId/api-keys',
         permanent: true,
       },
       {
         source: '/license/:tokenId/details',
         has: [{ type: 'query', key: 'tab', value: 'brand' }],
-        destination: '/license/:tokenId/branding',
+        destination: '/license/:tokenId/sharing',
         permanent: true,
       },
       {

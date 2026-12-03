@@ -36,8 +36,8 @@
   "rail": {
     "dataSources": "数据源",
     "owner": "所有者",
-    "sharing": "共享",
-    "appsWithAccess": "有访问权限的应用",
+    "sharing": "有访问权限的应用",
+    "appsWithAccess": "车辆和所有者账号授权",
     "checking": "检查中…",
     "unavailable": "不可用",
     "access": {
@@ -73,7 +73,7 @@
     "notSharedTitleThis": "此车辆未与此许可证共享",
     "notSharedBodyLicense": "所有者尚未授予此许可证访问权限，因此无法在此读取其数据。您仍可查看它与哪些应用共享。",
     "notSharedBodyThis": "所有者尚未授予此许可证访问此车辆数据的权限，因此无法在此读取。您仍可查看它与哪些应用共享。",
-    "viewSharing": "查看共享",
+    "viewSharing": "查看有访问权限的应用",
     "memberExpiredTitle": "您与{license}的连接已过期",
     "memberConnectTitle": "连接您的钱包以查看此车辆",
     "memberBody": "您的钱包将为{license}签署开发者JWT；该令牌仅保存在此浏览器中。",
@@ -113,7 +113,7 @@
     "deviceDetails": "设备详情"
   },
   "sharing": {
-    "title": "共享",
+    "title": "有访问权限的应用",
     "intro": "所有者已授予此车辆访问权限的应用。每项授权都是记录在链上的SACD权限集，各有其条款和到期时间。",
     "noApps": "没有应用拥有此车辆的访问权限。",
     "ownerAccountTitle": "所有者账号授权",

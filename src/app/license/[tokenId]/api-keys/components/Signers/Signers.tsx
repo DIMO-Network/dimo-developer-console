@@ -13,7 +13,7 @@ import { useEventEmitter } from '@/hooks/useEventEmitter';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import { useMixPanel } from '@/hooks/useMixPanel';
 import { DeleteConfirmationModal } from '@/components/DeleteConfirmationModal';
-import { APIKeyModal } from '@/app/license/[tokenId]/access/components/Signers/components/APIKeyModal';
+import { APIKeyModal } from '@/app/license/[tokenId]/api-keys/components/Signers/components/APIKeyModal';
 import { generateWallet } from '@/utils/wallet';
 
 import { withLoadingStatus } from '@/hoc/withLoadingStatus';

@@ -11,14 +11,14 @@
   "shell": {
     "tabs": {
       "vehicles": "車輛",
-      "sharing": "共享組態",
-      "branding": "品牌",
-      "access": "開發者存取"
+      "sharing": "共享",
+      "apiKeys": "API金鑰"
     },
+    "clientId": "用戶端ID",
     "stats": {
       "vehicles": "{count, plural, other {#輛車}}",
       "credits": "{credits, plural, other {已使用#點數}}",
-      "creditsNeedToken": "建立開發者JWT以查看用量"
+      "creditsNeedToken": "產生開發者JWT以查看用量"
     },
     "newSharingLink": "新增共享組態",
     "tabsLabel": "授權分區"
@@ -35,7 +35,8 @@
   },
   "jwts": {
     "title": "開發者JWT",
-    "generateNew": "產生新的JWT",
+    "generateNew": "產生開發者JWT",
+    "noRedirectUri": "開發者JWT是針對重新導向URI產生的，而此授權尚未設定重新導向URI。請在<sharingLink>「共享」分頁</sharingLink>中新增。",
     "empty": "找不到開發者JWT",
     "copied": "已複製JWT！",
     "deleteLabel": "刪除JWT",
@@ -49,7 +50,8 @@
     "invalidToken": "無效"
   },
   "redirectUris": {
-    "title": "已授權的重新導向URI"
+    "title": "重新導向URI",
+    "description": "使用者共享後，Login with DIMO會將其導回這些位址。開發者JWT也是針對其中一個位址產生的，因此使用API金鑰至少需要一個。"
   },
   "brand": {
     "title": "品牌",
@@ -108,11 +110,11 @@
   "signers": {
     "title": "API金鑰",
     "apiKeyButton": "為您的伺服器建立API金鑰",
-    "apiKeyExplainer": "適用於在自家伺服器上產生開發者JWT的應用程式。如要從主控台測試，請使用「複製JWT」。",
+    "apiKeyExplainer": "適用於在自家伺服器上產生開發者JWT的應用程式。如要從主控台測試，請使用「複製開發者JWT」。",
     "generateApiKey": "產生API金鑰",
     "checkingConsole": "正在檢查主控台存取權限…",
-    "signerAddress": "簽署者地址",
-    "signerAddressNote": "*這不是您的API金鑰。如果您遺失了API金鑰，需要重新產生一組。",
+    "signerAddress": "API金鑰地址",
+    "signerAddressNote": "每組API金鑰的公開地址。金鑰本身只會在建立時顯示一次。",
     "enabledOn": "啟用日期",
     "belongsTo": "所屬對象",
     "assign": "指派",
@@ -133,13 +135,12 @@
     "deleteLoading": "正在等待網路確認…"
   },
   "consoleAccess": {
-    "explainer": "主控台存取權限可讓此主控台為此授權產生開發者JWT，讓您無須建立API金鑰即可測試。開啟後，您的主控台金鑰會透過一筆交易新增為簽署者。",
+    "explainer": "主控台存取權限可讓此主控台為此授權產生開發者JWT，讓您無須建立API金鑰即可測試。開啟後，此主控台的金鑰會透過一筆交易註冊到此授權。您的伺服器仍需要自己的API金鑰。",
     "enable": "啟用主控台存取權限",
     "enabling": "正在開啟主控台存取權限…",
     "memberOff": "授權擁有者尚未開啟主控台存取權限。",
     "notOwnerOnChain": "您的主控台錢包在鏈上並未擁有此授權，因此無法開啟主控台存取權限。",
-    "copyJwt": "複製JWT",
-    "noRedirectUri": "請在上方新增重新導向URI，以產生開發者JWT。",
+    "copyJwt": "複製開發者JWT",
     "jwtCopied": "已複製JWT！",
     "jwtFailed": "無法產生JWT，請再試一次。"
   },
@@ -190,8 +191,8 @@
     "rowActions": "列操作",
     "simulated": "模擬",
     "columns": {
-      "tokenDid": "車輛Token DID",
-      "mmy": "廠牌/車型/年份",
+      "tokenDid": "DID",
+      "mmy": "車輛",
       "sources": "來源",
       "lastSeen": "最後回報時間"
     },

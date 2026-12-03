@@ -21,7 +21,7 @@ jest.mock('@/hooks/useTeamMembers', () => ({
     ],
   }),
 }));
-import { KeyHoldersModal } from '@/app/license/[tokenId]/access/components/Signers/KeyHoldersModal';
+import { KeyHoldersModal } from '@/app/license/[tokenId]/api-keys/components/Signers/KeyHoldersModal';
 
 const onSubmit = jest.fn();
 const open = (props: Partial<React.ComponentProps<typeof KeyHoldersModal>> = {}) =>

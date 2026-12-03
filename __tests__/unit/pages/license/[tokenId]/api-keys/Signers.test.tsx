@@ -88,7 +88,7 @@ jest.mock('@/utils/wallet', () => ({
   }),
 }));
 jest.mock(
-  '@/app/license/[tokenId]/access/components/Signers/components/APIKeyModal',
+  '@/app/license/[tokenId]/api-keys/components/Signers/components/APIKeyModal',
   () => ({
     APIKeyModal: ({ isOpen, apiKey }: { isOpen: boolean; apiKey: string }) =>
       isOpen ? <p>{`API key ${apiKey}`}</p> : null,
@@ -99,7 +99,7 @@ jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 import { toast } from 'sonner';
 import { markLicenseSignerDisabled, upsertLicenseSigner } from '@/actions/teams';
 import { useIsLicenseOwner } from '@/hooks/useIsLicenseOwner';
-import { Signers } from '@/app/license/[tokenId]/access/components/Signers/Signers';
+import { Signers } from '@/app/license/[tokenId]/api-keys/components/Signers/Signers';
 
 const NEW_KEY = '0xa11cE0000000000000000000000000000000Beef';
 const SIGNER = '0x5b2E4F6A8C0D2e4f6A8C0D2e4f6a8c0D2e4F6a8c';
@@ -309,7 +309,9 @@ describe('Signers', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Enable console access' }));
     expect(await screen.findByText('Console (you)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enable console access' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Copy JWT' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Copy developer JWT' }),
+    ).toBeInTheDocument();
     expect(enableSigner).toHaveBeenCalledTimes(1);
   });
 
@@ -361,7 +363,9 @@ describe('Signers', () => {
 
     await waitFor(() => expect(enableSigner).toHaveBeenCalledWith(CONSOLE_KEY));
     expect(enableSigner).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('button', { name: 'Copy JWT' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Copy developer JWT' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enable console access' })).toBeNull();
   });
 

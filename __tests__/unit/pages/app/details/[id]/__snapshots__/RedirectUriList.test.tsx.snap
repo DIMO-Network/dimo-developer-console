@@ -16,7 +16,7 @@ exports[`RedirectUriList renders the redirect uri list 1`] = `
             class="custom-table-column text-left"
             scope="col"
           >
-            Authorized URIs
+            URI
           </th>
         </tr>
       </thead>

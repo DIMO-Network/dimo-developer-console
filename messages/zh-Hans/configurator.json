@@ -10,6 +10,7 @@
     "ExecuteAdvancedTransactionWithDimo": "执行高级交易"
   },
   "list": {
+    "title": "共享配置",
     "newConfiguration": "新建共享配置",
     "intro": "车主通过共享配置的链接向您的应用授予数据权限。<docsLink>了解如何将configurationId传给Login with DIMO</docsLink>"
   },
@@ -19,7 +20,7 @@
     "empty": "暂无配置。",
     "createFirst": "创建您的第一个配置",
     "name": "名称",
-    "component": "组件",
+    "component": "类型",
     "actions": "操作",
     "untitled": "（未命名）",
     "copyLink": "复制链接",
@@ -50,7 +51,7 @@
       "clientId": "客户端ID"
     },
     "component": {
-      "title": "组件",
+      "title": "类型",
       "login": "🔑  Login with DIMO",
       "share": "🚗  与DIMO共享车辆"
     },
@@ -59,8 +60,8 @@
       "redirectUri": "重定向URI",
       "redirectUriRequired": "重定向URI为必填项",
       "select": "请选择",
-      "noRedirectUri": "此许可证尚无重定向URI，因此无法保存配置。请在许可证的“开发者访问”标签页中添加。",
-      "goToConfigTab": "前往“开发者访问”标签页",
+      "noRedirectUri": "此许可证尚无重定向URI，因此无法保存配置。请先添加一个。",
+      "goToConfigTab": "添加重定向URI",
       "expirationDate": "到期日期",
       "expirationDateSharingOnly": "到期日期（仅限共享）",
       "expirationDateRequired": "到期日期为必填项",

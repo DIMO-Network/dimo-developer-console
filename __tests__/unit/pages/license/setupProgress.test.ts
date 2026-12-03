@@ -56,7 +56,7 @@ describe('setupProgress', () => {
     });
   });
 
-  it('points the first two steps at Developer access', () => {
+  it('points the redirect URI step at Sharing and the API key step at API keys', () => {
     const p = setupProgress({
       tokenId: 42,
       redirectUriCount: 0,
@@ -65,8 +65,8 @@ describe('setupProgress', () => {
     });
     expect(p).toMatchObject({ complete: false, requiredDone: 0 });
     expect(p.steps.slice(0, 2).map((s) => s.href)).toEqual([
-      '/license/42/access',
-      '/license/42/access',
+      '/license/42/sharing',
+      '/license/42/api-keys',
     ]);
   });
 });

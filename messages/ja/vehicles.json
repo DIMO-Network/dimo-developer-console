@@ -36,8 +36,8 @@
   "rail": {
     "dataSources": "データソース",
     "owner": "オーナー",
-    "sharing": "共有",
-    "appsWithAccess": "アクセス権のあるアプリ",
+    "sharing": "アクセス権のあるアプリ",
+    "appsWithAccess": "車両と所有者アカウントへの許可",
     "checking": "確認中…",
     "unavailable": "利用できません",
     "access": {
@@ -73,7 +73,7 @@
     "notSharedTitleThis": "この車両はこのライセンスと共有されていません",
     "notSharedBodyLicense": "所有者がこのライセンスにアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
     "notSharedBodyThis": "所有者がこのライセンスに車両のデータへのアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
-    "viewSharing": "共有を表示",
+    "viewSharing": "アクセス権のあるアプリを表示",
     "memberExpiredTitle": "{license}への接続の有効期限が切れました",
     "memberConnectTitle": "この車両のデータを読み取るにはウォレットを接続してください",
     "memberBody": "ウォレットで{license}の開発者JWTに署名します。トークンはこのブラウザーに保存されます。",
@@ -113,7 +113,7 @@
     "deviceDetails": "デバイスの詳細"
   },
   "sharing": {
-    "title": "共有",
+    "title": "アクセス権のあるアプリ",
     "intro": "所有者がこの車両へのアクセスを許可したアプリです。各許可はブロックチェーン上に記録されたSACD権限セットで、それぞれ独自の条件と有効期限があります。",
     "noApps": "この車両にアクセスできるアプリはありません。",
     "ownerAccountTitle": "所有者アカウントへの許可",

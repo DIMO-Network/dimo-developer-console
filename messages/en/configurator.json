@@ -10,6 +10,7 @@
     "ExecuteAdvancedTransactionWithDimo": "Execute advanced transaction"
   },
   "list": {
+    "title": "Sharing configurations",
     "newConfiguration": "New sharing configuration",
     "intro": "Vehicle owners grant your application data permissions through a sharing configuration's link. <docsLink>Learn how to pass the configurationId to Login with DIMO</docsLink>"
   },
@@ -19,7 +20,7 @@
     "empty": "No configurations yet.",
     "createFirst": "Create your first configuration",
     "name": "Name",
-    "component": "Component",
+    "component": "Type",
     "actions": "Actions",
     "untitled": "(untitled)",
     "copyLink": "Copy link",
@@ -50,7 +51,7 @@
       "clientId": "Client ID"
     },
     "component": {
-      "title": "Component",
+      "title": "Type",
       "login": "🔑  Login with DIMO",
       "share": "🚗  Share vehicles with DIMO"
     },
@@ -59,8 +60,8 @@
       "redirectUri": "Redirect URI",
       "redirectUriRequired": "Redirect URI is required",
       "select": "Select",
-      "noRedirectUri": "This license has no redirect URI yet, so a configuration can't be saved. Add one on the license's Developer access tab.",
-      "goToConfigTab": "Go to Developer access",
+      "noRedirectUri": "This license has no redirect URI yet, so a configuration can't be saved. Add one first.",
+      "goToConfigTab": "Add a redirect URI",
       "expirationDate": "Expiration date",
       "expirationDateSharingOnly": "Expiration date (sharing only)",
       "expirationDateRequired": "Expiration date is required",

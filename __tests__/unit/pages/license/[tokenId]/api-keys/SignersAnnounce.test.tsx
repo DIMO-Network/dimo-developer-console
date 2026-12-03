@@ -50,7 +50,7 @@ jest.mock('@/services/developerJwt', () => ({ getDeveloperJwt: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 import { useEventEmitter } from '@/hooks/useEventEmitter';
-import { Signers } from '@/app/license/[tokenId]/access/components/Signers/Signers';
+import { Signers } from '@/app/license/[tokenId]/api-keys/components/Signers/Signers';
 
 const received = jest.fn();
 // Mounts after Signers, like DeveloperJwts in the license View.

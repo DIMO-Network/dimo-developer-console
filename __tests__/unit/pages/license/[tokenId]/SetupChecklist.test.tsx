@@ -156,10 +156,13 @@ describe('SetupChecklist', () => {
     await setup();
     expect(screen.getByText('Set up this license')).toBeInTheDocument();
     expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Add a redirect URI/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Add a redirect URI/ })).toHaveAttribute(
+      'href',
+      '/license/42/sharing',
+    );
     expect(screen.getByRole('link', { name: /Create an API key/ })).toHaveAttribute(
       'href',
-      '/license/42/access',
+      '/license/42/api-keys',
     );
   });
 
