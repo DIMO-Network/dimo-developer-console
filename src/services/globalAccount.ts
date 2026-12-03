@@ -1,4 +1,3 @@
-import config from '@/config';
 import { ISubOrganization, ICreateGlobalAccountRequest } from '@/types/wallet';
 import { TSignedRequest } from '@turnkey/http';
 import axios, { AxiosError } from 'axios';
@@ -44,43 +43,24 @@ export const createSubOrganization = async (
   return data;
 };
 
-export const startEmailRecovery = async ({
+// Recovery with a code session: the new passkey (CREATE_AUTHENTICATORS_V2) and
+// the removal of the old ones (DELETE_AUTHENTICATORS), both stamped by the
+// session the emailed code opened. accounts checks both are for this email's
+// own Turnkey user, forwards them and records the new passkey.
+export const recoverPasskey = async ({
   email,
-  key,
-}: {
-  email: string;
-  key: string;
-}): Promise<void> => {
-  await globalAccountClient.post(
-    `/api/account/recovery`,
-    {
-      email,
-      key,
-      origin: 'DIMO Developer Console',
-      redirectUrl: getRedirectUrl(email),
-    },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
-  );
-};
-
-export const rewirePasskey = async ({
-  email,
-  signedRecoveryRequest,
+  signedCreateAuthenticatorsRequest,
   signedAuthenticatorRemoval,
 }: {
   email: string;
-  signedRecoveryRequest: TSignedRequest;
+  signedCreateAuthenticatorsRequest: TSignedRequest;
   signedAuthenticatorRemoval: TSignedRequest;
-}) => {
+}): Promise<void> => {
   await globalAccountClient.put(
     `/api/account/recovery`,
     {
       email,
-      signedRecoveryRequest,
+      signedCreateAuthenticatorsRequest,
       signedAuthenticatorRemoval,
     },
     {
@@ -89,42 +69,4 @@ export const rewirePasskey = async ({
       },
     },
   );
-};
-
-export const initOtpLogin = async (email: string): Promise<{ otpId: string }> => {
-  const { data } = await globalAccountClient.post<{ otpId: string }>(
-    '/api/auth/otp',
-    {
-      email,
-    },
-    {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
-  );
-  return data;
-};
-
-export const otpLogin = async (otpVars: {
-  email: string;
-  otpId: string;
-  otpCode: string;
-  key: string;
-}): Promise<{ credentialBundle: string }> => {
-  const { data } = await globalAccountClient.put<{ credentialBundle: string }>(
-    '/api/auth/otp',
-    otpVars,
-    {
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    },
-  );
-  return data;
-};
-
-// private functions
-const getRedirectUrl = (email: string) => {
-  return `${config.frontendUrl}email-recovery?flow=rewire-passkey&email=${email}`;
 };

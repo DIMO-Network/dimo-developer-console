@@ -8,12 +8,16 @@
     "emailPlaceholder": "email@address.com",
     "sendFailed": "傳送電子郵件時發生錯誤"
   },
-  "checkEmail": {
-    "title": "請點選電子郵件中的連結",
-    "hint": "沒有收到電子郵件嗎？請檢查垃圾郵件資料夾，或重新傳送驗證碼。",
-    "resend": "重新傳送驗證碼",
-    "resent": "已成功重新傳送復原碼。",
-    "resendFailed": "傳送復原碼時發生錯誤。"
+  "code": {
+    "title": "請輸入電子郵件中的驗證碼",
+    "sent": "我們已將6位數驗證碼傳送至{email}。",
+    "label": "驗證碼",
+    "hint": "沒有收到電子郵件嗎？請檢查垃圾郵件資料夾，或傳送新的驗證碼。",
+    "resend": "傳送新的驗證碼",
+    "resent": "已傳送新的驗證碼。",
+    "resendFailed": "無法傳送新的驗證碼。請再試一次。",
+    "invalid": "該驗證碼無效。請檢查後再試一次。",
+    "checkFailed": "無法檢查該驗證碼。請再試一次。"
   },
   "rewire": {
     "title": "讓我們協助您重新登入",

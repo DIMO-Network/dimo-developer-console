@@ -8,12 +8,16 @@
     "emailPlaceholder": "email@address.com",
     "sendFailed": "Something went wrong while sending the email"
   },
-  "checkEmail": {
-    "title": "Click the link in your email",
-    "hint": "Not seeing an email? Check your spam folder or resend code.",
-    "resend": "Resend code",
-    "resent": "Recovery code successfully resent.",
-    "resendFailed": "Something went wrong while sending the recovery code."
+  "code": {
+    "title": "Enter the code from your email",
+    "sent": "We sent a 6-digit code to {email}.",
+    "label": "Code",
+    "hint": "Not seeing an email? Check your spam folder or send a new code.",
+    "resend": "Send a new code",
+    "resent": "We sent a new code.",
+    "resendFailed": "Couldn't send a new code. Try again.",
+    "invalid": "That code didn't work. Check it and try again.",
+    "checkFailed": "Couldn't check that code. Try again."
   },
   "rewire": {
     "title": "Let's get you back in",

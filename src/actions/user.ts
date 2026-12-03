@@ -3,15 +3,14 @@ import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
 import {
   createSubOrganization,
   getUserSubOrganization,
-  rewirePasskey,
-  startEmailRecovery,
+  recoverPasskey,
 } from '@/services/globalAccount';
 import { ICreateGlobalAccountRequest, ISubOrganization } from '@/types/wallet';
 import { TSignedRequest } from '@turnkey/http';
 import { cookies } from 'next/headers';
 import { cookieName } from '@/services/dimoDevAPI';
 import config from '@/config';
-import { reportUnexpected } from '@/utils/upstreamErrors';
+import { reportUnexpected, withoutRequestDetails } from '@/utils/upstreamErrors';
 import {
   decodeJwtToken,
   SESSION_VERDICT_COOKIE,
@@ -85,25 +84,14 @@ export const createUserGlobalAccount = async (
   return response;
 };
 
-export const emailRecovery = async (email: string, targetPublicKey: string) => {
-  await startEmailRecovery({ email, key: targetPublicKey });
-  return true;
-};
-
-export const saveNewPasskey = async ({
-  email,
-  signedRecoveryRequest,
-  signedAuthenticatorRemoval,
-}: {
+// Passkey recovery's last step (recoverPasskey). What it throws carries no
+// request details: Next logs it, and the body holds the email and the stamps.
+export const saveRecoveredPasskey = async (recovery: {
   email: string;
-  signedRecoveryRequest: TSignedRequest;
+  signedCreateAuthenticatorsRequest: TSignedRequest;
   signedAuthenticatorRemoval: TSignedRequest;
 }) => {
-  await rewirePasskey({
-    email,
-    signedRecoveryRequest,
-    signedAuthenticatorRemoval,
-  });
+  await withoutRequestDetails(recoverPasskey(recovery));
   return true;
 };
 

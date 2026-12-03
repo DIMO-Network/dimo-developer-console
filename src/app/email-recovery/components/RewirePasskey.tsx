@@ -1,15 +1,13 @@
-import { FC, useEffect } from 'react';
+import { FC, useEffect, useRef } from 'react';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { usePasskey } from '@/hooks/usePasskey';
-import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
-import { EmbeddedKey, getFromLocalStorage } from '@/utils/localStorage';
-import { emailFromRecoveryLink } from '@/utils/recoveryEmail';
-import { getUserInformation, saveNewPasskey } from '@/actions/user';
-
+import { getUserInformation, saveRecoveredPasskey } from '@/actions/user';
+import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { getTurnkeyClient } from '@/services/turnkey';
+import { useRecoveryFlow } from './RecoveryFlowContext';
 
 interface IProps {
   onNext: (flow: string) => void;
@@ -18,23 +16,25 @@ interface IProps {
 export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   const t = useTranslations('email-recovery');
   const tCommon = useTranslations('common');
-  const params = useSearchParams();
   const { getNewUserPasskey } = usePasskey();
+  const { recovery } = useRecoveryFlow();
+  // Once per recovery: a second run would ask for a second passkey.
+  const started = useRef(false);
 
+  // Stamped by the session the emailed code opened (RecoveryCode).
   const registerNewPasskey = async ({
-    recoveryKey,
+    credential,
     email,
   }: {
-    recoveryKey: string;
+    credential: TurnkeyCredential;
     email: string;
   }): Promise<void> => {
     const userInformation = await getUserInformation(email);
     const subOrganizationId = userInformation?.subOrganizationId;
-    const ekey = getFromLocalStorage<string>(EmbeddedKey);
 
     const client = getTurnkeyClient({
-      authKey: recoveryKey,
-      eKey: ekey!,
+      authKey: credential.credentialBundle,
+      eKey: credential.privateKey,
     });
 
     const me = await client.getWhoami({ organizationId: subOrganizationId! });
@@ -56,36 +56,40 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
       },
     });
 
-    const signedRecoverUser = await client.stampRecoverUser({
-      type: 'ACTIVITY_TYPE_RECOVER_USER',
+    // The new passkey, with Turnkey's current activity for adding one (the
+    // recovery activity it replaces retires).
+    const signedCreateAuthenticators = await client.stampCreateAuthenticators({
+      type: 'ACTIVITY_TYPE_CREATE_AUTHENTICATORS_V2',
       timestampMs: Date.now().toString(),
       organizationId: me!.organizationId,
       parameters: {
         userId: me!.userId,
-        authenticator: {
-          authenticatorName: 'DIMO PASSKEY',
-          challenge: encodedChallenge,
-          attestation,
-        },
+        authenticators: [
+          {
+            authenticatorName: 'DIMO PASSKEY',
+            challenge: encodedChallenge,
+            attestation,
+          },
+        ],
       },
     });
 
-    await saveNewPasskey({
+    await saveRecoveredPasskey({
       email: me!.username!,
-      signedRecoveryRequest: signedRecoverUser,
+      signedCreateAuthenticatorsRequest: signedCreateAuthenticators,
       signedAuthenticatorRemoval: signedRemoveAuthenticators,
     });
   };
 
   const handleRewirePasskey = async ({
-    recoveryKey,
+    credential,
     email,
   }: {
-    recoveryKey: string;
+    credential: TurnkeyCredential;
     email: string;
   }) => {
     try {
-      await registerNewPasskey({ recoveryKey, email });
+      await registerNewPasskey({ credential, email });
       toast.success(t('rewire.success'));
       onNext('rewire-passkey');
     } catch (error) {
@@ -96,12 +100,11 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   };
 
   useEffect(() => {
-    const recoveryKey = params.get('token');
-    const email = emailFromRecoveryLink(params.get('email'));
-    if (recoveryKey && email) {
-      void handleRewirePasskey({ recoveryKey, email });
-    }
-  }, [params]);
+    const { credential, email } = recovery;
+    if (!credential || !email || started.current) return;
+    started.current = true;
+    void handleRewirePasskey({ credential, email });
+  }, [recovery]);
 
   return (
     <div className="email-recovery__form">

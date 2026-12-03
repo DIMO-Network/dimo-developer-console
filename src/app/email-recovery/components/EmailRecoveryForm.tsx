@@ -7,13 +7,12 @@ import { Button } from '@/components/Button';
 import { TextError } from '@/components/TextError';
 import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
-import { generateP256KeyPair } from '@turnkey/crypto';
-import { EmbeddedKey, saveToLocalStorage } from '@/utils/localStorage';
-import { emailRecovery } from '@/actions/user';
+import { requestCode } from '@/services/emailCodeSession';
 import { isEmpty } from 'lodash';
 import { useRouter } from 'next/navigation';
 import { IPasskeyRecoveryState } from '@/types/auth';
 import { useTranslations } from 'next-intl';
+import { useRecoveryFlow } from './RecoveryFlowContext';
 
 interface EmailRecoveryFormInputs {
   email: string;
@@ -28,6 +27,7 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
   const tCommon = useTranslations('common');
   const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { updateRecovery } = useRecoveryFlow();
   const {
     register,
     handleSubmit,
@@ -41,15 +41,12 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
     try {
       if (!email) return;
       setIsLoading(true);
-      const key = generateP256KeyPair();
-      const targetPublicKey = key.publicKeyUncompressed;
-      saveToLocalStorage(EmbeddedKey, key.privateKey);
-      const success = await emailRecovery(email, targetPublicKey);
-      if (success) {
-        onNext('email-form', {
-          email: email,
-        });
-      }
+      // A 6-digit code, which opens a session of the account's own (RecoveryCode).
+      const codeHandle = await requestCode(email);
+      updateRecovery({ email, codeHandle, credential: null });
+      onNext('email-form', {
+        email: email,
+      });
     } catch (error) {
       toast.error(t('form.sendFailed'));
       captureException(error);

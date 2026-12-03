@@ -8,12 +8,16 @@
     "emailPlaceholder": "email@address.com",
     "sendFailed": "Algo salió mal al enviar el correo"
   },
-  "checkEmail": {
-    "title": "Haz clic en el enlace de tu correo",
-    "hint": "¿No ves el correo? Revisa tu carpeta de spam o reenvía el código.",
-    "resend": "Reenviar código",
-    "resent": "Código de recuperación reenviado correctamente.",
-    "resendFailed": "Algo salió mal al enviar el código de recuperación."
+  "code": {
+    "title": "Introduce el código de tu correo",
+    "sent": "Enviamos un código de 6 dígitos a {email}.",
+    "label": "Código",
+    "hint": "¿No ves el correo? Revisa tu carpeta de spam o envía un código nuevo.",
+    "resend": "Enviar un código nuevo",
+    "resent": "Enviamos un código nuevo.",
+    "resendFailed": "No se pudo enviar un código nuevo. Inténtalo de nuevo.",
+    "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
+    "checkFailed": "No se pudo verificar ese código. Inténtalo de nuevo."
   },
   "rewire": {
     "title": "Recupera el acceso a tu cuenta",
