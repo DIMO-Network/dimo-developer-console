@@ -1,0 +1,113 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+const replace = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+const mockBeginOtpLogin = jest.fn();
+const mockCompleteOtpLogin = jest.fn();
+jest.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({
+    beginOtpLogin: mockBeginOtpLogin,
+    completeOtpLogin: mockCompleteOtpLogin,
+  }),
+}));
+jest.mock('@/components/BubbleLoader', () => ({ BubbleLoader: () => null }));
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
+
+import { captureException } from '@sentry/nextjs';
+import { toast } from 'sonner';
+import { OtpSignup } from '@/app/sign-up/components/WalletCreation/OtpSignup';
+import {
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
+
+const show = () =>
+  render(<OtpSignup email="dev@x.test" handleSignupComplete={jest.fn()} />);
+const button = (text: string) => screen.getByText(text).closest('button')!;
+const typeCode = (code = '123456') =>
+  screen
+    .getAllByRole('textbox')
+    .forEach((input, i) => fireEvent.change(input, { target: { value: code[i] } }));
+
+describe('OtpSignup', () => {
+  beforeEach(() => {
+    mockBeginOtpLogin.mockResolvedValue('handle-1');
+    mockCompleteOtpLogin.mockResolvedValue({ success: true });
+  });
+  afterEach(() => jest.useRealTimers());
+
+  it("says so when the first code can't be sent", async () => {
+    mockBeginOtpLogin.mockRejectedValueOnce(new Error('down'));
+    show();
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith("Couldn't send a code. Try again."),
+    );
+    expect(captureException).toHaveBeenCalled();
+  });
+
+  it('says how long to wait when accounts says too many', async () => {
+    mockBeginOtpLogin.mockRejectedValueOnce(new TooManyCodeTriesError(120));
+    show();
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Too many tries. Try again in 2 min.'),
+    );
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  // accounts answers a second send within 30 s with a decoy and sends nothing.
+  it('lets a new code be sent only 30 s after the last, and counts down', async () => {
+    jest.useFakeTimers();
+    show();
+    await waitFor(() => expect(mockBeginOtpLogin).toHaveBeenCalledTimes(1));
+
+    expect(await screen.findByText('Resend code in 30s')).toBeInTheDocument();
+    expect(button('Resend code in 30s')).toBeDisabled();
+    act(() => {
+      jest.advanceTimersByTime(30_000);
+    });
+    expect(button('Resend Code')).toBeEnabled();
+
+    mockBeginOtpLogin.mockResolvedValueOnce('handle-2');
+    fireEvent.click(button('Resend Code'));
+    expect(await screen.findByText('Resend code in 30s')).toBeInTheDocument();
+    expect(mockBeginOtpLogin).toHaveBeenCalledTimes(2);
+
+    typeCode();
+    fireEvent.click(button('Sign In'));
+    await waitFor(() =>
+      expect(mockCompleteOtpLogin).toHaveBeenCalledWith(
+        expect.objectContaining({ otpId: 'handle-2', otp: '123456' }),
+      ),
+    );
+  });
+
+  it('says how long to wait after too many wrong codes', async () => {
+    mockCompleteOtpLogin.mockRejectedValueOnce(new TooManyCodeTriesError(900));
+    show();
+    await waitFor(() => expect(mockBeginOtpLogin).toHaveBeenCalled());
+    typeCode();
+    fireEvent.click(button('Sign In'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Too many tries. Try again in 15 min.'),
+    );
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("says when codes can't be checked right now", async () => {
+    mockCompleteOtpLogin.mockRejectedValueOnce(new EmailCodeUnavailableError(503));
+    show();
+    await waitFor(() => expect(mockBeginOtpLogin).toHaveBeenCalled());
+    typeCode();
+    fireEvent.click(button('Sign In'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Email codes aren't available right now. Try again shortly.",
+      ),
+    );
+  });
+});

@@ -742,6 +742,11 @@
     "loginFailed": "OTPでログインできませんでした",
     "resent": "新しいOTPコードをメールで送信しました",
     "resendFailed": "OTPコードを再送信できませんでした",
-    "troubleLoggingIn": "ログインでお困りですか？<support>サポートに問い合わせる</support>"
+    "troubleLoggingIn": "ログインでお困りですか？<support>サポートに問い合わせる</support>",
+    "tooManyTries": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
+    "tooManyTriesFor": "試行回数が多すぎます。{minutes}分後にもう一度お試しください。",
+    "unavailable": "現在メールのコードは利用できません。しばらくしてからもう一度お試しください。",
+    "sendFailed": "コードを送信できませんでした。もう一度お試しください。",
+    "resendIn": "{seconds}秒後にコードを再送信できます"
   }
 }

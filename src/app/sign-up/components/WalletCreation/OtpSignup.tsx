@@ -8,6 +8,11 @@ import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
+import { useResendCountdown } from '@/hooks/useResendCountdown';
 
 interface IProps {
   email: string;
@@ -24,6 +29,15 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
   const router = useRouter();
   const { beginOtpLogin, completeOtpLogin } = useAuth();
   const [otpId, setOtpId] = useState<string>('');
+  const codeErrorMessage = useEmailCodeErrorMessage();
+  // accounts sends no second code within 30 s of the last (it answers a decoy).
+  const { secondsLeft, start: startResendCountdown } = useResendCountdown();
+
+  // A code that couldn't be sent: why, when accounts said, else `fallback`.
+  const sendFailed = (error: unknown, fallback: string) => {
+    if (isReportableCodeError(error)) captureException(error);
+    toast.error(codeErrorMessage(error) ?? fallback);
+  };
 
   // Ensure we have 6 references for 6 inputs
   useEffect(() => {
@@ -33,7 +47,14 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
         .map(() => document.createElement('input'));
     }
 
-    beginOtpLogin().then((id) => setOtpId(id));
+    // Within 30 s of a code already sent to this email (this screen shown
+    // again), that code's handle comes back and nothing is sent.
+    beginOtpLogin()
+      .then((id) => {
+        setOtpId(id);
+        startResendCountdown();
+      })
+      .catch((error) => sendFailed(error, tCommon('otp.sendFailed')));
   }, []);
 
   /**
@@ -100,8 +121,8 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
       handleSignupComplete(newWalletAddress!);
     } catch (error: unknown) {
       if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) return;
-      toast.error(tCommon('errors.somethingWentWrong'));
-      captureException(error);
+      toast.error(codeErrorMessage(error) ?? tCommon('errors.somethingWentWrong'));
+      if (isReportableCodeError(error)) captureException(error);
     } finally {
       setIsLoading(false);
     }
@@ -128,11 +149,11 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
       setIsRequestingNewOtp(true);
       const newOtpId = await beginOtpLogin();
       setOtpId(newOtpId);
+      startResendCountdown();
       setOtp(Array(6).fill(''));
       toast.success(tCommon('otp.resent'));
     } catch (error) {
-      captureException(error);
-      toast.error(tCommon('otp.resendFailed'));
+      sendFailed(error, tCommon('otp.resendFailed'));
     } finally {
       setIsRequestingNewOtp(false);
     }
@@ -187,9 +208,12 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
             className="mt-3!"
             role="continue-button"
             loading={isRequestingNewOtp}
+            disabled={secondsLeft > 0}
             onClick={handleResendCode}
           >
-            {tCommon('otp.resendCode')}
+            {secondsLeft > 0
+              ? tCommon('otp.resendIn', { seconds: secondsLeft })
+              : tCommon('otp.resendCode')}
           </Button>
         </div>
         <div className="sign-up__extra-links">

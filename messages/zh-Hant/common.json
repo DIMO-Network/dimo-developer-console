@@ -742,6 +742,11 @@
     "loginFailed": "無法使用OTP登入",
     "resent": "新的OTP驗證碼已傳送至您的電子郵件",
     "resendFailed": "無法重新傳送OTP驗證碼",
-    "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>"
+    "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>",
+    "tooManyTries": "嘗試次數過多。請等待幾分鐘後再試一次。",
+    "tooManyTriesFor": "嘗試次數過多。請在{minutes}分鐘後再試一次。",
+    "unavailable": "電子郵件驗證碼暫時無法使用。請稍後再試一次。",
+    "sendFailed": "無法傳送驗證碼。請再試一次。",
+    "resendIn": "{seconds}秒後可重新傳送驗證碼"
   }
 }

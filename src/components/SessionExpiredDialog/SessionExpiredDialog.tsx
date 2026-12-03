@@ -17,6 +17,10 @@ import {
   type TurnkeyCredential,
 } from '@/services/consoleSignIn';
 import { getUserSubOrganization } from '@/services/globalAccount';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
 import { usePasskey } from '@/hooks/usePasskey';
 import { isUnexpectedFailure, reportUnexpected } from '@/utils/upstreamErrors';
 
@@ -73,6 +77,10 @@ export const SessionExpiredDialog: FC<Props> = ({
   // no passkey prompt opens for an account on its way out.
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Why a code couldn't be sent or checked, already translated, when accounts
+  // said (too many tries, or codes unavailable). Shown in place of `error`.
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  const codeErrorMessage = useEmailCodeErrorMessage();
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   // A key the user already proved (passkey or code) whose renewal failed
@@ -137,6 +145,7 @@ export const SessionExpiredDialog: FC<Props> = ({
   const run = async (step: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setCodeProblem(null);
     try {
       await step();
     } finally {
@@ -156,6 +165,7 @@ export const SessionExpiredDialog: FC<Props> = ({
     setOtpId(null);
     setCode('');
     setError(null);
+    setCodeProblem(null);
   };
 
   const tryAgain = () =>
@@ -195,8 +205,10 @@ export const SessionExpiredDialog: FC<Props> = ({
         setSentAt(Date.now());
         setNow(Date.now());
       } catch (sendError) {
-        captureException(sendError);
-        setError(SEND_FAILED);
+        if (isReportableCodeError(sendError)) captureException(sendError);
+        const problem = codeErrorMessage(sendError);
+        if (problem) setCodeProblem(problem);
+        else setError(SEND_FAILED);
       }
     });
 
@@ -213,6 +225,13 @@ export const SessionExpiredDialog: FC<Props> = ({
       } catch (codeError) {
         // A refusal is a wrong or used code, nothing to report. Anything else
         // (no answer, a 5xx) is not the code's fault: say so, and report it.
+        // Too many tries, or codes unavailable: not the code's fault either.
+        const problem = codeErrorMessage(codeError);
+        if (problem) {
+          if (isReportableCodeError(codeError)) reportUnexpected(codeError);
+          setCodeProblem(problem);
+          return;
+        }
         if (isUnexpectedFailure(codeError)) {
           reportUnexpected(codeError);
           setError(CODE_CHECK_FAILED);
@@ -326,9 +345,9 @@ export const SessionExpiredDialog: FC<Props> = ({
           </p>
         )}
         {choices()}
-        {error && (
+        {(codeProblem || error) && (
           <p role="alert" className="text-body-sm text-negative">
-            {t(error)}
+            {codeProblem ?? t(error!)}
           </p>
         )}
         {/* Always available: a hung request must not trap the user here. */}

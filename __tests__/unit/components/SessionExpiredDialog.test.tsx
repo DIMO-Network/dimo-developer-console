@@ -26,6 +26,10 @@ import {
 import { getUserSubOrganization } from '@/services/globalAccount';
 import { SessionExpiredDialog } from '@/components/SessionExpiredDialog';
 import { usePasskey } from '@/hooks/usePasskey';
+import {
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
 
 const ACCOUNT = { email: 'sam@harness.dev', subOrganizationId: 'sub-sam' };
 const CREDENTIAL = {
@@ -196,6 +200,55 @@ describe('SessionExpiredDialog', () => {
       expect(onRenewed).not.toHaveBeenCalled();
     },
   );
+
+  const enterCode = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  };
+
+  it('says how long to wait after too many wrong codes, without reporting it', async () => {
+    hasPasskey(false);
+    (emailCodeCredential as jest.Mock).mockRejectedValue(new TooManyCodeTriesError(900));
+    const { onRenewed } = show();
+    await enterCode();
+
+    expect(
+      await screen.findByText('Too many tries. Try again in 15 min.'),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(onRenewed).not.toHaveBeenCalled();
+  });
+
+  it("says when codes can't be checked right now, and reports it", async () => {
+    hasPasskey(false);
+    (emailCodeCredential as jest.Mock).mockRejectedValue(
+      new EmailCodeUnavailableError(503),
+    );
+    show();
+    await enterCode();
+
+    expect(
+      await screen.findByText(
+        "Email codes aren't available right now. Try again shortly.",
+      ),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
+  it('says how long to wait when accounts sends no code yet', async () => {
+    hasPasskey(false);
+    (sendEmailCode as jest.Mock).mockRejectedValue(new TooManyCodeTriesError(60));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+
+    expect(
+      await screen.findByText('Too many tries. Try again in 1 min.'),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
 
   it('lets the user ask for a new code after 30 seconds', async () => {
     jest.useFakeTimers();

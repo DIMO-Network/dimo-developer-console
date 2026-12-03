@@ -8,6 +8,11 @@ import {
 import { jwtDecode } from 'jwt-decode';
 import { EMAIL_CODE_SESSION_SECONDS } from '@/config/sessionLengths';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
+import {
+  CODE_RESEND_SECONDS,
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 
 // A session from an emailed code, for sign-in and for passkey recovery, on
@@ -60,17 +65,59 @@ const tokenEnd = (token: string): number | null => {
   }
 };
 
-// Emails a 6-digit code to the account. accounts answers the same whether or
-// not the email has an account.
-export const requestCode = async (email: string): Promise<string> => {
-  const { codeId, encryptionTarget } = await requestEmailCode(sdkConfig(), { email });
-  return JSON.stringify({ codeId, encryptionTarget } satisfies CodeHandle);
+// accounts' answers that aren't about the code itself: a 429 (too many wrong
+// codes for the email, or too many requests) and its Retry-After; and a code
+// route that can't serve now (404 before it is deployed, 502, 503, 504).
+const UNAVAILABLE = new Set([404, 502, 503, 504]);
+const explained = (error: unknown): unknown => {
+  if (!(error instanceof AccountsError)) return error;
+  if (error.status === 429) return new TooManyCodeTriesError(error.retryAfterSeconds);
+  if (UNAVAILABLE.has(error.status)) return new EmailCodeUnavailableError(error.status);
+  return error;
 };
 
-// The session the code opens, kept as the console keeps every session (see
-// sessionKeyBundle). null when accounts refuses the code: wrong, used,
-// expired, or too many tries.
-export const credentialForCode = async ({
+// The last code asked for per email, in this page, and one on its way: a screen
+// that mounts again within accounts' gap, or a second screen asking at the same
+// time, gets that code's handle instead of a decoy for a code never sent.
+const lastSent = new Map<string, { codeHandle: string; sentAt: number }>();
+const sending = new Map<string, Promise<string>>();
+const keyFor = (email: string) => email.trim().toLowerCase();
+
+const send = async (email: string): Promise<string> => {
+  try {
+    const { codeId, encryptionTarget } = await requestEmailCode(sdkConfig(), { email });
+    return JSON.stringify({ codeId, encryptionTarget } satisfies CodeHandle);
+  } catch (error) {
+    throw explained(error);
+  }
+};
+
+// Emails a 6-digit code to the account. accounts answers the same whether or
+// not the email has an account. Within CODE_RESEND_SECONDS of the last code
+// sent to the email, that code's handle comes back and nothing is asked.
+export const requestCode = async (email: string): Promise<string> => {
+  const key = keyFor(email);
+  const recent = lastSent.get(key);
+  if (recent && Date.now() - recent.sentAt < CODE_RESEND_SECONDS * 1000) {
+    return recent.codeHandle;
+  }
+  const pending = sending.get(key);
+  if (pending) return pending;
+  const request = send(email)
+    .then((codeHandle) => {
+      lastSent.set(key, { codeHandle, sentAt: Date.now() });
+      return codeHandle;
+    })
+    .finally(() => sending.delete(key));
+  sending.set(key, request);
+  return request;
+};
+
+// A code's sign-in: the session (see credentialForCode) and the account's DID,
+// null for an account that hasn't moved to accounts v2. null when accounts
+// refuses the code (401: wrong, used or expired). Throws TooManyCodeTriesError
+// and EmailCodeUnavailableError (see explained), and anything else as it came.
+export const codeSignIn = async ({
   email,
   codeHandle,
   code,
@@ -78,16 +125,14 @@ export const credentialForCode = async ({
   email: string;
   codeHandle: string;
   code: string;
-}): Promise<TurnkeyCredential | null> => {
+}): Promise<{ credential: TurnkeyCredential; did: string | null } | null> => {
   const { codeId, encryptionTarget } = readHandle(codeHandle);
   let login: Awaited<ReturnType<typeof loginWithEmail>>;
   try {
     login = await loginWithEmail(sdkConfig(), { email, codeId, code, encryptionTarget });
   } catch (error) {
-    if (error instanceof AccountsError && error.status >= 400 && error.status < 500) {
-      return null;
-    }
-    throw error;
+    if (error instanceof AccountsError && error.status === 401) return null;
+    throw explained(error);
   }
   const now = nowInSeconds();
   const expiry = Math.min(
@@ -95,8 +140,19 @@ export const credentialForCode = async ({
     tokenEnd(login.session) ?? Infinity,
   );
   return {
-    ...sessionKeyBundle(login.sessionKey.privateKey),
-    sessionSeconds: expiry - now,
-    expiry,
+    credential: {
+      ...sessionKeyBundle(login.sessionKey.privateKey),
+      sessionSeconds: expiry - now,
+      expiry,
+    },
+    did: login.did,
   };
 };
+
+// The session the code opens, kept as the console keeps every session (see
+// sessionKeyBundle). null when accounts refuses the code; see codeSignIn.
+export const credentialForCode = async (args: {
+  email: string;
+  codeHandle: string;
+  code: string;
+}): Promise<TurnkeyCredential | null> => (await codeSignIn(args))?.credential ?? null;

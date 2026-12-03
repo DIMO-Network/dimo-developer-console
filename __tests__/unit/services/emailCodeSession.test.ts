@@ -12,11 +12,24 @@ import {
   NetworkError,
 } from '@dimo-network/transactions/accounts';
 import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
-import { credentialForCode, requestCode } from '@/services/emailCodeSession';
+import {
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
+import { codeSignIn, credentialForCode, requestCode } from '@/services/emailCodeSession';
 
 const ACCOUNTS = 'https://accounts.test';
 const EMAIL = 'sam@harness.dev';
 const TARGET = '{"version":"v1.0.0","data":"enclave-signed-target"}';
+
+// The clock every test reads. Each test starts a minute after the last, so a
+// code an earlier test asked for is never one to reuse.
+let clock = Date.now();
+beforeEach(() => {
+  clock += 60_000;
+  jest.spyOn(Date, 'now').mockImplementation(() => clock);
+});
+afterEach(() => jest.restoreAllMocks());
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const b64url = (value: unknown) =>
@@ -25,12 +38,13 @@ const b64url = (value: unknown) =>
 const sessionToken = (exp: number) =>
   `${b64url({ alg: 'ES256' })}.${b64url({ exp, user_id: 'u-1' })}.sig`;
 
-const answer = (status: number, body: unknown) => ({
+const answer = (status: number, body: unknown, headers: Record<string, string> = {}) => ({
   ok: status < 400,
   status,
   text: async () => JSON.stringify(body),
-  headers: { get: () => null },
+  headers: { get: (name: string) => headers[name.toLowerCase()] ?? null },
 });
+const sent = (codeId = 'code-1') => answer(200, { codeId, encryptionTarget: TARGET });
 
 const fetchMock = jest.fn();
 const realFetch = global.fetch;
@@ -47,10 +61,8 @@ afterAll(() => {
 const login = loginWithEmail as jest.Mock;
 const sentTo = () => fetchMock.mock.calls.map(([url]) => String(url));
 
-const requestedHandle = async () => {
-  fetchMock.mockResolvedValueOnce(
-    answer(200, { codeId: 'code-1', encryptionTarget: TARGET }),
-  );
+const requestedHandle = async (codeId = 'code-1') => {
+  fetchMock.mockResolvedValueOnce(sent(codeId));
   return requestCode(EMAIL);
 };
 
@@ -70,21 +82,67 @@ describe('requestCode', () => {
     expect(sentTo().some((url) => url.includes('/api/auth/otp'))).toBe(false);
   });
 
-  it('fails when accounts refuses to send', async () => {
+  // accounts answers a second send within 30 s with a decoy and sends nothing:
+  // the code in the inbox would stop being the one the screen checks.
+  it('reuses the code sent to the same email under 30 s ago, instead of asking again', async () => {
+    const first = await requestedHandle('code-1');
+    clock += 29_000;
+
+    const again = await requestCode(' Sam@Harness.dev ');
+
+    expect(again).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again once 30 s have passed', async () => {
+    const first = await requestedHandle('code-1');
+    clock += 30_000;
+
+    const second = await requestedHandle('code-2');
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends once for screens that ask at the same time', async () => {
+    fetchMock.mockResolvedValueOnce(sent('code-1'));
+
+    const [a, b] = await Promise.all([requestCode(EMAIL), requestCode(EMAIL)]);
+
+    expect(a).toBe(b);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps nothing from a send that failed', async () => {
+    fetchMock.mockResolvedValueOnce(answer(503, { error: { code: 'unavailable' } }));
+    await expect(requestCode(EMAIL)).rejects.toBeInstanceOf(EmailCodeUnavailableError);
+
+    await requestedHandle();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('says how long to wait when accounts says too many (429)', async () => {
     fetchMock.mockResolvedValueOnce(
-      answer(429, { error: { code: 'rate_limited', message: 'slow down' } }),
+      answer(429, { error: { code: 'rate_limited' } }, { 'retry-after': '120' }),
     );
-    await expect(requestCode(EMAIL)).rejects.toBeInstanceOf(AccountsError);
+    const refusal = requestCode(EMAIL);
+    await expect(refusal).rejects.toBeInstanceOf(TooManyCodeTriesError);
+    await expect(refusal).rejects.toMatchObject({ retryAfterSeconds: 120 });
+  });
+
+  it.each([404, 503])("says codes can't be sent now (%i)", async (status) => {
+    fetchMock.mockResolvedValueOnce(answer(status, {}));
+    await expect(requestCode(EMAIL)).rejects.toBeInstanceOf(EmailCodeUnavailableError);
   });
 });
 
 describe('credentialForCode', () => {
   const session = generateP256KeyPair();
-  const loggedIn = (exp = nowS() + 30 * 60) =>
+  const loggedIn = (exp = nowS() + 30 * 60, did: string | null = null) =>
     login.mockResolvedValueOnce({
       subOrganizationId: 'sub-1',
       walletAddress: '0x00000000000000000000000000000000000000aa',
-      did: null,
+      did,
       session: sessionToken(exp),
       sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
       emailVerified: true,
@@ -144,24 +202,40 @@ describe('credentialForCode', () => {
     expect(credential!.sessionSeconds).toBeGreaterThan(290);
   });
 
-  it.each([400, 401, 403, 429])(
-    'answers null when accounts refuses the code (%i)',
-    async (status) => {
-      const codeHandle = await requestedHandle();
-      login.mockRejectedValueOnce(new AccountsError('invalid_code', status, 'no'));
-      await expect(
-        credentialForCode({ email: EMAIL, codeHandle, code: '000000' }),
-      ).resolves.toBeNull();
-    },
-  );
-
-  it('throws when accounts fails or cannot be reached', async () => {
+  it('answers null for a wrong, used or expired code (401)', async () => {
     const codeHandle = await requestedHandle();
-    login.mockRejectedValueOnce(new AccountsError('internal', 502, 'down'));
+    login.mockRejectedValueOnce(new AccountsError('unauthenticated', 401, 'no'));
+    await expect(
+      credentialForCode({ email: EMAIL, codeHandle, code: '000000' }),
+    ).resolves.toBeNull();
+  });
+
+  it('says how long to wait after too many wrong codes (429, Retry-After)', async () => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(new AccountsError('rate_limited', 429, 'wait', 900));
+    const refusal = credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+    await expect(refusal).rejects.toBeInstanceOf(TooManyCodeTriesError);
+    await expect(refusal).rejects.toMatchObject({ retryAfterSeconds: 900 });
+  });
+
+  it.each([404, 502, 503])("says codes can't be checked now (%i)", async (status) => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(new AccountsError('unavailable', status, 'later'));
+    await expect(
+      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+    ).rejects.toBeInstanceOf(EmailCodeUnavailableError);
+  });
+
+  it.each([400, 403, 500])('throws any other answer as it came (%i)', async (status) => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(new AccountsError('other', status, 'no'));
     await expect(
       credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
     ).rejects.toBeInstanceOf(AccountsError);
+  });
 
+  it('throws when accounts cannot be reached', async () => {
+    const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new NetworkError('accounts', new TypeError('offline')));
     await expect(
       credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
@@ -173,5 +247,22 @@ describe('credentialForCode', () => {
       credentialForCode({ email: EMAIL, codeHandle: 'otp-1', code: '1' }),
     ).rejects.toThrow('Not an email code handle');
     expect(login).not.toHaveBeenCalled();
+  });
+
+  // Recovery needs to know before it asks for a passkey: accounts refuses the
+  // v1 recovery of an account that has a DID.
+  it('also says, for recovery, whether the account has a DID', async () => {
+    const codeHandle = await requestedHandle();
+    loggedIn(undefined, 'did:dimo:abc');
+
+    const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(signedIn?.did).toBe('did:dimo:abc');
+    expect(
+      decryptCredentialBundle(
+        signedIn!.credential.credentialBundle,
+        signedIn!.credential.privateKey,
+      ),
+    ).toBe(session.privateKey);
   });
 });
