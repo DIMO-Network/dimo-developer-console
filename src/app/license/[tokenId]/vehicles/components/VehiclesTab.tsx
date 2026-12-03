@@ -69,14 +69,17 @@ const Content = () => {
       {invalidSearch && (
         <p className="text-label text-muted">{t('list.invalidSearch')}</p>
       )}
-      {(!isAuthenticatedAsDev || dataAccess.kind.startsWith('member-')) && (
-        <DevJwtPrompt
-          license={license}
-          access={dataAccess}
-          onSuccess={refetchJwts}
-          message={t('list.jwtMessage')}
-        />
-      )}
+      {/* A developer JWT is signed for a redirect URI: until the license has
+          one, the setup checklist above asks for it instead. */}
+      {license.firstRedirectURI &&
+        (!isAuthenticatedAsDev || dataAccess.kind.startsWith('member-')) && (
+          <DevJwtPrompt
+            license={license}
+            access={dataAccess}
+            onSuccess={refetchJwts}
+            message={t('list.jwtMessage')}
+          />
+        )}
       {awaitingSetup ? (
         <p className="text-body text-muted">{tLicense('vehiclesTab.emptyBeforeSetup')}</p>
       ) : (

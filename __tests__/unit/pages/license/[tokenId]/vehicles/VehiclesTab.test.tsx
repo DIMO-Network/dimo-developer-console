@@ -15,8 +15,12 @@ jest.mock('@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable', () 
 jest.mock('@/app/app/list/components/VehicleSimulator/VehicleSimulatorModal', () => ({
   VehicleSimulatorModal: () => <button>Vehicle simulator</button>,
 }));
+const mockDevJwts = { isAuthenticatedAsDev: true, refetch: jest.fn() };
 jest.mock('@/hooks/useGetDevJwts', () => ({
-  useGetDevJwts: () => ({ isAuthenticatedAsDev: true, refetch: jest.fn() }),
+  useGetDevJwts: () => mockDevJwts,
+}));
+jest.mock('@/components/DataAccess', () => ({
+  DevJwtPrompt: () => <div data-testid="jwt-prompt" />,
 }));
 jest.mock('@/app/license/[tokenId]/components/useSetupChecklist', () => ({
   useSetupChecklist: () => ({ visible: false }),
@@ -41,14 +45,14 @@ const license = {
   signers: { nodes: [] },
 };
 
-const renderTab = () =>
+const renderTab = (shellLicense: typeof license = license) =>
   render(
     <LicenseShellProvider
       value={
         {
           tokenId: 42,
-          license,
-          summary: license,
+          license: shellLicense,
+          summary: shellLicense,
           isOwner: true,
           refetch: jest.fn(),
           setTrail: jest.fn(),
@@ -63,6 +67,7 @@ const tableProps = () => JSON.parse(screen.getByTestId('table').textContent!);
 
 describe('VehiclesTab', () => {
   beforeEach(() => {
+    mockDevJwts.isAuthenticatedAsDev = true;
     (useTeam as jest.Mock).mockReturnValue({
       isMember: false,
       isOwner: true,
@@ -116,6 +121,21 @@ describe('VehiclesTab', () => {
     });
     renderTab();
     expect(screen.queryByRole('button', { name: 'Vehicle simulator' })).toBeNull();
+  });
+
+  it('asks an owner without a developer JWT for one', () => {
+    mockDevJwts.isAuthenticatedAsDev = false;
+    renderTab();
+    expect(screen.getByTestId('jwt-prompt')).toBeInTheDocument();
+  });
+
+  // A developer JWT is signed for a redirect URI, which a new license lacks:
+  // the page used to throw reading the first one.
+  it('asks for no developer JWT on a license without a redirect URI', () => {
+    mockDevJwts.isAuthenticatedAsDev = false;
+    renderTab({ ...license, redirectURIs: { nodes: [] } });
+    expect(screen.queryByTestId('jwt-prompt')).toBeNull();
+    expect(screen.getByTestId('table')).toBeInTheDocument();
   });
 
   it('tells a member without data access that vehicles are unavailable', () => {
