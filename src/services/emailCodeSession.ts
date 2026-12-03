@@ -83,6 +83,27 @@ const lastSent = new Map<string, { codeHandle: string; sentAt: number }>();
 const sending = new Map<string, Promise<string>>();
 const keyFor = (email: string) => email.trim().toLowerCase();
 
+// Wrong tries accounts allows one code (MAX_CODE_ATTEMPTS): Turnkey locks it
+// after the third.
+const MAX_CODE_TRIES = 3;
+const wrongTries = new Map<string, number>();
+
+// A code a sign-in used up, or Turnkey locked, is not handed out again. Only
+// the email's entry for this code goes: a newer code is still the one in the
+// inbox.
+const forgetCode = (email: string, codeHandle: string) => {
+  wrongTries.delete(codeHandle);
+  const key = keyFor(email);
+  if (lastSent.get(key)?.codeHandle === codeHandle) lastSent.delete(key);
+};
+
+// A wrong code: the person types it again, until the third locks it.
+const countWrongTry = (email: string, codeHandle: string) => {
+  const tries = (wrongTries.get(codeHandle) ?? 0) + 1;
+  if (tries >= MAX_CODE_TRIES) forgetCode(email, codeHandle);
+  else wrongTries.set(codeHandle, tries);
+};
+
 const send = async (email: string): Promise<string> => {
   try {
     const { codeId, encryptionTarget } = await requestEmailCode(sdkConfig(), { email });
@@ -117,6 +138,8 @@ export const requestCode = async (email: string): Promise<string> => {
 // null for an account that hasn't moved to accounts v2. null when accounts
 // refuses the code (401: wrong, used or expired). Throws TooManyCodeTriesError
 // and EmailCodeUnavailableError (see explained), and anything else as it came.
+// requestCode hands the code out again only while it can still sign in: not
+// after it signed in, after the third wrong try, or after TooManyCodeTriesError.
 export const codeSignIn = async ({
   email,
   codeHandle,
@@ -131,9 +154,15 @@ export const codeSignIn = async ({
   try {
     login = await loginWithEmail(sdkConfig(), { email, codeId, code, encryptionTarget });
   } catch (error) {
-    if (error instanceof AccountsError && error.status === 401) return null;
-    throw explained(error);
+    if (error instanceof AccountsError && error.status === 401) {
+      countWrongTry(email, codeHandle);
+      return null;
+    }
+    const why = explained(error);
+    if (why instanceof TooManyCodeTriesError) forgetCode(email, codeHandle);
+    throw why;
   }
+  forgetCode(email, codeHandle);
   const now = nowInSeconds();
   const expiry = Math.min(
     now + EMAIL_CODE_SESSION_SECONDS,

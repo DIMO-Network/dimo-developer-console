@@ -136,19 +136,21 @@ describe('requestCode', () => {
   });
 });
 
-describe('credentialForCode', () => {
-  const session = generateP256KeyPair();
-  const loggedIn = (exp = nowS() + 30 * 60, did: string | null = null) =>
-    login.mockResolvedValueOnce({
-      subOrganizationId: 'sub-1',
-      walletAddress: '0x00000000000000000000000000000000000000aa',
-      did,
-      session: sessionToken(exp),
-      sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
-      emailVerified: true,
-      otherCredentials: false,
-    });
+const session = generateP256KeyPair();
+const loggedIn = (exp = nowS() + 30 * 60, did: string | null = null) =>
+  login.mockResolvedValueOnce({
+    subOrganizationId: 'sub-1',
+    walletAddress: '0x00000000000000000000000000000000000000aa',
+    did,
+    session: sessionToken(exp),
+    sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
+    emailVerified: true,
+    otherCredentials: false,
+  });
+const wrongCode = () =>
+  login.mockRejectedValueOnce(new AccountsError('unauthenticated', 401, 'no'));
 
+describe('credentialForCode', () => {
   it('signs in with the code sealed on the device, for the code that was sent', async () => {
     const codeHandle = await requestedHandle();
     loggedIn();
@@ -264,5 +266,101 @@ describe('credentialForCode', () => {
         signedIn!.credential.privateKey,
       ),
     ).toBe(session.privateKey);
+  });
+});
+
+// A code a sign-in used up, or Turnkey locked, is never handed out again: the
+// next screen to ask, even within 30 s, asks accounts for a new one.
+describe('the code a sign-in used up', () => {
+  const signIn = (codeHandle: string, email = EMAIL) =>
+    codeSignIn({ email, codeHandle, code: '123456' });
+
+  it('asks accounts again after the code signed in', async () => {
+    const first = await requestedHandle('code-1');
+    loggedIn();
+    await expect(signIn(first)).resolves.not.toBeNull();
+    clock += 5_000;
+
+    const second = await requestedHandle('code-2');
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks accounts again after too many wrong codes (429)', async () => {
+    const first = await requestedHandle('code-1');
+    login.mockRejectedValueOnce(new AccountsError('rate_limited', 429, 'wait', 900));
+    await expect(signIn(first)).rejects.toBeInstanceOf(TooManyCodeTriesError);
+
+    const second = await requestedHandle('code-2');
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the code after a first and a second wrong try: the person types it again', async () => {
+    const first = await requestedHandle('code-1');
+
+    wrongCode();
+    await expect(signIn(first)).resolves.toBeNull();
+    expect(await requestCode(EMAIL)).toBe(first);
+
+    wrongCode();
+    await expect(signIn(first)).resolves.toBeNull();
+    expect(await requestCode(EMAIL)).toBe(first);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks accounts again after the third wrong try, when Turnkey locks the code', async () => {
+    const first = await requestedHandle('code-1');
+    for (let i = 0; i < 3; i++) {
+      wrongCode();
+      await expect(signIn(first)).resolves.toBeNull();
+    }
+
+    const second = await requestedHandle('code-2');
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts wrong tries per code, not per email', async () => {
+    const first = await requestedHandle('code-1');
+    wrongCode();
+    await signIn(first);
+    wrongCode();
+    await signIn(first);
+    clock += 30_000;
+    const second = await requestedHandle('code-2');
+
+    wrongCode();
+    await expect(signIn(second)).resolves.toBeNull();
+
+    expect(await requestCode(EMAIL)).toBe(second);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets the code for the email however it was typed', async () => {
+    const first = await requestedHandle('code-1');
+    loggedIn();
+    await signIn(first, ' Sam@Harness.dev ');
+
+    await requestedHandle('code-2');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  // A screen left open on an older code: the newer code is still the one in
+  // the inbox, and accounts would send no other within 30 s of it.
+  it('keeps a newer code when an older one signs in', async () => {
+    const older = await requestedHandle('code-1');
+    clock += 30_000;
+    const newer = await requestedHandle('code-2');
+    loggedIn();
+    await signIn(older);
+
+    expect(await requestCode(EMAIL)).toBe(newer);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
