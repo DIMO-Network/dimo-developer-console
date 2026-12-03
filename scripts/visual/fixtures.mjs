@@ -105,8 +105,21 @@ export const BRANDS = [
 
 // src/actions/configurations.ts IConfigurationListItem
 export const CONFIGURATIONS = [
-  { id: 'cfg-1', configuration_name: 'Fleet onboarding', entry_state: 'VEHICLE_MANAGER' },
-  { id: 'cfg-2', configuration_name: 'Email invite flow', entry_state: 'EMAIL_INPUT' },
+  {
+    id: 'cfg-1',
+    configuration_name: 'Fleet onboarding',
+    entry_state: 'VEHICLE_MANAGER',
+    redirect_uri: 'https://harness.dev/callback',
+    brand_name: 'Consumer App',
+  },
+  // Its redirect URI is no longer on the license: the list flags it.
+  {
+    id: 'cfg-2',
+    configuration_name: 'Email invite flow',
+    entry_state: 'EMAIL_INPUT',
+    redirect_uri: 'https://old.harness.dev/callback',
+    brand_name: '',
+  },
 ];
 export const configurationDetail = (id) => ({
   id,

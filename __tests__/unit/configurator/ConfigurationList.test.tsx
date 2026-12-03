@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { ConfigurationList } from '@/app/license/[tokenId]/sharing/components/ConfigurationList';
 import * as configurationsActions from '@/actions/configurations';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,14 +19,16 @@ const mockConfigs = [
   { id: 'def456', configuration_name: 'Another Config', entry_state: 'EMAIL_INPUT' },
 ];
 
-const renderList = () =>
+const renderList = (redirectUris?: string[]) =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <ConfigurationList clientId="0xabc" tokenId={42} />
+      <ConfigurationList clientId="0xabc" tokenId={42} redirectUris={redirectUris} />
     </QueryClientProvider>,
   );
+
+const rowOf = (name: string) => screen.getByText(name).closest('tr')!;
 
 const respond = (body: unknown, status = 200) => ({
   ok: status >= 200 && status < 300,
@@ -46,8 +48,84 @@ describe('ConfigurationList', () => {
     );
     renderList();
     expect(await screen.findByText('Main')).toBeInTheDocument();
-    expect(screen.getByText('Login with DIMO')).toBeInTheDocument();
+    // In its column, and under the name for a narrow card (CSS shows one).
+    expect(screen.getAllByText('Login with DIMO')).toHaveLength(2);
     expect(global.fetch).toHaveBeenCalledWith('/api/configurations?clientId=0xabc');
+  });
+
+  it("shows each configuration's redirect URI and brand", async () => {
+    (global.fetch as jest.Mock).mockResolvedValue(
+      respond([
+        {
+          id: 'c1',
+          configuration_name: 'Fleet',
+          entry_state: 'VEHICLE_MANAGER',
+          redirect_uri: 'https://app.test/callback',
+          brand_name: 'Fleet App',
+        },
+        {
+          id: 'c2',
+          configuration_name: 'Plain',
+          entry_state: 'EMAIL_INPUT',
+          redirect_uri: 'https://app.test/callback',
+          brand_name: '',
+        },
+      ]),
+    );
+    renderList(['https://app.test/callback']);
+    await screen.findByText('Fleet');
+    expect(
+      screen.getByRole('columnheader', { name: 'Redirect URI' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Brand' })).toBeInTheDocument();
+    expect(
+      within(rowOf('Fleet')).getAllByText('https://app.test/callback'),
+    ).not.toHaveLength(0);
+    expect(within(rowOf('Fleet')).getByText('Fleet App')).toBeInTheDocument();
+    // An empty brand is the workspace default.
+    expect(within(rowOf('Plain')).getByText('Default')).toBeInTheDocument();
+    expect(within(rowOf('Plain')).getByText('Brand: Default')).toBeInTheDocument();
+    expect(screen.queryByText('Not on this license')).toBeNull();
+  });
+
+  it('flags a configuration whose redirect URI is no longer on the license', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue(
+      respond([
+        {
+          id: 'c1',
+          configuration_name: 'Current',
+          entry_state: 'EMAIL_INPUT',
+          redirect_uri: 'https://app.test/callback',
+          brand_name: '',
+        },
+        {
+          id: 'c2',
+          configuration_name: 'Stale',
+          entry_state: 'EMAIL_INPUT',
+          redirect_uri: 'https://old.app.test/callback',
+          brand_name: '',
+        },
+      ]),
+    );
+    renderList(['https://app.test/callback']);
+    await screen.findByText('Stale');
+    expect(within(rowOf('Stale')).getAllByText('Not on this license')).not.toHaveLength(
+      0,
+    );
+    expect(within(rowOf('Current')).queryByText('Not on this license')).toBeNull();
+  });
+
+  // Fields a console-api from before redirect_uri and brand_name doesn't send.
+  it('shows a dash, not Default, when the API does not say', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue(
+      respond([{ id: 'c1', configuration_name: 'Main', entry_state: 'EMAIL_INPUT' }]),
+    );
+    renderList(['https://app.test/callback']);
+    await screen.findByText('Main');
+    expect(within(rowOf('Main')).getAllByText('—')).toHaveLength(2);
+    expect(screen.queryByText('Default')).toBeNull();
+    expect(screen.queryByText(/^Brand:/)).toBeNull();
+    expect(screen.queryByText('Not on this license')).toBeNull();
   });
 
   it('says when the list could not be loaded', async () => {

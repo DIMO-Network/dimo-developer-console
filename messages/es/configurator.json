@@ -23,6 +23,7 @@
     "component": "Tipo",
     "actions": "Acciones",
     "untitled": "(sin título)",
+    "uriNotOnLicense": "No está en esta licencia",
     "copyLink": "Copiar enlace",
     "linkCopied": "Enlace para compartir copiado",
     "deleteFailed": "No se pudo eliminar la configuración"

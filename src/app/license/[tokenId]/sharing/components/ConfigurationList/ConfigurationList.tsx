@@ -19,6 +19,8 @@ interface Props {
   tokenId: number;
   /** The license's on-chain owner: the only team owner who may change it. */
   owner?: string;
+  /** The license's redirect URIs now, to flag a configuration whose URI was removed. */
+  redirectUris?: readonly string[];
 }
 
 const ENTRY_STATE_COMPONENTS: Record<string, string> = {
@@ -27,7 +29,7 @@ const ENTRY_STATE_COMPONENTS: Record<string, string> = {
   ADVANCED_TRANSACTION: 'ExecuteAdvancedTransactionWithDimo',
 };
 
-export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
+export const ConfigurationList = ({ clientId, tokenId, owner, redirectUris }: Props) => {
   const t = useTranslations('configurator');
   const tCommon = useTranslations('common');
   const router = useRouter();
@@ -101,6 +103,23 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
     return component ? t(`components.${component}`) : entryState;
   };
 
+  // A configuration whose redirect URI is no longer on the license can't send
+  // anyone back, so it is flagged where the URI is shown.
+  const uriRemoved = (uri: string) => !!redirectUris && !redirectUris.includes(uri);
+  const renderUri = (uri: string) => (
+    <>
+      {uri}
+      {uriRemoved(uri) && (
+        <span className="mt-1 block break-normal text-label text-negative">
+          {t('table.uriNotOnLicense')}
+        </span>
+      )}
+    </>
+  );
+  // undefined: a console-api too old to say; '' is the workspace default.
+  const brandLabel = (brand: string | undefined) =>
+    brand === undefined ? undefined : brand || t('form.brand.default');
+
   // The actions column re-renders with pendingDeleteId, so the inline delete
   // confirm swaps in per row. break-normal/nowrap undo the cell's break-all so
   // a squeezed row scrolls instead of breaking button labels mid-word.
@@ -146,8 +165,11 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
     </div>
   );
 
+  // Type, redirect URI and brand get their own columns once the card is wide
+  // enough (a container query: the sidebar decides the card's width, not the
+  // window); narrower, they sit under the name, which then has the row.
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="@container w-full overflow-x-auto">
       <Table
         // The shared cell breaks anywhere (break-all, for long ids); names and
         // component labels wrap at words, with a gutter before the next column.
@@ -156,19 +178,49 @@ export const ConfigurationList = ({ clientId, tokenId, owner }: Props) => {
             label: t('table.name'),
             name: 'configuration_name',
             className: 'pr-4',
-            render: (config: IConfigurationListItem) => (
-              <span className="break-normal">
-                {config.configuration_name || t('table.untitled')}
-              </span>
-            ),
+            render: (config: IConfigurationListItem) => {
+              const brand = brandLabel(config.brand_name);
+              return (
+                <>
+                  <span className="break-normal">
+                    {config.configuration_name || t('table.untitled')}
+                  </span>
+                  <span className="mt-1 flex flex-col gap-0.5 text-label text-muted @3xl:hidden">
+                    <span className="break-normal">
+                      {entryStateLabel(config.entry_state)}
+                    </span>
+                    {config.redirect_uri && <span>{renderUri(config.redirect_uri)}</span>}
+                    {brand && (
+                      <span className="break-normal">
+                        {t('form.brand.label')}: {brand}
+                      </span>
+                    )}
+                  </span>
+                </>
+              );
+            },
           },
           {
             label: t('table.component'),
             name: 'entry_state',
-            className: 'pr-4 text-muted',
+            className: 'hidden pr-4 text-muted @3xl:table-cell',
             render: (config: IConfigurationListItem) => (
               <span className="break-normal">{entryStateLabel(config.entry_state)}</span>
             ),
+          },
+          {
+            label: t('form.connection.redirectUri'),
+            name: 'redirect_uri',
+            className: 'hidden pr-4 @3xl:table-cell',
+            render: (config: IConfigurationListItem) =>
+              config.redirect_uri ? renderUri(config.redirect_uri) : '—',
+          },
+          {
+            label: t('form.brand.label'),
+            name: 'brand_name',
+            className: 'hidden pr-4 break-normal @3xl:table-cell',
+            render: (config: IConfigurationListItem) =>
+              brandLabel(config.brand_name) ?? '—',
           },
           { label: t('table.actions'), name: 'id', render: renderActions },
         ]}

@@ -65,6 +65,7 @@ export const ListView = () => {
             clientId={summary.clientId}
             tokenId={tokenId}
             owner={summary.owner}
+            redirectUris={uris.map((u) => u.uri)}
           />
         </div>
       </Section>

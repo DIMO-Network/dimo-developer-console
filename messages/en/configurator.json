@@ -23,6 +23,7 @@
     "component": "Type",
     "actions": "Actions",
     "untitled": "(untitled)",
+    "uriNotOnLicense": "Not on this license",
     "copyLink": "Copy link",
     "linkCopied": "Sharing link copied",
     "deleteFailed": "Failed to delete the configuration"

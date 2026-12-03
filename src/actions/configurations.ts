@@ -13,6 +13,10 @@ export interface IConfigurationListItem {
   id: string;
   configuration_name: string;
   entry_state: string;
+  /** '' when unset; absent from a console-api older than these fields. */
+  redirect_uri?: string;
+  /** '' = the workspace default brand; absent from an older console-api. */
+  brand_name?: string;
 }
 
 export const getConfigurationsByClientId = async ({
