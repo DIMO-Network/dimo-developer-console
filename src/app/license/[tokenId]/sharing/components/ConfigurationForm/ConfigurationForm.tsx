@@ -9,6 +9,7 @@ import { LoginWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/comp
 import { ShareVehiclesWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/ShareVehiclesWithDimoConfiguration';
 import { ExecuteAdvanceTransactionWithDimoConfiguration } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/ExecuteAdvanceTransactionWithDimoConfiguration';
 import { SignInWindowFields } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/SignInWindowFields';
+import { BrandSelect } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/SharedFields';
 import {
   DynamicFormProps,
   ComponentType,
@@ -50,27 +51,14 @@ interface IFormProps {
   register: UseFormRegister<DynamicFormProps>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   control: Control<DynamicFormProps, any>;
-  brandNames?: string[];
 }
 
-const Configuration: FC<IFormProps> = ({ component, control, register, brandNames }) => {
+const Configuration: FC<IFormProps> = ({ component, control, register }) => {
   switch (component) {
     case 'LoginWithDimo':
-      return (
-        <LoginWithDimoConfiguration
-          control={control}
-          register={register}
-          brandNames={brandNames}
-        />
-      );
+      return <LoginWithDimoConfiguration control={control} register={register} />;
     case 'ShareVehiclesWithDimo':
-      return (
-        <ShareVehiclesWithDimoConfiguration
-          control={control}
-          register={register}
-          brandNames={brandNames}
-        />
-      );
+      return <ShareVehiclesWithDimoConfiguration control={control} register={register} />;
     case 'ExecuteAdvancedTransactionWithDimo':
       return (
         <ExecuteAdvanceTransactionWithDimoConfiguration
@@ -178,6 +166,10 @@ export const ConfigurationForm: FC<Props> = ({ license, submit, editing = false 
               />
             </Label>
           </div>
+          {/* Both login and share show it; only with several brands. */}
+          {component !== 'ExecuteAdvancedTransactionWithDimo' && (
+            <BrandSelect register={register} control={control} brandNames={brandNames} />
+          )}
         </div>
 
         {/* Component */}
@@ -276,12 +268,7 @@ export const ConfigurationForm: FC<Props> = ({ license, submit, editing = false 
         <SignInWindowFields control={control} />
 
         {/* Component-specific settings */}
-        <Configuration
-          component={component}
-          control={control}
-          register={register}
-          brandNames={brandNames}
-        />
+        <Configuration component={component} control={control} register={register} />
 
         <OwnerAction
           licenseOwner={fragment.owner}

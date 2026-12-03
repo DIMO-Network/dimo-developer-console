@@ -105,9 +105,6 @@
       "shownToVehicleOwners": "在車主授予權限前顯示。留空即可略過。",
       "shownToUsers": "在使用者登入前顯示。留空即可略過。"
     },
-    "login": {
-      "settings": "登入設定"
-    },
     "share": {
       "permissionsTitle": "車輛權限",
       "useTemplate": "使用權限範本",

@@ -105,9 +105,6 @@
       "shownToVehicleOwners": "車両オーナーが権限を付与する前に表示されます。省略する場合は空欄のままにしてください。",
       "shownToUsers": "ユーザーがログインする前に表示されます。省略する場合は空欄のままにしてください。"
     },
-    "login": {
-      "settings": "ログイン設定"
-    },
     "share": {
       "permissionsTitle": "車両の権限",
       "useTemplate": "権限テンプレートを使用",

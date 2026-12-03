@@ -8,8 +8,9 @@ jest.mock('@/gql', () => ({
   gql: (s: unknown) => s,
   useFragment: (_d: unknown, f: unknown) => f,
 }));
+let mockBrands: { name: string }[] = [];
 jest.mock('@/hooks/useLicenseBrands', () => ({
-  useLicenseBrands: () => ({ data: { workspace: null, brands: [] } }),
+  useLicenseBrands: () => ({ data: { workspace: null, brands: mockBrands } }),
 }));
 jest.mock('@/hooks/useTeam', () => ({
   useTeam: () => ({ isOwner: true, ownerAddress: '0x1' }),
@@ -61,6 +62,31 @@ const renderForm = (
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
 describe('ConfigurationForm', () => {
+  afterEach(() => {
+    mockBrands = [];
+  });
+
+  // With the name, above the type: login and share both show it.
+  it.each(['ShareVehiclesWithDimo', 'LoginWithDimo'] as const)(
+    'asks for the brand in Basics for %s',
+    (component) => {
+      mockBrands = [{ name: 'Fleet App' }, { name: 'Consumer App' }];
+      renderForm({ component, expirationDate: nextWeek() });
+      const basics = screen.getByRole('heading', { name: 'Basics' }).parentElement!;
+      expect(within(basics).getByText('Brand')).toBeInTheDocument();
+      expect(
+        within(basics).getByRole('option', { name: 'Consumer App' }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByText('Brand')).toHaveLength(1);
+    },
+  );
+
+  it('asks for no brand when the license has only one', () => {
+    mockBrands = [{ name: 'Fleet App' }];
+    renderForm({ component: 'LoginWithDimo' });
+    expect(screen.queryByText('Brand')).toBeNull();
+  });
+
   it('offers no Save on a license another wallet owns', () => {
     renderForm({}, jest.fn(), { ...license, owner: '0x2' });
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
