@@ -269,30 +269,54 @@ describe('credentialForCode', () => {
   });
 });
 
-// A code a sign-in used up, or Turnkey locked, is never handed out again: the
-// next screen to ask, even within 30 s, asks accounts for a new one.
+// A code a sign-in used up, or Turnkey locked, is never handed out again.
+// accounts sends an email no new code within 30 s of its last one, used up or
+// not (it answers a decoy): the new code is asked for once those 30 s pass.
 describe('the code a sign-in used up', () => {
+  // setTimeout only: Date.now is the test's clock, and promises run as usual.
+  beforeEach(() =>
+    jest.useFakeTimers({
+      doNotFake: [
+        'Date',
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'setImmediate',
+      ],
+    }),
+  );
+  afterEach(() => jest.useRealTimers());
+
   const signIn = (codeHandle: string, email = EMAIL) =>
     codeSignIn({ email, codeHandle, code: '123456' });
 
-  it('asks accounts again after the code signed in', async () => {
+  // A new code, once requestCode has waited out what it had to.
+  const askedAgain = async (codeId: string) => {
+    fetchMock.mockResolvedValueOnce(sent(codeId));
+    const asked = requestCode(EMAIL);
+    await jest.runAllTimersAsync();
+    return asked;
+  };
+
+  it('asks accounts for a new code after the code signed in', async () => {
     const first = await requestedHandle('code-1');
     loggedIn();
     await expect(signIn(first)).resolves.not.toBeNull();
     clock += 5_000;
 
-    const second = await requestedHandle('code-2');
+    const second = await askedAgain('code-2');
 
     expect(second).not.toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('asks accounts again after too many wrong codes (429)', async () => {
+  it('asks accounts for a new code after too many wrong codes (429)', async () => {
     const first = await requestedHandle('code-1');
     login.mockRejectedValueOnce(new AccountsError('rate_limited', 429, 'wait', 900));
     await expect(signIn(first)).rejects.toBeInstanceOf(TooManyCodeTriesError);
 
-    const second = await requestedHandle('code-2');
+    const second = await askedAgain('code-2');
 
     expect(second).not.toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -312,14 +336,14 @@ describe('the code a sign-in used up', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('asks accounts again after the third wrong try, when Turnkey locks the code', async () => {
+  it('asks accounts for a new code after the third wrong try, when Turnkey locks the code', async () => {
     const first = await requestedHandle('code-1');
     for (let i = 0; i < 3; i++) {
       wrongCode();
       await expect(signIn(first)).resolves.toBeNull();
     }
 
-    const second = await requestedHandle('code-2');
+    const second = await askedAgain('code-2');
 
     expect(second).not.toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -346,7 +370,7 @@ describe('the code a sign-in used up', () => {
     loggedIn();
     await signIn(first, ' Sam@Harness.dev ');
 
-    await requestedHandle('code-2');
+    await askedAgain('code-2');
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -361,6 +385,50 @@ describe('the code a sign-in used up', () => {
     await signIn(older);
 
     expect(await requestCode(EMAIL)).toBe(newer);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits until 30 s after the used-up code went out before asking accounts', async () => {
+    const first = await requestedHandle('code-1');
+    loggedIn();
+    await signIn(first);
+    clock += 10_000;
+    fetchMock.mockResolvedValueOnce(sent('code-2'));
+
+    const asked = requestCode(EMAIL);
+    await jest.advanceTimersByTimeAsync(19_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await jest.advanceTimersByTimeAsync(1);
+
+    expect(await asked).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks at once when the used-up code went out 30 s ago', async () => {
+    const first = await requestedHandle('code-1');
+    clock += 25_000;
+    loggedIn();
+    await signIn(first);
+    clock += 5_000;
+
+    await requestedHandle('code-2');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('screens that ask while it waits get the one new code', async () => {
+    const first = await requestedHandle('code-1');
+    loggedIn();
+    await signIn(first);
+    fetchMock.mockResolvedValueOnce(sent('code-2'));
+
+    const asked = [requestCode(EMAIL), requestCode(EMAIL)];
+    await jest.runAllTimersAsync();
+    const [a, b] = await Promise.all(asked);
+
+    expect(a).toBe(b);
+    expect(a).not.toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

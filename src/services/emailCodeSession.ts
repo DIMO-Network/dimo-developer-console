@@ -78,8 +78,9 @@ const explained = (error: unknown): unknown => {
 
 // The last code asked for per email, in this page, and one on its way: a screen
 // that mounts again within accounts' gap, or a second screen asking at the same
-// time, gets that code's handle instead of a decoy for a code never sent.
-const lastSent = new Map<string, { codeHandle: string; sentAt: number }>();
+// time, gets that code's handle instead of a decoy for a code never sent. A code
+// used up (see markUsedUp) is kept only for when it went out.
+const lastSent = new Map<string, { codeHandle: string; sentAt: number; usedUp?: true }>();
 const sending = new Map<string, Promise<string>>();
 const keyFor = (email: string) => email.trim().toLowerCase();
 
@@ -89,18 +90,19 @@ const MAX_CODE_TRIES = 3;
 const wrongTries = new Map<string, number>();
 
 // A code a sign-in used up, or Turnkey locked, is not handed out again. Only
-// the email's entry for this code goes: a newer code is still the one in the
+// the email's entry for this code changes: a newer code is still the one in the
 // inbox.
-const forgetCode = (email: string, codeHandle: string) => {
+const markUsedUp = (email: string, codeHandle: string) => {
   wrongTries.delete(codeHandle);
   const key = keyFor(email);
-  if (lastSent.get(key)?.codeHandle === codeHandle) lastSent.delete(key);
+  const last = lastSent.get(key);
+  if (last?.codeHandle === codeHandle) lastSent.set(key, { ...last, usedUp: true });
 };
 
 // A wrong code: the person types it again, until the third locks it.
 const countWrongTry = (email: string, codeHandle: string) => {
   const tries = (wrongTries.get(codeHandle) ?? 0) + 1;
-  if (tries >= MAX_CODE_TRIES) forgetCode(email, codeHandle);
+  if (tries >= MAX_CODE_TRIES) markUsedUp(email, codeHandle);
   else wrongTries.set(codeHandle, tries);
 };
 
@@ -113,18 +115,22 @@ const send = async (email: string): Promise<string> => {
   }
 };
 
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 // Emails a 6-digit code to the account. accounts answers the same whether or
 // not the email has an account. Within CODE_RESEND_SECONDS of the last code
-// sent to the email, that code's handle comes back and nothing is asked.
+// sent to the email, that code's handle comes back and nothing is asked. When
+// that code is used up, the new one is asked for once CODE_RESEND_SECONDS from
+// it have passed: accounts sends none sooner, used up or not (it answers a
+// decoy), so the answer waits for a code that really goes out.
 export const requestCode = async (email: string): Promise<string> => {
   const key = keyFor(email);
   const recent = lastSent.get(key);
-  if (recent && Date.now() - recent.sentAt < CODE_RESEND_SECONDS * 1000) {
-    return recent.codeHandle;
-  }
+  const gapLeft = recent ? recent.sentAt + CODE_RESEND_SECONDS * 1000 - Date.now() : 0;
+  if (recent && !recent.usedUp && gapLeft > 0) return recent.codeHandle;
   const pending = sending.get(key);
   if (pending) return pending;
-  const request = send(email)
+  const request = (gapLeft > 0 ? pause(gapLeft).then(() => send(email)) : send(email))
     .then((codeHandle) => {
       lastSent.set(key, { codeHandle, sentAt: Date.now() });
       return codeHandle;
@@ -159,10 +165,10 @@ export const codeSignIn = async ({
       return null;
     }
     const why = explained(error);
-    if (why instanceof TooManyCodeTriesError) forgetCode(email, codeHandle);
+    if (why instanceof TooManyCodeTriesError) markUsedUp(email, codeHandle);
     throw why;
   }
-  forgetCode(email, codeHandle);
+  markUsedUp(email, codeHandle);
   const now = nowInSeconds();
   const expiry = Math.min(
     now + EMAIL_CODE_SESSION_SECONDS,
