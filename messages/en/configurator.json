@@ -105,9 +105,6 @@
       "shownToVehicleOwners": "Displayed to vehicle owners before they grant permissions. Leave blank to skip.",
       "shownToUsers": "Displayed to users before they log in. Leave blank to skip."
     },
-    "login": {
-      "settings": "Login settings"
-    },
     "share": {
       "permissionsTitle": "Vehicle permissions",
       "useTemplate": "Use permission template",

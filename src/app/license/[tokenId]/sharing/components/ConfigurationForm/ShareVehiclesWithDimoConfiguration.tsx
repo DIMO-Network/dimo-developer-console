@@ -17,7 +17,6 @@ import {
 } from '@/app/license/[tokenId]/sharing/components/ConfigurationForm/types';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import {
-  BrandSelect,
   LegalLinksCard,
   ToggleCard,
   toggled,
@@ -27,13 +26,11 @@ interface IFormProps {
   register: UseFormRegister<DynamicFormProps>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   control: Control<DynamicFormProps, any>;
-  brandNames?: string[];
 }
 
 export const ShareVehiclesWithDimoConfiguration: FC<IFormProps> = ({
   register,
   control,
-  brandNames = [],
 }: IFormProps) => {
   // A useWatch defaultValue would win over the form's own initial value, so
   // fall back only when the form has none.
@@ -106,7 +103,6 @@ export const ShareVehiclesWithDimoConfiguration: FC<IFormProps> = ({
             )}
           />
         )}
-        <BrandSelect register={register} control={control} brandNames={brandNames} />
       </div>
 
       {/* Documents */}

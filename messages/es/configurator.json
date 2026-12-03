@@ -105,9 +105,6 @@
       "shownToVehicleOwners": "Se muestra a los propietarios de vehículos antes de que otorguen permisos. Déjalo en blanco para omitirlo.",
       "shownToUsers": "Se muestra a los usuarios antes de que inicien sesión. Déjalo en blanco para omitirlo."
     },
-    "login": {
-      "settings": "Opciones de inicio de sesión"
-    },
     "share": {
       "permissionsTitle": "Permisos del vehículo",
       "useTemplate": "Usar plantilla de permisos",
