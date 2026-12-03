@@ -5,7 +5,7 @@ jest.mock('@/hooks/useIdentityQuery', () => ({
   useIdentityQuery: jest.fn(),
 }));
 import { useIdentityQuery as useQuery } from '@/hooks/useIdentityQuery';
-import { SharingPanel } from '@/app/vehicles/[tokenId]/components/tabs/SharingPanel';
+import { SharingPanel } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/SharingPanel';
 import type { VehicleDetail } from '@/services/subjects/graph';
 
 // pairs 1,3,4 → Non-location data, Current location, All-time location

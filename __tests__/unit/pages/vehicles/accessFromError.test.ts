@@ -1,4 +1,4 @@
-import { accessFromError } from '@/app/vehicles/[tokenId]/components/accessFromError';
+import { accessFromError } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/accessFromError';
 import { DataApiError } from '@/services/subjects/client';
 
 const error = (code: string, memberOfTeam?: boolean) =>

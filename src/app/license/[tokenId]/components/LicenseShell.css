@@ -1,0 +1,77 @@
+@reference '../../../globals.css';
+
+.license-shell {
+  @apply flex flex-col;
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+
+.license-header {
+  @apply flex flex-col gap-3 pb-2;
+}
+
+.license-header__identity {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.license-header__name {
+  @apply min-w-0 break-words text-title text-ink;
+}
+
+/* Token id: a quiet chip in the body face, like the license card's. */
+.license-header__token-id {
+  @apply shrink-0 rounded-chip bg-control px-2 py-0.5 text-label text-muted;
+}
+
+.license-header__rename-btn {
+  @apply flex size-8 cursor-pointer items-center justify-center rounded-full text-muted transition-colors hover:bg-control hover:text-ink;
+}
+
+.license-header__meta {
+  @apply mb-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2;
+}
+
+.license-header__client-id {
+  @apply min-w-0;
+
+  /* A client id is one unbroken token; let it wrap on a phone. */
+  .copyable-row {
+    @apply min-w-0;
+
+    p {
+      @apply min-w-0 break-all;
+    }
+  }
+}
+
+.license-header__stats {
+  @apply flex flex-wrap items-center gap-2 text-label text-muted;
+}
+
+.license-header__stat {
+  @apply flex items-center gap-2;
+}
+
+.license-header__stat-link {
+  @apply transition-colors hover:text-ink;
+}
+
+/* ── Tabs: the segmented control (DESIGN.md), selected = raised step ── */
+
+.license-tabs {
+  @apply flex w-fit max-w-full flex-row gap-0.5 overflow-x-auto rounded-full bg-control p-[3px];
+}
+
+.license-tab {
+  @apply flex-shrink-0 cursor-pointer select-none whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] text-muted transition-colors hover:text-fg;
+}
+
+.license-tab--active {
+  @apply bg-bright text-ink shadow-sm hover:text-ink;
+}
+
+/* ── Tab content ─────────────────────────────────────────── */
+
+.license-tab-content {
+  @apply flex flex-col gap-4 pt-4;
+}

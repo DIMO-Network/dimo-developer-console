@@ -8,7 +8,7 @@ import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { useQuery as useRestQuery } from '@tanstack/react-query';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { ContentCopyIcon, WarningAmberIcon } from '@/components/Icons';
-import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/details/components/Vehicles';
+import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/vehicleCountQuery';
 import type { IConfigurationListItem } from '@/actions/configurations';
 import { fetchJson } from '@/utils/fetchJson';
 import { toast } from 'sonner';
@@ -16,6 +16,8 @@ import { useRouter } from 'next/navigation';
 
 import '@/components/Button/Button.css';
 import './LicenseCard.css';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
+import { useVehiclesTabVisible } from '@/app/license/[tokenId]/useVehiclesTabVisible';
 
 export const DEVELOPER_LICENSE_SUMMARY_FRAGMENT = gql(`
   fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
@@ -39,6 +41,7 @@ export const LicenseCard = (props: {
   const router = useRouter();
   const t = useTranslations('common');
   const format = useFormatter();
+  const vehiclesVisible = useVehiclesTabVisible();
   const { data: vehicleData, loading: vehicleLoading } = useIdentityQuery(
     GET_VEHICLE_COUNT_BY_CLIENT_ID,
     {
@@ -71,7 +74,7 @@ export const LicenseCard = (props: {
   return (
     <Card
       className={classNames('license-card cursor-pointer', props.className)}
-      onClick={() => router.push(`/license/${license.tokenId}/details`)}
+      onClick={() => router.push(`/license/${license.tokenId}`)}
     >
       <div className="content">
         {/* Header */}
@@ -88,9 +91,11 @@ export const LicenseCard = (props: {
             </span>
             {vehicleLoading ? (
               <BubbleLoader isLoading isSmall />
+            ) : !vehiclesVisible ? (
+              <span className="license-card-metric">{format.number(vehicleCount)}</span>
             ) : (
               <Anchor
-                href={`/license/vehicles/${license.clientId}`}
+                href={licenseHref(license.tokenId, 'vehicles')}
                 className="license-card-metric"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -116,7 +121,7 @@ export const LicenseCard = (props: {
           </span>
         ) : configCount !== null && configCount > 1 ? (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
             className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >
@@ -137,7 +142,7 @@ export const LicenseCard = (props: {
           </button>
         ) : (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
             className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >
@@ -147,7 +152,7 @@ export const LicenseCard = (props: {
 
         {/* CTA */}
         <Link
-          href={`/license/${license.tokenId}/details`}
+          href={`/license/${license.tokenId}`}
           className="button secondary w-full"
           onClick={(e) => e.stopPropagation()}
         >

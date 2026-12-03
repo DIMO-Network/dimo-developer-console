@@ -2,23 +2,21 @@ import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFormContext } from 'react-hook-form';
 import { toast } from 'sonner';
-import { View } from '@/app/license/[tokenId]/configurator/[id]/components/View/View';
+import { View } from '@/app/license/[tokenId]/sharing/[id]/components/View/View';
 
 jest.mock('@/gql', () => ({
   gql: (s: unknown) => s,
   useFragment: (_d: unknown, f: unknown) => f,
 }));
-jest.mock('@/hooks/useIdentityQuery', () => ({
-  useIdentityQuery: () => ({
-    data: { developerLicense: { tokenId: 42, clientId: '0xclient' } },
-    loading: false,
-    error: undefined,
+const mockSetTrail = jest.fn();
+jest.mock('@/app/license/[tokenId]/components/LicenseShellContext', () => ({
+  useLicenseShell: () => ({
+    tokenId: 42,
+    license: { tokenId: 42, clientId: '0xclient' },
+    setTrail: mockSetTrail,
   }),
 }));
-jest.mock('@/app/license/[tokenId]/configurator/components/ListView/ListView', () => ({
-  DEVELOPER_LICENSE_INFO: {},
-}));
-jest.mock('@/app/license/[tokenId]/configurator/components/ConfigurationForm', () => ({
+jest.mock('@/app/license/[tokenId]/sharing/components/ConfigurationForm', () => ({
   ConfigurationForm: () => {
     const { watch, register } = useFormContext();
     return (
@@ -36,7 +34,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false 
 const renderView = () =>
   render(
     <QueryClientProvider client={queryClient}>
-      <View params={Promise.resolve({ tokenId: '42', id: 'c1' })} />
+      <View params={Promise.resolve({ id: 'c1' })} />
     </QueryClientProvider>,
   );
 
@@ -60,6 +58,24 @@ describe('configurator edit View', () => {
     renderView();
     expect(await screen.findByText('name: Saved name')).toBeInTheDocument();
     expect(global.fetch).toHaveBeenCalledWith('/api/configurations/c1');
+  });
+
+  it('adds the configuration name to the breadcrumb, and takes it off on leaving', async () => {
+    global.fetch = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        id: 'c1',
+        client_id: '0xclient',
+        configuration_name: '',
+        configuration: JSON.stringify({ component: 'LoginWithDimo' }),
+      }),
+    });
+    const { unmount } = renderView();
+    await screen.findByLabelText('name');
+    expect(mockSetTrail).toHaveBeenLastCalledWith('(untitled)');
+    unmount();
+    expect(mockSetTrail).toHaveBeenLastCalledWith(null);
   });
 
   it('shows a loader, not empty defaults, until the saved values arrive', async () => {

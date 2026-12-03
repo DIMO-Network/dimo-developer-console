@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "Vehículos | {appName}",
-    "licensesNeedRedirectUri": "Las licencias de este equipo necesitan primero un URI de redirección.",
-    "teamNoLicenses": "Este equipo aún no tiene licencias de desarrollador.",
-    "addRedirectUri": "Agrega un URI de redirección a tu licencia para ver los vehículos compartidos con ella.",
-    "createLicense": "Crea una licencia de desarrollador para ver los vehículos compartidos con ella.",
     "goToLicenses": "Ir a licencias",
     "sharedVehicles": "Vehículos compartidos",
     "searchPlaceholder": "ID de token o dirección del propietario",
@@ -13,13 +9,15 @@
     "jwtMessage": "Genera un JWT de desarrollador para ver cuándo se vio por última vez cada vehículo.",
     "licensesError": "Hubo un problema al obtener tus licencias de desarrollador"
   },
+  "redirect": {
+    "notShared": "Este vehículo no está compartido con ninguna de tus licencias.",
+    "licenseNotFound": "No pudimos encontrar esa licencia."
+  },
   "header": {
-    "breadcrumb": "Ruta de navegación",
-    "vehicles": "Vehículos",
     "fallbackName": "Vehículo {tokenId}",
     "owner": "Propietario <address>{short}</address>",
     "minted": "Acuñado el {date}",
-    "license": "Licencia"
+    "alsoSharedWith": "También compartido con"
   },
   "page": {
     "loadFailed": "Algo salió mal al cargar este vehículo.",
@@ -72,9 +70,9 @@
     "reconnectWallet": "Reconectar con tu wallet",
     "errorTitle": "No pudimos comprobar tu acceso a {license}.",
     "notSharedTitleLicense": "Este vehículo no está compartido con {license}",
-    "notSharedTitleAny": "Este vehículo no está compartido con ninguna de tus licencias",
+    "notSharedTitleThis": "Este vehículo no está compartido con esta licencia",
     "notSharedBodyLicense": "El propietario no otorgó acceso a esta licencia, así que sus datos no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
-    "notSharedBodyAny": "El propietario no otorgó acceso a ninguna de tus licencias, así que sus datos no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
+    "notSharedBodyThis": "El propietario no otorgó a esta licencia acceso a los datos de este vehículo, así que no se pueden leer aquí. Aun así puedes ver con qué apps está compartido.",
     "viewSharing": "Ver uso compartido",
     "memberExpiredTitle": "Tu conexión con {license} venció",
     "memberConnectTitle": "Conecta tu wallet para ver los datos de este vehículo",

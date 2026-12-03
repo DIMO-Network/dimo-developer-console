@@ -1,14 +1,8 @@
 {
   "metadata": {
-    "listTitle": "Configurador del SDK | {appName}",
-    "newTitle": "Nueva configuración | {appName}",
-    "editTitle": "Editar configuración | {appName}"
-  },
-  "breadcrumb": {
-    "licenseDetails": "Detalles de la licencia",
-    "sdkConfigurator": "Configurador del SDK",
-    "newConfiguration": "Nueva configuración",
-    "editConfiguration": "Editar configuración"
+    "listTitle": "Configuraciones para compartir | {appName}",
+    "newTitle": "Nueva configuración para compartir | {appName}",
+    "editTitle": "Editar configuración para compartir | {appName}"
   },
   "components": {
     "LoginWithDimo": "Login with DIMO",
@@ -16,11 +10,9 @@
     "ExecuteAdvancedTransactionWithDimo": "Ejecutar transacción avanzada"
   },
   "list": {
-    "subtitle": "Configurador de Login with DIMO",
-    "newConfiguration": "Nueva configuración",
-    "intro": "Los propietarios de vehículos necesitan un enlace para compartir vehículos para otorgar permisos de datos a tu aplicación. <docsLink>Aprende a usar el configurationId con LIWD</docsLink>"
+    "newConfiguration": "Nueva configuración para compartir",
+    "intro": "Los propietarios de vehículos otorgan permisos de datos a tu aplicación mediante el enlace de una configuración para compartir. <docsLink>Aprende a pasar el configurationId a Login with DIMO</docsLink>"
   },
-  "licenseLoadError": "Hubo un error al obtener los detalles de la licencia",
   "table": {
     "loading": "Cargando…",
     "loadError": "No se pudieron cargar las configuraciones.",
@@ -35,12 +27,12 @@
     "deleteFailed": "No se pudo eliminar la configuración"
   },
   "new": {
-    "subtitle": "Nueva configuración",
+    "subtitle": "Nueva configuración para compartir",
     "created": "Configuración creada correctamente",
     "createFailed": "No se pudo crear la configuración. Inténtalo de nuevo."
   },
   "edit": {
-    "subtitle": "Editar configuración",
+    "subtitle": "Editar configuración para compartir",
     "updated": "Configuración actualizada correctamente",
     "updateFailed": "No se pudo actualizar la configuración. Inténtalo de nuevo.",
     "loadFailed": "No se pudo cargar esta configuración."
@@ -67,8 +59,8 @@
       "redirectUri": "URI de redirección",
       "redirectUriRequired": "La URI de redirección es obligatoria",
       "select": "Seleccionar",
-      "noRedirectUri": "Esta licencia todavía no tiene una URI de redirección, así que no se puede guardar una configuración. Agrega una en la pestaña Ajustes de la licencia.",
-      "goToConfigTab": "Ir a la pestaña Ajustes",
+      "noRedirectUri": "Esta licencia todavía no tiene una URI de redirección, así que no se puede guardar una configuración. Agrega una en la pestaña Acceso de desarrollador de la licencia.",
+      "goToConfigTab": "Ir a la pestaña Acceso de desarrollador",
       "expirationDate": "Fecha de vencimiento",
       "expirationDateSharingOnly": "Fecha de vencimiento (solo para compartir)",
       "expirationDateRequired": "La fecha de vencimiento es obligatoria",

@@ -1,5 +1,6 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { redirects } from './src/config/redirects.mjs';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -45,14 +46,7 @@ const nextConfig = {
     },
   },
   async redirects() {
-    return [
-      { source: '/explorer', destination: '/vehicles', permanent: true },
-      {
-        source: '/explorer/:tokenId',
-        destination: '/vehicles/:tokenId',
-        permanent: true,
-      },
-    ];
+    return redirects;
   },
   async headers() {
     // Nothing frames the console; refusing it keeps another site from

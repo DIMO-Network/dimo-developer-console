@@ -114,7 +114,11 @@ export const RedirectUriForm: FC<IProps> = ({
           </Label>
         </div>
         <div className="cta flex-[0.2]">
-          <Button className="px-4" loading={isLoading} disabled={!!errors.uri}>
+          <Button
+            className="whitespace-nowrap px-4"
+            loading={isLoading}
+            disabled={!!errors.uri}
+          >
             <PlusIcon className="w-5 h-5" />
             {t('redirectUri.add')}
           </Button>

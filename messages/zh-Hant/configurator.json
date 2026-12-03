@@ -1,14 +1,8 @@
 {
   "metadata": {
-    "listTitle": "SDK組態工具 | {appName}",
-    "newTitle": "新增組態 | {appName}",
-    "editTitle": "編輯組態 | {appName}"
-  },
-  "breadcrumb": {
-    "licenseDetails": "授權詳細資訊",
-    "sdkConfigurator": "SDK組態工具",
-    "newConfiguration": "新增組態",
-    "editConfiguration": "編輯組態"
+    "listTitle": "共享組態 | {appName}",
+    "newTitle": "新增共享組態 | {appName}",
+    "editTitle": "編輯共享組態 | {appName}"
   },
   "components": {
     "LoginWithDimo": "Login with DIMO",
@@ -16,11 +10,9 @@
     "ExecuteAdvancedTransactionWithDimo": "執行進階交易"
   },
   "list": {
-    "subtitle": "Login with DIMO組態工具",
-    "newConfiguration": "新增組態",
-    "intro": "車主需要透過車輛共享連結，才能將資料權限授予您的應用程式。<docsLink>了解如何搭配LIWD使用configurationId</docsLink>"
+    "newConfiguration": "新增共享組態",
+    "intro": "車主透過共享組態的連結，將資料權限授予您的應用程式。<docsLink>了解如何將configurationId傳給Login with DIMO</docsLink>"
   },
-  "licenseLoadError": "擷取授權詳細資訊時發生錯誤",
   "table": {
     "loading": "載入中…",
     "loadError": "無法載入組態。",
@@ -35,12 +27,12 @@
     "deleteFailed": "無法刪除組態"
   },
   "new": {
-    "subtitle": "新增組態",
+    "subtitle": "新增共享組態",
     "created": "已成功建立組態",
     "createFailed": "無法建立組態，請再試一次。"
   },
   "edit": {
-    "subtitle": "編輯組態",
+    "subtitle": "編輯共享組態",
     "updated": "已成功更新組態",
     "updateFailed": "無法更新組態，請再試一次。",
     "loadFailed": "無法載入此組態。"
@@ -67,8 +59,8 @@
       "redirectUri": "重新導向URI",
       "redirectUriRequired": "必須填寫重新導向URI",
       "select": "請選擇",
-      "noRedirectUri": "此授權尚未設定重新導向URI，因此無法儲存組態。請在授權的「設定檔」分頁中新增。",
-      "goToConfigTab": "前往「設定檔」分頁",
+      "noRedirectUri": "此授權尚未設定重新導向URI，因此無法儲存組態。請在授權的「開發者存取」分頁中新增。",
+      "goToConfigTab": "前往「開發者存取」分頁",
       "expirationDate": "到期日",
       "expirationDateSharingOnly": "到期日（僅限共享）",
       "expirationDateRequired": "必須填寫到期日",

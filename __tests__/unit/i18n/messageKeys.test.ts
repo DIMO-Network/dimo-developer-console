@@ -24,7 +24,7 @@ import {
   type SubjectKind,
 } from '@/services/subjects/graph';
 import type { TeamRole } from '@/types/team';
-import { TEXT_KEYS } from '@/app/license/vehicles/[clientId]/components/VehicleDetailsTable/constants';
+import { TEXT_KEYS } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable/constants';
 
 // A typo in a key renders the raw key in production, so every key the code can
 // ask for must exist in messages/en. Literal keys are found by scanning the
@@ -120,7 +120,7 @@ const OWNER_ONLY: Record<OwnerOnlyFeature, true> = {
 
 describe('common keys from tables', () => {
   const navItems = [
-    ...getNavSections(true, { isMember: true, dataAccessEnabled: true }),
+    ...getNavSections(true, { isMember: true }),
     ...getNavSections(true),
   ].flatMap((section) => [
     section.labelKey,
@@ -134,12 +134,10 @@ describe('common keys from tables', () => {
     '/templates',
     '/connections',
     '/settings',
-    '/vehicles',
     '/support',
-    '/vehicles/1',
-    '/license/1/details',
-    '/license/1/configurator',
-    '/license/vehicles/abc',
+    '/license/1',
+    '/license/1/sharing',
+    '/license/1/vehicles/2',
     '/webhooks/create/abc',
     '/webhooks/edit/abc/def',
     '/connections/create/abc',

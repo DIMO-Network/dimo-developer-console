@@ -35,8 +35,7 @@ export const LICENSE_LIST_QUERIES = [
 export const LICENSE_NAME_QUERIES = [
   'GetAllLicensesForList',
   'GetDeveloperLicensesForWebhooks',
-  'GetDeveloperLicense',
-  'DeveloperLicenseInfo',
+  'GetLicenseShell',
   'DeveloperLicenseByClientIdSummary',
   'GetDeveloperLicenseAlias',
 ];

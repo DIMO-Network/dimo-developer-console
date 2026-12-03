@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { useTickFormat } from '@/app/vehicles/[tokenId]/components/tabs/SignalChart';
+import { useTickFormat } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/SignalChart';
 
 const H = 3_600_000;
 

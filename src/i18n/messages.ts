@@ -35,13 +35,13 @@ export const SECTION_MESSAGES = {
   '/': ['app'],
   '/app': ['app'],
   '/connections': ['connections'],
-  '/license/[tokenId]': ['app', 'configurator', 'license'],
-  '/license/vehicles': ['license'],
+  '/license/[tokenId]': ['app', 'configurator', 'license', 'vehicles'],
+  '/license/vehicles': ['license', 'vehicles'],
   '/licenses': ['app', 'license', 'licenses'],
   '/settings': ['settings'],
   '/support': ['support'],
   '/templates': ['templates'],
-  '/vehicles': ['license', 'vehicles'],
+  '/vehicles': ['vehicles'],
   '/webhooks': ['webhooks'],
 } satisfies Record<string, MessagePath[]>;
 export type Section = keyof typeof SECTION_MESSAGES;

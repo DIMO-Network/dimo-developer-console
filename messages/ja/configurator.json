@@ -1,14 +1,8 @@
 {
   "metadata": {
-    "listTitle": "SDKコンフィギュレーター | {appName}",
-    "newTitle": "新しい構成 | {appName}",
-    "editTitle": "構成を編集 | {appName}"
-  },
-  "breadcrumb": {
-    "licenseDetails": "ライセンスの詳細",
-    "sdkConfigurator": "SDKコンフィギュレーター",
-    "newConfiguration": "新しい構成",
-    "editConfiguration": "構成を編集"
+    "listTitle": "共有構成 | {appName}",
+    "newTitle": "新しい共有構成 | {appName}",
+    "editTitle": "共有構成を編集 | {appName}"
   },
   "components": {
     "LoginWithDimo": "Login with DIMO",
@@ -16,11 +10,9 @@
     "ExecuteAdvancedTransactionWithDimo": "高度なトランザクションを実行"
   },
   "list": {
-    "subtitle": "Login with DIMOコンフィギュレーター",
-    "newConfiguration": "新しい構成",
-    "intro": "車両オーナーがアプリケーションにデータの権限を付与するには、車両共有リンクが必要です。<docsLink>LIWDでconfigurationIdを使用する方法を見る</docsLink>"
+    "newConfiguration": "新しい共有構成",
+    "intro": "車両オーナーは、共有構成のリンクからアプリケーションにデータの権限を付与します。<docsLink>Login with DIMOにconfigurationIdを渡す方法を見る</docsLink>"
   },
-  "licenseLoadError": "ライセンスの詳細の取得中にエラーが発生しました",
   "table": {
     "loading": "読み込み中…",
     "loadError": "構成を読み込めませんでした。",
@@ -35,12 +27,12 @@
     "deleteFailed": "構成を削除できませんでした"
   },
   "new": {
-    "subtitle": "新しい構成",
+    "subtitle": "新しい共有構成",
     "created": "構成を作成しました",
     "createFailed": "構成を作成できませんでした。もう一度お試しください。"
   },
   "edit": {
-    "subtitle": "構成を編集",
+    "subtitle": "共有構成を編集",
     "updated": "構成を更新しました",
     "updateFailed": "構成を更新できませんでした。もう一度お試しください。",
     "loadFailed": "この構成を読み込めませんでした。"
@@ -67,8 +59,8 @@
       "redirectUri": "リダイレクトURI",
       "redirectUriRequired": "リダイレクトURIは必須です",
       "select": "選択してください",
-      "noRedirectUri": "このライセンスにはまだリダイレクトURIがないため、構成を保存できません。ライセンスの「構成」タブで追加してください。",
-      "goToConfigTab": "「構成」タブに移動",
+      "noRedirectUri": "このライセンスにはまだリダイレクトURIがないため、構成を保存できません。ライセンスの「開発者アクセス」タブで追加してください。",
+      "goToConfigTab": "「開発者アクセス」タブに移動",
       "expirationDate": "有効期限",
       "expirationDateSharingOnly": "有効期限（共有のみ）",
       "expirationDateRequired": "有効期限は必須です",

@@ -7,9 +7,9 @@ jest.mock('@/hooks/subjects/useSubjectQuery', () => ({
   useSubjectQuery: jest.fn(),
 }));
 import { useSubjectQuery } from '@/hooks/subjects/useSubjectQuery';
-import { SummaryTab } from '@/app/vehicles/[tokenId]/components/tabs/SummaryTab';
+import { SummaryTab } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/SummaryTab';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const vehicle = {

@@ -4,9 +4,9 @@ import { render, screen, fireEvent } from '@testing-library/react';
 jest.mock('@/hooks/subjects/useSubjectQuery', () => ({ useSubjectQuery: jest.fn() }));
 import { useSubjectQuery } from '@/hooks/subjects/useSubjectQuery';
 import { DataApiError } from '@/services/subjects/client';
-import { DocumentsTab } from '@/app/vehicles/[tokenId]/components/tabs/DocumentsTab';
+import { DocumentsTab } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/DocumentsTab';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const vehicle = {

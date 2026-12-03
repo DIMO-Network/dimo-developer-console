@@ -18,10 +18,6 @@
       "webhooks": {
         "label": "Webhook",
         "description": "建立及管理Webhook事件訂閱"
-      },
-      "vehicles": {
-        "label": "車輛",
-        "description": "查看每輛共享車輛傳送的資料，並瀏覽其原始事件"
       }
     }
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SourceRail } from '@/app/vehicles/[tokenId]/components/SourceRail';
+import { SourceRail } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SourceRail';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
 
 const NOW = Date.parse('2026-09-29T20:49:00Z');

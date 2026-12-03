@@ -2,15 +2,18 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 
 jest.mock('@/hooks/subjects/useSubjectQuery', () => ({ useSubjectQuery: jest.fn() }));
-jest.mock('@/app/vehicles/[tokenId]/components/tabs/SignalChart', () => ({
-  SignalChart: ({ name, points }: { name: string; points: unknown[] }) => (
-    <div data-testid={`chart-${name}`}>{points.length} points</div>
-  ),
-}));
+jest.mock(
+  '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/SignalChart',
+  () => ({
+    SignalChart: ({ name, points }: { name: string; points: unknown[] }) => (
+      <div data-testid={`chart-${name}`}>{points.length} points</div>
+    ),
+  }),
+);
 import { useSubjectQuery } from '@/hooks/subjects/useSubjectQuery';
-import { SignalsTab } from '@/app/vehicles/[tokenId]/components/tabs/SignalsTab';
+import { SignalsTab } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/tabs/SignalsTab';
 import { buildVehicleGraph, type VehicleDetail } from '@/services/subjects/graph';
-import type { SubjectContext } from '@/app/vehicles/[tokenId]/components/SubjectView';
+import type { SubjectContext } from '@/app/license/[tokenId]/vehicles/[vehicleTokenId]/components/SubjectView';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const vehicle = {

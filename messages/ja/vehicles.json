@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "車両 | {appName}",
-    "licensesNeedRedirectUri": "このチームのライセンスには、まずリダイレクトURIが必要です。",
-    "teamNoLicenses": "このチームにはまだ開発者ライセンスがありません。",
-    "addRedirectUri": "ライセンスと共有されている車両を表示するには、ライセンスにリダイレクトURIを追加してください。",
-    "createLicense": "ライセンスと共有されている車両を表示するには、開発者ライセンスを作成してください。",
     "goToLicenses": "ライセンスへ移動",
     "sharedVehicles": "共有された車両",
     "searchPlaceholder": "トークンIDまたは所有者のアドレスで検索",
@@ -13,13 +9,15 @@
     "jwtMessage": "各車両の最終通信日時を表示するには、開発者JWTを生成してください。",
     "licensesError": "開発者ライセンスの取得中に問題が発生しました"
   },
+  "redirect": {
+    "notShared": "この車両は、どのライセンスとも共有されていません。",
+    "licenseNotFound": "そのライセンスが見つかりませんでした。"
+  },
   "header": {
-    "breadcrumb": "パンくずリスト",
-    "vehicles": "車両",
     "fallbackName": "車両{tokenId}",
     "owner": "所有者 <address>{short}</address>",
     "minted": "発行日 {date}",
-    "license": "ライセンス"
+    "alsoSharedWith": "その他の共有先"
   },
   "page": {
     "loadFailed": "この車両の読み込み中に問題が発生しました。",
@@ -72,9 +70,9 @@
     "reconnectWallet": "ウォレットで再接続",
     "errorTitle": "{license}へのアクセスを確認できませんでした。",
     "notSharedTitleLicense": "この車両は{license}と共有されていません",
-    "notSharedTitleAny": "この車両はどのライセンスとも共有されていません",
+    "notSharedTitleThis": "この車両はこのライセンスと共有されていません",
     "notSharedBodyLicense": "所有者がこのライセンスにアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
-    "notSharedBodyAny": "所有者がどのライセンスにもアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
+    "notSharedBodyThis": "所有者がこのライセンスに車両のデータへのアクセスを許可していないため、ここでデータを読み取ることはできません。この車両が共有されているアプリは引き続き確認できます。",
     "viewSharing": "共有を表示",
     "memberExpiredTitle": "{license}への接続の有効期限が切れました",
     "memberConnectTitle": "この車両のデータを読み取るにはウォレットを接続してください",

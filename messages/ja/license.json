@@ -7,41 +7,31 @@
     "teamEmptyBody": "チームのオーナーが作成したライセンスがここに表示されます。"
   },
   "breadcrumbLicenses": "ライセンス",
+  "breadcrumbLabel": "パンくずリスト",
+  "shell": {
+    "tabs": {
+      "vehicles": "車両",
+      "sharing": "共有構成",
+      "branding": "ブランド",
+      "access": "開発者アクセス"
+    },
+    "stats": {
+      "vehicles": "{count, plural, other {#台の車両}}",
+      "credits": "{credits, plural, other {#クレジット使用済み}}",
+      "creditsNeedToken": "使用状況を表示するには開発者JWTを作成してください"
+    },
+    "newSharingLink": "新しい共有構成",
+    "tabsLabel": "ライセンスのセクション"
+  },
   "details": {
     "metadataTitle": "ライセンスの詳細 | {appName}",
-    "breadcrumbDetails": "ライセンスの詳細",
     "loadError": "ライセンスの詳細の取得中にエラーが発生しました",
     "fallbackName": "ライセンス#{tokenId}",
     "rename": "名前を変更",
-    "clientIdCopied": "クライアントIDをコピーしました",
-    "tabs": {
-      "overview": "概要",
-      "config": "構成",
-      "vehicles": "車両",
-      "brand": "ブランド"
-    },
-    "vehiclesConnected": "接続済みの車両",
-    "viewVehicles": "車両を表示 →"
-  },
-  "quickActions": {
-    "label": "クイックアクション",
-    "generateApiKey": "🔑 APIキーを生成",
-    "configureBranding": "🪪 ブランドを設定",
-    "setupSharing": "⚙️ 車両の共有を設定",
-    "docs": "📖 ドキュメント"
+    "clientIdCopied": "クライアントIDをコピーしました"
   },
   "usage": {
-    "creditsUsed": "使用済みクレジット",
-    "generateJwtHint": "使用状況を確認するにはJWTを生成してください",
-    "unavailable": "現在、使用状況を表示できません",
-    "learnAboutCredits": "クレジットについて →"
-  },
-  "vehiclesTab": {
-    "loadError": "車両の読み込み中にエラーが発生しました",
-    "connectedVehicles": "接続済みの車両",
-    "viewList": "車両一覧を表示 →",
-    "vehicleList": "車両一覧",
-    "configureSharing": "共有を設定"
+    "unavailable": "現在、使用状況を表示できません"
   },
   "jwts": {
     "title": "開発者JWT",
@@ -149,7 +139,7 @@
     "memberOff": "ライセンスのオーナーがまだコンソールアクセスをオンにしていません。",
     "notOwnerOnChain": "コンソールウォレットはブロックチェーン上でこのライセンスを所有していないため、コンソールアクセスをオンにできません。",
     "copyJwt": "JWTをコピー",
-    "noRedirectUri": "開発者JWTを作成するには、下でリダイレクトURIを追加してください。",
+    "noRedirectUri": "開発者JWTを作成するには、上でリダイレクトURIを追加してください。",
     "jwtCopied": "JWTをコピーしました",
     "jwtFailed": "JWTを作成できませんでした。もう一度お試しください。"
   },
@@ -178,12 +168,7 @@
     "copied": "APIキーをコピーしました"
   },
   "vehicles": {
-    "metadataTitle": "ライセンス対象の車両 | {appName}",
-    "loadError": "車両の詳細の取得中に問題が発生しました",
-    "breadcrumbVehicles": "車両",
-    "connectedVehicles": "接続済みの車両",
-    "testVehicles": "（{count, plural, other {テスト車両#台}}）",
-    "vehicleDetails": "車両の詳細"
+    "metadataTitle": "ライセンス対象の車両 | {appName}"
   },
   "renounce": {
     "title": "車両へのアクセスを放棄しますか？",
@@ -212,5 +197,18 @@
     },
     "needsJwt": "開発者JWTが必要",
     "unavailable": "利用できません"
+  },
+  "setup": {
+    "title": "このライセンスをセットアップ",
+    "progress": "必須 {done}/{total}",
+    "redirectUri": "リダイレクトURIを追加",
+    "apiKey": "APIキーを作成",
+    "sharingLink": "共有構成を作成",
+    "optional": "任意：Login with DIMOを使用する場合",
+    "done": "完了",
+    "todo": "未完了"
+  },
+  "vehiclesTab": {
+    "emptyBeforeSetup": "車両はまだありません。上でこのライセンスのセットアップを完了すると、車両の接続を開始できます。"
   }
 }

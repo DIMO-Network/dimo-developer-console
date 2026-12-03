@@ -7,7 +7,7 @@ jest.mock('@/actions/configurations', () => ({
   deleteConfiguration: jest.fn(),
 }));
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
-import { ConfigurationList } from '@/app/license/[tokenId]/configurator/components/ConfigurationList';
+import { ConfigurationList } from '@/app/license/[tokenId]/sharing/components/ConfigurationList';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const renderList = (ui: React.ReactElement) =>

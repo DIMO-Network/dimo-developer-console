@@ -7,41 +7,31 @@
     "teamEmptyBody": "團隊擁有者建立的授權會顯示在這裡。"
   },
   "breadcrumbLicenses": "授權",
+  "breadcrumbLabel": "麵包屑導覽",
+  "shell": {
+    "tabs": {
+      "vehicles": "車輛",
+      "sharing": "共享組態",
+      "branding": "品牌",
+      "access": "開發者存取"
+    },
+    "stats": {
+      "vehicles": "{count, plural, other {#輛車}}",
+      "credits": "{credits, plural, other {已使用#點數}}",
+      "creditsNeedToken": "建立開發者JWT以查看用量"
+    },
+    "newSharingLink": "新增共享組態",
+    "tabsLabel": "授權分區"
+  },
   "details": {
     "metadataTitle": "授權詳細資訊 | {appName}",
-    "breadcrumbDetails": "授權詳細資訊",
     "loadError": "擷取授權詳細資訊時發生錯誤",
     "fallbackName": "授權#{tokenId}",
     "rename": "重新命名",
-    "clientIdCopied": "已複製用戶端ID！",
-    "tabs": {
-      "overview": "總覽",
-      "config": "設定檔",
-      "vehicles": "車輛",
-      "brand": "品牌"
-    },
-    "vehiclesConnected": "已連接的車輛",
-    "viewVehicles": "檢視車輛 →"
-  },
-  "quickActions": {
-    "label": "快速動作",
-    "generateApiKey": "🔑 產生API金鑰",
-    "configureBranding": "🪪 設定品牌",
-    "setupSharing": "⚙️ 設定車輛共享",
-    "docs": "📖 說明文件"
+    "clientIdCopied": "已複製用戶端ID！"
   },
   "usage": {
-    "creditsUsed": "已使用點數",
-    "generateJwtHint": "產生JWT即可查看用量",
-    "unavailable": "目前無法取得用量",
-    "learnAboutCredits": "了解點數 →"
-  },
-  "vehiclesTab": {
-    "loadError": "載入車輛時發生錯誤",
-    "connectedVehicles": "已連接的車輛",
-    "viewList": "檢視車輛清單 →",
-    "vehicleList": "車輛清單",
-    "configureSharing": "設定共享"
+    "unavailable": "目前無法取得用量"
   },
   "jwts": {
     "title": "開發者JWT",
@@ -149,7 +139,7 @@
     "memberOff": "授權擁有者尚未開啟主控台存取權限。",
     "notOwnerOnChain": "您的主控台錢包在鏈上並未擁有此授權，因此無法開啟主控台存取權限。",
     "copyJwt": "複製JWT",
-    "noRedirectUri": "請在下方新增重新導向URI，以產生開發者JWT。",
+    "noRedirectUri": "請在上方新增重新導向URI，以產生開發者JWT。",
     "jwtCopied": "已複製JWT！",
     "jwtFailed": "無法產生JWT，請再試一次。"
   },
@@ -178,12 +168,7 @@
     "copied": "已複製API金鑰！"
   },
   "vehicles": {
-    "metadataTitle": "授權車輛 | {appName}",
-    "loadError": "擷取車輛詳細資料時發生錯誤",
-    "breadcrumbVehicles": "車輛",
-    "connectedVehicles": "已連接的車輛",
-    "testVehicles": "（{count, plural, other {#輛測試車輛}}）",
-    "vehicleDetails": "車輛詳細資料"
+    "metadataTitle": "授權車輛 | {appName}"
   },
   "renounce": {
     "title": "要放棄車輛存取權限嗎？",
@@ -212,5 +197,18 @@
     },
     "needsJwt": "需要開發者JWT",
     "unavailable": "無法使用"
+  },
+  "setup": {
+    "title": "設定此授權",
+    "progress": "必要 {done}/{total}",
+    "redirectUri": "新增重新導向URI",
+    "apiKey": "建立API金鑰",
+    "sharingLink": "建立共享組態",
+    "optional": "選填：如果您使用Login with DIMO",
+    "done": "已完成",
+    "todo": "待辦"
+  },
+  "vehiclesTab": {
+    "emptyBeforeSetup": "目前還沒有車輛。請先完成上方此授權的設定，再開始連接車輛。"
   }
 }

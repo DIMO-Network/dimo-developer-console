@@ -124,8 +124,9 @@ export class LocalDeveloperLicense {
     return this.gqlDeveloperLicense.alias || this.gqlDeveloperLicense.clientId;
   }
 
-  get firstRedirectURI() {
-    return this.gqlDeveloperLicense.redirectURIs.nodes[0].uri;
+  // '' on a new license: it has no redirect URI until its owner adds one.
+  get firstRedirectURI(): string {
+    return this.gqlDeveloperLicense.redirectURIs.nodes[0]?.uri ?? '';
   }
 
   get tokenId(): number | null {

@@ -11,8 +11,9 @@ jest.mock('@/hooks/useHasDeveloperLicenses', () => ({
 }));
 jest.mock('@/hooks/useTeam', () => ({ useTeam: () => mockTeam() }));
 const replace = jest.fn();
+const mockPath = { current: '/home' };
 jest.mock('next/navigation', () => ({
-  usePathname: () => '/home',
+  usePathname: () => mockPath.current,
   useRouter: () => ({ replace }),
 }));
 jest.mock('@/components/TeamSwitcher', () => ({ TeamSwitcher: () => null }));
@@ -157,6 +158,30 @@ describe('Menu Connections link', () => {
     });
     renderMenu();
     expect(screen.queryByRole('link', { name: /Connections/ })).toBeNull();
+  });
+
+  it('has no standalone Vehicles link', () => {
+    mockLicenses.mockReturnValue({
+      hasDeveloperLicenses: true,
+      loading: false,
+      error: undefined,
+    });
+    renderMenu();
+    expect(screen.queryByRole('link', { name: /Vehicles/ })).toBeNull();
+  });
+
+  it('highlights Licenses on every page inside a license', () => {
+    mockPath.current = '/license/42/sharing';
+    mockLicenses.mockReturnValue({
+      hasDeveloperLicenses: true,
+      loading: false,
+      error: undefined,
+    });
+    renderMenu();
+    mockPath.current = '/home';
+    expect(screen.getByRole('link', { name: /Licenses/ }).parentElement).toHaveClass(
+      'bg-nav-active',
+    );
   });
 
   it('hides Connections from a member whatever the count', () => {

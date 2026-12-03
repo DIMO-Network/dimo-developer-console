@@ -7,41 +7,31 @@
     "teamEmptyBody": "Licenses the team owner creates show up here."
   },
   "breadcrumbLicenses": "Licenses",
+  "breadcrumbLabel": "Breadcrumb",
+  "shell": {
+    "tabs": {
+      "vehicles": "Vehicles",
+      "sharing": "Sharing configurations",
+      "branding": "Branding",
+      "access": "Developer access"
+    },
+    "stats": {
+      "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
+      "credits": "{credits, plural, one {# credit used} other {# credits used}}",
+      "creditsNeedToken": "Create a developer JWT to see usage"
+    },
+    "newSharingLink": "New sharing configuration",
+    "tabsLabel": "License sections"
+  },
   "details": {
     "metadataTitle": "License Details | {appName}",
-    "breadcrumbDetails": "License details",
     "loadError": "There was an error fetching the license details",
     "fallbackName": "License #{tokenId}",
     "rename": "Rename",
-    "clientIdCopied": "Client ID copied!",
-    "tabs": {
-      "overview": "Overview",
-      "config": "Config",
-      "vehicles": "Vehicles",
-      "brand": "Brand"
-    },
-    "vehiclesConnected": "Vehicles connected",
-    "viewVehicles": "View vehicles →"
-  },
-  "quickActions": {
-    "label": "Quick actions",
-    "generateApiKey": "🔑 Generate API key",
-    "configureBranding": "🪪 Configure branding",
-    "setupSharing": "⚙️ Setup vehicle sharing",
-    "docs": "📖 Docs"
+    "clientIdCopied": "Client ID copied!"
   },
   "usage": {
-    "creditsUsed": "Credits used",
-    "generateJwtHint": "Generate a JWT to see usage",
-    "unavailable": "Usage unavailable right now",
-    "learnAboutCredits": "Learn about credits →"
-  },
-  "vehiclesTab": {
-    "loadError": "Error loading vehicles",
-    "connectedVehicles": "Connected vehicles",
-    "viewList": "View vehicle list →",
-    "vehicleList": "Vehicle list",
-    "configureSharing": "Configure sharing"
+    "unavailable": "Usage unavailable right now"
   },
   "jwts": {
     "title": "Developer JWTs",
@@ -149,7 +139,7 @@
     "memberOff": "The license owner hasn't turned on console access yet.",
     "notOwnerOnChain": "Your console wallet doesn't own this license on-chain, so it can't turn on console access.",
     "copyJwt": "Copy JWT",
-    "noRedirectUri": "Add a redirect URI below to make developer JWTs.",
+    "noRedirectUri": "Add a redirect URI above to make developer JWTs.",
     "jwtCopied": "JWT copied!",
     "jwtFailed": "Couldn't make a JWT. Try again."
   },
@@ -178,12 +168,7 @@
     "copied": "API key copied!"
   },
   "vehicles": {
-    "metadataTitle": "Licensed vehicles | {appName}",
-    "loadError": "Something went wrong fetching the vehicle details",
-    "breadcrumbVehicles": "Vehicles",
-    "connectedVehicles": "Connected vehicles",
-    "testVehicles": "({count, plural, one {# test vehicle} other {# test vehicles}})",
-    "vehicleDetails": "Vehicle details"
+    "metadataTitle": "Licensed vehicles | {appName}"
   },
   "renounce": {
     "title": "Renounce vehicle access?",
@@ -212,5 +197,18 @@
     },
     "needsJwt": "Needs a developer JWT",
     "unavailable": "Unavailable"
+  },
+  "setup": {
+    "title": "Set up this license",
+    "progress": "{done} of {total} required",
+    "redirectUri": "Add a redirect URI",
+    "apiKey": "Create an API key",
+    "sharingLink": "Create a sharing configuration",
+    "optional": "Optional: if you use Login with DIMO",
+    "done": "Done",
+    "todo": "To do"
+  },
+  "vehiclesTab": {
+    "emptyBeforeSetup": "No vehicles yet. Finish setting up this license above to start connecting vehicles."
   }
 }

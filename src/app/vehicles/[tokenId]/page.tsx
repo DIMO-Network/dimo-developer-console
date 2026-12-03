@@ -1,17 +1,15 @@
-'use client';
-import { Suspense, use } from 'react';
-import { Loader } from '@/components/Loader';
-import { VehiclePage } from './components/VehiclePage';
+import { Suspense } from 'react';
+import { VehicleRedirect } from '../components/VehicleRedirect';
 
-export default function VehicleDetailPage({
+export default async function VehicleDetailPage({
   params,
 }: {
   params: Promise<{ tokenId: string }>;
 }) {
-  const { tokenId } = use(params);
+  const { tokenId } = await params;
   return (
-    <Suspense fallback={<Loader isLoading />}>
-      <VehiclePage tokenId={Number(tokenId)} />
+    <Suspense fallback={null}>
+      <VehicleRedirect tokenId={tokenId} />
     </Suspense>
   );
 }

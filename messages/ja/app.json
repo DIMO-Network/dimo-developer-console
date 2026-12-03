@@ -18,10 +18,6 @@
       "webhooks": {
         "label": "Webhook",
         "description": "Webhookイベントの登録を作成・管理"
-      },
-      "vehicles": {
-        "label": "車両",
-        "description": "共有された各車両が送信するデータを確認し、生のイベントを閲覧"
       }
     }
   },

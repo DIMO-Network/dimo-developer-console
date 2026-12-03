@@ -1,10 +1,6 @@
 {
   "list": {
     "metadataTitle": "车辆 | {appName}",
-    "licensesNeedRedirectUri": "此团队的许可证需要先设置重定向URI。",
-    "teamNoLicenses": "此团队还没有开发者许可证。",
-    "addRedirectUri": "为您的许可证添加重定向URI，即可查看与其共享的车辆。",
-    "createLicense": "创建开发者许可证，即可查看与其共享的车辆。",
     "goToLicenses": "前往许可证",
     "sharedVehicles": "共享的车辆",
     "searchPlaceholder": "按Token ID或所有者地址搜索",
@@ -13,13 +9,15 @@
     "jwtMessage": "生成开发者JWT，即可查看每辆车的最后在线时间。",
     "licensesError": "获取您的开发者许可证时出现问题"
   },
+  "redirect": {
+    "notShared": "此车辆未与您的任何许可证共享。",
+    "licenseNotFound": "我们找不到该许可证。"
+  },
   "header": {
-    "breadcrumb": "面包屑导航",
-    "vehicles": "车辆",
     "fallbackName": "车辆{tokenId}",
     "owner": "所有者<address>{short}</address>",
     "minted": "铸造于{date}",
-    "license": "许可证"
+    "alsoSharedWith": "还共享给"
   },
   "page": {
     "loadFailed": "加载此车辆时出了点问题。",
@@ -72,9 +70,9 @@
     "reconnectWallet": "使用钱包重新连接",
     "errorTitle": "我们无法检查您对{license}的访问权限。",
     "notSharedTitleLicense": "此车辆未与{license}共享",
-    "notSharedTitleAny": "此车辆未与您的任何许可证共享",
+    "notSharedTitleThis": "此车辆未与此许可证共享",
     "notSharedBodyLicense": "所有者尚未授予此许可证访问权限，因此无法在此读取其数据。您仍可查看它与哪些应用共享。",
-    "notSharedBodyAny": "所有者尚未授予您的任何许可证访问权限，因此无法在此读取其数据。您仍可查看它与哪些应用共享。",
+    "notSharedBodyThis": "所有者尚未授予此许可证访问此车辆数据的权限，因此无法在此读取。您仍可查看它与哪些应用共享。",
     "viewSharing": "查看共享",
     "memberExpiredTitle": "您与{license}的连接已过期",
     "memberConnectTitle": "连接您的钱包以查看此车辆",
