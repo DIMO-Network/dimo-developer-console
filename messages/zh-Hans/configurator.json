@@ -10,9 +10,8 @@
     "ExecuteAdvancedTransactionWithDimo": "执行高级交易"
   },
   "list": {
-    "subtitle": "Login with DIMO配置器",
     "newConfiguration": "新建共享配置",
-    "intro": "车主通过共享配置的链接向您的应用授予数据权限。<docsLink>了解如何在LIWD中使用configurationId</docsLink>"
+    "intro": "车主通过共享配置的链接向您的应用授予数据权限。<docsLink>了解如何将configurationId传给Login with DIMO</docsLink>"
   },
   "table": {
     "loading": "加载中…",

@@ -139,7 +139,7 @@
     "memberOff": "授權擁有者尚未開啟主控台存取權限。",
     "notOwnerOnChain": "您的主控台錢包在鏈上並未擁有此授權，因此無法開啟主控台存取權限。",
     "copyJwt": "複製JWT",
-    "noRedirectUri": "請在下方新增重新導向URI，以產生開發者JWT。",
+    "noRedirectUri": "請在上方新增重新導向URI，以產生開發者JWT。",
     "jwtCopied": "已複製JWT！",
     "jwtFailed": "無法產生JWT，請再試一次。"
   },
@@ -200,7 +200,7 @@
   },
   "setup": {
     "title": "設定此授權",
-    "progress": "{done}/{total}",
+    "progress": "必要 {done}/{total}",
     "redirectUri": "新增重新導向URI",
     "apiKey": "建立API金鑰",
     "sharingLink": "建立共享組態",

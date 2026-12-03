@@ -120,7 +120,7 @@ export const buildColumns = (
       const isSimulated = simulatedTokenIds.has(tokenId);
       return (
         <span className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
-          <span>
+          <span className="break-normal">
             {definition?.make} {definition?.model} {definition?.year}
           </span>
           {isSimulated && (

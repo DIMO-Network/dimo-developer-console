@@ -10,9 +10,8 @@
     "ExecuteAdvancedTransactionWithDimo": "Ejecutar transacción avanzada"
   },
   "list": {
-    "subtitle": "Configurador de Login with DIMO",
     "newConfiguration": "Nueva configuración para compartir",
-    "intro": "Los propietarios de vehículos otorgan permisos de datos a tu aplicación mediante el enlace de una configuración para compartir. <docsLink>Aprende a usar el configurationId con LIWD</docsLink>"
+    "intro": "Los propietarios de vehículos otorgan permisos de datos a tu aplicación mediante el enlace de una configuración para compartir. <docsLink>Aprende a pasar el configurationId a Login with DIMO</docsLink>"
   },
   "table": {
     "loading": "Cargando…",

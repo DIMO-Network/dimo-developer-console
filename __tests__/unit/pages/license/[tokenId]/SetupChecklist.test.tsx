@@ -155,7 +155,7 @@ describe('SetupChecklist', () => {
   it('shows progress and links the next step', async () => {
     await setup();
     expect(screen.getByText('Set up this license')).toBeInTheDocument();
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Add a redirect URI/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Create an API key/ })).toHaveAttribute(
       'href',
@@ -198,7 +198,7 @@ describe('SetupChecklist', () => {
   it('does not read a registry error as still loading', async () => {
     mockRegistry.mockReturnValue(failedRegistry());
     await setup();
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
   });
 
   it('ignores the registry for a member key only once it has loaded', async () => {
@@ -206,7 +206,7 @@ describe('SetupChecklist', () => {
       loadedRegistry({ '0xkey': { kind: 'MEMBER', signerAddress: '0xkey' } }),
     );
     await setup({ signers: ['0xKEY'] });
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
   });
 
   describe('with no team to read the registry for', () => {
@@ -217,7 +217,7 @@ describe('SetupChecklist', () => {
       mockTeam.mockReturnValue({ ...noTeam, isLoading: false, activeTeam: null });
       mockRegistry.mockReturnValue(disabledRegistry);
       await setup();
-      expect(screen.getByText('1 of 2')).toBeInTheDocument();
+      expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
     });
 
     it('counts the Identity signers, so one key and one URI is done', async () => {
@@ -240,12 +240,12 @@ describe('SetupChecklist', () => {
     expect(screen.queryByText('Set up this license')).toBeNull();
     cleanup();
     await setup({ uris: [], signers: ['0xKEY'] });
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
   });
 
   it('shows the redirect step done through the overlay', async () => {
     await setup({ uris: [], extra: <RecordUri uri="https://new" /> });
-    expect(screen.getByText('1 of 2')).toBeInTheDocument();
+    expect(screen.getByText('1 of 2 required')).toBeInTheDocument();
   });
 
   it('tells an empty Vehicles tab to finish setup first', async () => {

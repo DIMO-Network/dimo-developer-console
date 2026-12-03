@@ -139,7 +139,7 @@
     "memberOff": "许可证所有者尚未开启控制台访问权限。",
     "notOwnerOnChain": "您的控制台钱包在链上并不拥有此许可证，因此无法开启控制台访问权限。",
     "copyJwt": "复制JWT",
-    "noRedirectUri": "请在下方添加重定向URI，以生成开发者JWT。",
+    "noRedirectUri": "请在上方添加重定向URI，以生成开发者JWT。",
     "jwtCopied": "JWT已复制！",
     "jwtFailed": "无法生成JWT，请重试。"
   },
@@ -200,7 +200,7 @@
   },
   "setup": {
     "title": "设置此许可证",
-    "progress": "{done}/{total}",
+    "progress": "必需 {done}/{total}",
     "redirectUri": "添加重定向URI",
     "apiKey": "创建API密钥",
     "sharingLink": "创建共享配置",

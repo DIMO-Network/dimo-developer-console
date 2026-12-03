@@ -81,12 +81,13 @@ describe('HeaderStats', () => {
     expect(screen.queryByText('1 credits used')).not.toBeInTheDocument();
   });
 
-  it('asks for a developer token, on Developer access, when there is none', () => {
+  it('asks for a developer JWT, on Developer access, when there is none', () => {
     mockDevJwts.authenticated = false;
     renderStats();
-    expect(screen.getByText('—')).toBeInTheDocument();
+    // The call to action stands in for the number: no dash ahead of it.
+    expect(screen.queryByText('—')).toBeNull();
     expect(
-      screen.getByRole('link', { name: 'Create a developer token to see usage' }),
+      screen.getByRole('link', { name: 'Create a developer JWT to see usage' }),
     ).toHaveAttribute('href', '/license/42/access');
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -97,7 +98,7 @@ describe('HeaderStats', () => {
     mockFlags.dataAccess = true;
     renderStats(false);
     expect(
-      screen.getByRole('link', { name: 'Create a developer token to see usage' }),
+      screen.getByRole('link', { name: 'Create a developer JWT to see usage' }),
     ).toHaveAttribute('href', '/license/42/vehicles');
   });
 
@@ -105,8 +106,8 @@ describe('HeaderStats', () => {
     mockDevJwts.authenticated = false;
     mockTeam.isMember = true;
     renderStats(false);
-    expect(screen.queryByRole('link', { name: /developer token/ })).toBeNull();
-    expect(screen.getByText('Create a developer token to see usage')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /developer JWT/ })).toBeNull();
+    expect(screen.getByText('Create a developer JWT to see usage')).toBeInTheDocument();
   });
 
   // An outage used to read as a license that had used nothing.

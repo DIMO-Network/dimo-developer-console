@@ -18,7 +18,7 @@
     "stats": {
       "vehicles": "{count, plural, one {# vehicle} other {# vehicles}}",
       "credits": "{credits, plural, one {# credit used} other {# credits used}}",
-      "creditsNeedToken": "Create a developer token to see usage"
+      "creditsNeedToken": "Create a developer JWT to see usage"
     },
     "newSharingLink": "New sharing configuration",
     "tabsLabel": "License sections"
@@ -139,7 +139,7 @@
     "memberOff": "The license owner hasn't turned on console access yet.",
     "notOwnerOnChain": "Your console wallet doesn't own this license on-chain, so it can't turn on console access.",
     "copyJwt": "Copy JWT",
-    "noRedirectUri": "Add a redirect URI below to make developer JWTs.",
+    "noRedirectUri": "Add a redirect URI above to make developer JWTs.",
     "jwtCopied": "JWT copied!",
     "jwtFailed": "Couldn't make a JWT. Try again."
   },
@@ -200,7 +200,7 @@
   },
   "setup": {
     "title": "Set up this license",
-    "progress": "{done} of {total}",
+    "progress": "{done} of {total} required",
     "redirectUri": "Add a redirect URI",
     "apiKey": "Create an API key",
     "sharingLink": "Create a sharing configuration",

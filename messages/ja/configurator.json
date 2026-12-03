@@ -10,9 +10,8 @@
     "ExecuteAdvancedTransactionWithDimo": "高度なトランザクションを実行"
   },
   "list": {
-    "subtitle": "Login with DIMOコンフィギュレーター",
     "newConfiguration": "新しい共有構成",
-    "intro": "車両オーナーは、共有構成のリンクからアプリケーションにデータの権限を付与します。<docsLink>LIWDでconfigurationIdを使用する方法を見る</docsLink>"
+    "intro": "車両オーナーは、共有構成のリンクからアプリケーションにデータの権限を付与します。<docsLink>Login with DIMOにconfigurationIdを渡す方法を見る</docsLink>"
   },
   "table": {
     "loading": "読み込み中…",

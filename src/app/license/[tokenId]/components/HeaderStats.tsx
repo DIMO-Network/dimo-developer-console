@@ -79,7 +79,6 @@ const CreditsUsed = ({ tokenId, clientId, isOwner }: Props & { isOwner: boolean 
     const tokenTab = isOwner ? 'access' : vehiclesVisible ? 'vehicles' : null;
     return (
       <span className="license-header__stat">
-        <span>—</span>
         {tokenTab ? (
           <Link
             href={licenseHref(tokenId, tokenTab)}

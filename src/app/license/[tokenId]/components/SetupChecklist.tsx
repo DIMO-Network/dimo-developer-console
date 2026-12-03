@@ -23,19 +23,36 @@ export const SetupChecklist = () => {
       <ul className="flex flex-col gap-2">
         {progress.steps.map((step) => (
           <li key={step.id}>
-            <Link href={step.href} className="flex items-center gap-3 text-body text-fg">
-              {step.done ? (
-                <CheckIcon />
-              ) : (
-                <span className="h-4 w-4 rounded-full border border-muted" aria-hidden />
-              )}
+            {/* Done steps step back so the ones left stand out; the optional
+                note wraps under its step on a phone. */}
+            <Link
+              href={step.href}
+              className="group flex w-fit items-start gap-3 text-body"
+            >
+              <span className="mt-[3px] flex shrink-0" aria-hidden>
+                {step.done ? (
+                  <CheckIcon />
+                ) : (
+                  <span className="h-4 w-4 rounded-full border border-muted" />
+                )}
+              </span>
               <span className="sr-only">
                 {t(step.done ? 'setup.done' : 'setup.todo')}
               </span>
-              <span>{t(`setup.${step.id}`)}</span>
-              {!step.required && (
-                <span className="text-label text-muted">{t('setup.optional')}</span>
-              )}
+              <span className="flex flex-wrap items-baseline gap-x-2">
+                <span
+                  className={
+                    step.done
+                      ? 'text-muted transition-colors group-hover:text-fg'
+                      : 'text-fg underline-offset-4 group-hover:underline'
+                  }
+                >
+                  {t(`setup.${step.id}`)}
+                </span>
+                {!step.required && (
+                  <span className="text-label text-muted">{t('setup.optional')}</span>
+                )}
+              </span>
             </Link>
           </li>
         ))}

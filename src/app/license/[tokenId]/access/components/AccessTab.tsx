@@ -8,9 +8,10 @@ export const AccessTab = () => {
   const { license, refetch } = useLicenseShell();
   return (
     <>
+      {/* Setup order: API keys and developer JWTs are made for a redirect URI. */}
+      <RedirectUris license={license} refetch={refetch} />
       <Signers license={license} refetch={refetch} />
       <DeveloperJwts license={license} />
-      <RedirectUris license={license} refetch={refetch} />
     </>
   );
 };

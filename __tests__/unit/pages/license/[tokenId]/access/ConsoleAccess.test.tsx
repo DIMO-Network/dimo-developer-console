@@ -93,7 +93,7 @@ describe('ConsoleAccess Copy JWT', () => {
     );
     expect(screen.getByRole('button', { name: 'Copy JWT' })).toBeDisabled();
     expect(
-      screen.getByText('Add a redirect URI below to make developer JWTs.'),
+      screen.getByText('Add a redirect URI above to make developer JWTs.'),
     ).toBeInTheDocument();
   });
 

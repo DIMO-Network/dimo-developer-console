@@ -10,9 +10,8 @@
     "ExecuteAdvancedTransactionWithDimo": "執行進階交易"
   },
   "list": {
-    "subtitle": "Login with DIMO組態工具",
     "newConfiguration": "新增共享組態",
-    "intro": "車主透過共享組態的連結，將資料權限授予您的應用程式。<docsLink>了解如何搭配LIWD使用configurationId</docsLink>"
+    "intro": "車主透過共享組態的連結，將資料權限授予您的應用程式。<docsLink>了解如何將configurationId傳給Login with DIMO</docsLink>"
   },
   "table": {
     "loading": "載入中…",
