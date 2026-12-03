@@ -136,8 +136,8 @@
     "sharingUnavailable": "無法取得共享狀態",
     "configurations": "{count, plural, other {#個共享組態}} →",
     "sharingCopied": "已複製共享連結",
-    "sharingLink": "車輛共享連結",
-    "notConfigured": "尚未設定，立即設定車輛共享 →",
+    "sharingLink": "複製共享連結",
+    "notConfigured": "建立共享組態 →",
     "details": "授權詳細資訊"
   },
   "menu": {

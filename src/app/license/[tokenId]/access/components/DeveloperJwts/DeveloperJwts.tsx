@@ -109,7 +109,7 @@ export const DeveloperJwts: FC<Props> = ({ license }) => {
       name: 'createdAt',
       label: t('jwts.columns.createdAt'),
       render: (item: { createdAt: number }) => (
-        <span>{formatDateTime(item.createdAt)}</span>
+        <span className="break-normal">{formatDateTime(item.createdAt)}</span>
       ),
     },
     {
@@ -119,7 +119,7 @@ export const DeveloperJwts: FC<Props> = ({ license }) => {
         try {
           const { exp } = jwtDecode<{ exp?: number }>(item.token);
           if (exp) {
-            return <span>{formatDateTime(exp * 1000)}</span>;
+            return <span className="break-normal">{formatDateTime(exp * 1000)}</span>;
           }
           return <span>{t('jwts.unknownExpiry')}</span>;
         } catch {

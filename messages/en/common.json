@@ -136,8 +136,8 @@
     "sharingUnavailable": "Sharing status unavailable",
     "configurations": "{count, plural, one {# sharing configuration} other {# sharing configurations}} →",
     "sharingCopied": "Sharing link copied",
-    "sharingLink": "Vehicle sharing link",
-    "notConfigured": "Not configured — set up vehicle sharing →",
+    "sharingLink": "Copy sharing link",
+    "notConfigured": "Create a sharing configuration →",
     "details": "License details"
   },
   "menu": {

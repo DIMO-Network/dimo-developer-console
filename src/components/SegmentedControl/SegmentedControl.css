@@ -1,10 +1,12 @@
 @reference '../../app/globals.css';
 
 .segmented-control {
-  @apply flex w-fit flex-row gap-0.5 rounded-full bg-control p-[3px];
+  /* Wider than a phone (the sign-in language picker): scroll, like the
+     license tabs, rather than break labels letter by letter. */
+  @apply flex w-fit max-w-full flex-row gap-0.5 overflow-x-auto rounded-full bg-control p-[3px];
 
   .segment {
-    @apply flex cursor-pointer flex-col rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] text-muted transition-colors hover:text-fg;
+    @apply flex shrink-0 cursor-pointer flex-col whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] text-muted transition-colors hover:text-fg;
   }
 
   .selected {

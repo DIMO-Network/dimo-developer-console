@@ -477,13 +477,17 @@ const SignersComponent: FC<Props> = ({ license, refetch }) => {
   });
 
   const renderEnabledAt = (item: SignerRow) =>
-    item.enabledAt
-      ? format.dateTime(new Date(item.enabledAt), {
+    item.enabledAt ? (
+      <span className="whitespace-nowrap">
+        {format.dateTime(new Date(item.enabledAt), {
           year: 'numeric',
           month: 'numeric',
           day: 'numeric',
-        })
-      : '—';
+        })}
+      </span>
+    ) : (
+      '—'
+    );
 
   return (
     <div className="flex flex-col gap-4 rounded-card bg-card p-4 text-fg">
@@ -523,6 +527,7 @@ const SignersComponent: FC<Props> = ({ license, refetch }) => {
                 {
                   name: 'address',
                   label: t('signers.signerAddress'),
+                  className: 'pr-4',
                   CustomHeader: <SignerAddressHeader key="header-addr" />,
                   render: (item: SignerRow) => (
                     <div className="flex items-center gap-2">
@@ -541,7 +546,7 @@ const SignersComponent: FC<Props> = ({ license, refetch }) => {
                 {
                   name: 'enabledAt',
                   label: t('signers.enabledOn'),
-                  className: 'hidden md:table-cell',
+                  className: 'hidden pr-4 md:table-cell',
                   render: renderEnabledAt,
                 },
                 {
