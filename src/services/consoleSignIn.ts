@@ -5,7 +5,7 @@ import { completeUserData, createNewUser } from '@/app/sign-up/actions';
 import { SignUpRefusedError } from '@/app/sign-up/signUpResult';
 import { passkeyClient } from '@/config/turnkey';
 import config from '@/config';
-import { initOtpLogin, otpLogin } from '@/services/globalAccount';
+import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 import { getTurnkeyClient, getTurnkeyWalletAddress } from '@/services/turnkey';
 import { getKernelAccount } from '@/services/zerodev';
 import { readSession, writeSession } from '@/utils/globalAccountSession';
@@ -28,7 +28,9 @@ export interface ConsoleAccount {
 }
 
 // A Turnkey session key: the bundle, the key it was encrypted to, how long it
-// lasts and when the console treats it as expired.
+// lasts and when the console treats it as expired. Since Turnkey's current
+// sign-ins the session key is one the console made, wrapped as a bundle here
+// (sessionKeyBundle) so every reader of a session stays as it was.
 export interface TurnkeyCredential {
   credentialBundle: string;
   privateKey: string;
@@ -38,35 +40,46 @@ export interface TurnkeyCredential {
 
 const nowInSeconds = () => Math.ceil(Date.now() / 1000);
 
-// The browser's passkey prompt. Counted from before the prompt, so the console
-// never thinks the key lives longer than it does.
+// The browser's passkey prompt: one stamp of STAMP_LOGIN makes a key of the
+// console's own the session's API key (the legacy read-write session had
+// Turnkey make one and send it back in a bundle). Counted from before the
+// prompt, so the console never thinks the key lives longer than it does.
 export const passkeyCredential = async (
   subOrganizationId: string,
 ): Promise<TurnkeyCredential | null> => {
   const key = generateP256KeyPair();
   const expiry = nowInSeconds() + PASSKEY_SESSION_SECONDS;
-  // A window in seconds, not a point in time: the key lasts as long as the
-  // console session.
-  const { credentialBundle } = await passkeyClient.createReadWriteSession({
+  const { session } = await passkeyClient.stampLogin({
     organizationId: subOrganizationId,
-    targetPublicKey: key.publicKeyUncompressed,
+    // Compressed: the form the stamper signs with, and Turnkey keeps API keys in.
+    publicKey: key.publicKey,
+    // A window in seconds, not a point in time: the key lasts as long as the
+    // console session.
     expirationSeconds: String(PASSKEY_SESSION_SECONDS),
+    // As the read-write session did: other sessions of the user stay.
+    invalidateExisting: false,
   });
-  if (isEmpty(credentialBundle)) return null;
+  if (isEmpty(session)) return null;
   return {
-    credentialBundle,
-    privateKey: key.privateKey,
+    ...sessionKeyBundle(key.privateKey),
     sessionSeconds: PASSKEY_SESSION_SECONDS,
     expiry,
   };
 };
 
-// Emails a 6-digit code; the id goes back with the code.
+// The SDK's email-code flow loads when a code is asked for, not with every page
+// that can renew a session.
+const emailCodes = () => import('@/services/emailCodeSession');
+
+// Emails a 6-digit code; the id goes back with the code. The id is the code's
+// handle (emailCodeSession): accounts' v2 code id, and the target the code is
+// sealed to in the browser.
 export const sendEmailCode = async (email: string): Promise<string> => {
-  const { otpId } = await initOtpLogin(email);
-  return otpId;
+  const { requestCode } = await emailCodes();
+  return requestCode(email);
 };
 
+// null when accounts refuses the code.
 export const emailCodeCredential = async ({
   email,
   otpId,
@@ -76,20 +89,8 @@ export const emailCodeCredential = async ({
   otpId: string;
   otp: string;
 }): Promise<TurnkeyCredential | null> => {
-  const key = generateP256KeyPair();
-  const { credentialBundle } = await otpLogin({
-    email,
-    otpId,
-    otpCode: otp,
-    key: key.publicKeyUncompressed,
-  });
-  if (isEmpty(credentialBundle)) return null;
-  return {
-    credentialBundle,
-    privateKey: key.privateKey,
-    sessionSeconds: EMAIL_CODE_SESSION_SECONDS,
-    expiry: nowInSeconds() + EMAIL_CODE_SESSION_SECONDS,
-  };
+  const { credentialForCode } = await emailCodes();
+  return credentialForCode({ email, codeHandle: otpId, code: otp });
 };
 
 // The account's smart wallet, opened with the new session key.

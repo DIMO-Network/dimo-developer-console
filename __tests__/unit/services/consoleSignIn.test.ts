@@ -22,21 +22,30 @@ jest.mock('@/app/sign-up/actions', () => ({
   createNewUser: jest.fn(),
   completeUserData: jest.fn(),
 }));
-jest.mock('@/config/turnkey', () => ({ passkeyClient: {} }));
-jest.mock('@/services/globalAccount', () => ({
-  initOtpLogin: jest.fn(),
-  otpLogin: jest.fn(),
+jest.mock('@/config/turnkey', () => ({
+  passkeyClient: { stampLogin: jest.fn(), createReadWriteSession: jest.fn() },
+}));
+jest.mock('@/services/emailCodeSession', () => ({
+  requestCode: jest.fn(),
+  credentialForCode: jest.fn(),
 }));
 
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
 import { saveToken } from '@/actions/user';
 import { completeUserData, createNewUser } from '@/app/sign-up/actions';
+import { passkeyClient } from '@/config/turnkey';
 import {
+  emailCodeCredential,
+  passkeyCredential,
   renewConsoleSession,
+  sendEmailCode,
   SignedInElsewhereError,
   signOutOnServer,
 } from '@/services/consoleSignIn';
+import { credentialForCode, requestCode } from '@/services/emailCodeSession';
 import { SESSION_KEY } from '@/utils/globalAccountSession';
+import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
+import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
 
 const ACCOUNT = { email: 'sam@harness.dev', subOrganizationId: 'sub-sam' };
 const CREDENTIAL = {
@@ -71,6 +80,86 @@ const answer = (body: unknown, ok = true) => ({
 });
 // POST /api/auth/session names the cookie it set, for taking it back.
 const COOKIE = 'f'.repeat(64);
+
+const stampLogin = passkeyClient.stampLogin as jest.Mock;
+const nowS = () => Math.floor(Date.now() / 1000);
+const compressedPublicKey = (privateKey: string) =>
+  uint8ArrayToHexString(getPublicKey(uint8ArrayFromHexString(privateKey), true));
+
+describe('passkeyCredential', () => {
+  it("opens the session with one passkey stamp of STAMP_LOGIN, for a key of the console's own", async () => {
+    stampLogin.mockResolvedValue({ session: 'session-token' });
+
+    const credential = await passkeyCredential('sub-sam');
+
+    expect(stampLogin).toHaveBeenCalledTimes(1);
+    expect(stampLogin).toHaveBeenCalledWith({
+      organizationId: 'sub-sam',
+      // Compressed: the form the stamper signs with, and Turnkey keeps API keys in.
+      publicKey: expect.stringMatching(/^0[23][0-9a-f]{64}$/),
+      expirationSeconds: '1800',
+      invalidateExisting: false,
+    });
+    // The stored credential opens to the key Turnkey made the session's API key.
+    const [{ publicKey }] = stampLogin.mock.calls[0];
+    const sessionKey = decryptCredentialBundle(
+      credential!.credentialBundle,
+      credential!.privateKey,
+    );
+    expect(compressedPublicKey(sessionKey)).toBe(publicKey);
+  });
+
+  it('lasts 30 minutes, counted from before the prompt', async () => {
+    const before = nowS();
+    stampLogin.mockResolvedValue({ session: 'session-token' });
+
+    const credential = await passkeyCredential('sub-sam');
+
+    expect(credential!.sessionSeconds).toBe(1800);
+    expect(credential!.expiry).toBeGreaterThanOrEqual(before + 1800);
+    expect(credential!.expiry).toBeLessThanOrEqual(nowS() + 1801);
+  });
+
+  it("never asks for Turnkey's legacy read-write session", async () => {
+    stampLogin.mockResolvedValue({ session: 'session-token' });
+    await passkeyCredential('sub-sam');
+    expect(passkeyClient.createReadWriteSession).not.toHaveBeenCalled();
+  });
+
+  it('answers null when Turnkey gives no session', async () => {
+    stampLogin.mockResolvedValue({ session: '' });
+    await expect(passkeyCredential('sub-sam')).resolves.toBeNull();
+  });
+});
+
+describe('email codes', () => {
+  it("sends the code through accounts' v2 route and hands back its handle", async () => {
+    (requestCode as jest.Mock).mockResolvedValue('handle-1');
+
+    await expect(sendEmailCode('sam@harness.dev')).resolves.toBe('handle-1');
+    expect(requestCode).toHaveBeenCalledWith('sam@harness.dev');
+  });
+
+  it('opens the session the code for that handle opens', async () => {
+    (credentialForCode as jest.Mock).mockResolvedValue(CREDENTIAL);
+
+    await expect(
+      emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).resolves.toBe(CREDENTIAL);
+    expect(credentialForCode).toHaveBeenCalledWith({
+      email: 'sam@harness.dev',
+      codeHandle: 'handle-1',
+      code: '123456',
+    });
+  });
+
+  it('answers null for a code accounts refused', async () => {
+    (credentialForCode as jest.Mock).mockResolvedValue(null);
+    await expect(
+      emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
+    ).resolves.toBeNull();
+  });
+});
 
 describe('renewConsoleSession', () => {
   beforeEach(() => {

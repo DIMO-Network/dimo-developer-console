@@ -1,0 +1,177 @@
+/**
+ * @jest-environment node
+ */
+jest.mock('@dimo-network/transactions/accounts', () => ({
+  ...jest.requireActual('@dimo-network/transactions/accounts'),
+  loginWithEmail: jest.fn(),
+}));
+
+import {
+  AccountsError,
+  loginWithEmail,
+  NetworkError,
+} from '@dimo-network/transactions/accounts';
+import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
+import { credentialForCode, requestCode } from '@/services/emailCodeSession';
+
+const ACCOUNTS = 'https://accounts.test';
+const EMAIL = 'sam@harness.dev';
+const TARGET = '{"version":"v1.0.0","data":"enclave-signed-target"}';
+
+const nowS = () => Math.floor(Date.now() / 1000);
+const b64url = (value: unknown) =>
+  Buffer.from(JSON.stringify(value)).toString('base64url');
+// Turnkey's session JWT: only `exp` is read.
+const sessionToken = (exp: number) =>
+  `${b64url({ alg: 'ES256' })}.${b64url({ exp, user_id: 'u-1' })}.sig`;
+
+const answer = (status: number, body: unknown) => ({
+  ok: status < 400,
+  status,
+  text: async () => JSON.stringify(body),
+  headers: { get: () => null },
+});
+
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+const realAccounts = process.env.NEXT_PUBLIC_GA_API;
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = ACCOUNTS;
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+afterAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = realAccounts;
+  global.fetch = realFetch;
+});
+
+const login = loginWithEmail as jest.Mock;
+const sentTo = () => fetchMock.mock.calls.map(([url]) => String(url));
+
+const requestedHandle = async () => {
+  fetchMock.mockResolvedValueOnce(
+    answer(200, { codeId: 'code-1', encryptionTarget: TARGET }),
+  );
+  return requestCode(EMAIL);
+};
+
+describe('requestCode', () => {
+  it("asks accounts' v2 email-codes route, where the console reaches accounts", async () => {
+    await requestedHandle();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${ACCOUNTS}/api/v2/email-codes`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ email: EMAIL });
+  });
+
+  it('never calls the retired /api/auth/otp', async () => {
+    await requestedHandle();
+    expect(sentTo().some((url) => url.includes('/api/auth/otp'))).toBe(false);
+  });
+
+  it('fails when accounts refuses to send', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(429, { error: { code: 'rate_limited', message: 'slow down' } }),
+    );
+    await expect(requestCode(EMAIL)).rejects.toBeInstanceOf(AccountsError);
+  });
+});
+
+describe('credentialForCode', () => {
+  const session = generateP256KeyPair();
+  const loggedIn = (exp = nowS() + 30 * 60) =>
+    login.mockResolvedValueOnce({
+      subOrganizationId: 'sub-1',
+      walletAddress: '0x00000000000000000000000000000000000000aa',
+      did: null,
+      session: sessionToken(exp),
+      sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
+      emailVerified: true,
+      otherCredentials: false,
+    });
+
+  it('signs in with the code sealed on the device, for the code that was sent', async () => {
+    const codeHandle = await requestedHandle();
+    loggedIn();
+
+    await credentialForCode({ email: EMAIL, codeHandle, code: '123456' });
+
+    expect(login).toHaveBeenCalledWith(
+      expect.objectContaining({ accountsUrl: ACCOUNTS }),
+      {
+        email: EMAIL,
+        codeId: 'code-1',
+        code: '123456',
+        encryptionTarget: TARGET,
+      },
+    );
+    // The SDK makes every request; the code goes nowhere as it is.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the session key as the console keeps a session: a bundle and the key it opens with', async () => {
+    const codeHandle = await requestedHandle();
+    loggedIn();
+
+    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(credential).not.toBeNull();
+    expect(
+      decryptCredentialBundle(credential!.credentialBundle, credential!.privateKey),
+    ).toBe(session.privateKey);
+  });
+
+  it('lasts the 15 minutes a code session lasts in the console', async () => {
+    const codeHandle = await requestedHandle();
+    loggedIn();
+
+    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(credential!.sessionSeconds).toBe(15 * 60);
+    expect(Math.abs(credential!.expiry - (nowS() + 15 * 60))).toBeLessThanOrEqual(1);
+  });
+
+  it("ends when Turnkey's session token ends, if that is sooner", async () => {
+    const codeHandle = await requestedHandle();
+    const exp = nowS() + 300;
+    loggedIn(exp);
+
+    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(credential!.expiry).toBe(exp);
+    expect(credential!.sessionSeconds).toBeLessThanOrEqual(300);
+    expect(credential!.sessionSeconds).toBeGreaterThan(290);
+  });
+
+  it.each([400, 401, 403, 429])(
+    'answers null when accounts refuses the code (%i)',
+    async (status) => {
+      const codeHandle = await requestedHandle();
+      login.mockRejectedValueOnce(new AccountsError('invalid_code', status, 'no'));
+      await expect(
+        credentialForCode({ email: EMAIL, codeHandle, code: '000000' }),
+      ).resolves.toBeNull();
+    },
+  );
+
+  it('throws when accounts fails or cannot be reached', async () => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(new AccountsError('internal', 502, 'down'));
+    await expect(
+      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+    ).rejects.toBeInstanceOf(AccountsError);
+
+    login.mockRejectedValueOnce(new NetworkError('accounts', new TypeError('offline')));
+    await expect(
+      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+    ).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  it('refuses a handle requestCode did not give, before signing in', async () => {
+    await expect(
+      credentialForCode({ email: EMAIL, codeHandle: 'otp-1', code: '1' }),
+    ).rejects.toThrow('Not an email code handle');
+    expect(login).not.toHaveBeenCalled();
+  });
+});

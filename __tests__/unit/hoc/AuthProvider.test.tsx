@@ -14,19 +14,32 @@ jest.mock('@/actions/user', () => ({
 jest.mock('@/config/turnkey', () => ({
   turnkeyClient: { logout: jest.fn(async () => undefined) },
   passkeyClient: {
-    createReadWriteSession: jest.fn(async () => ({ credentialBundle: 'bundle-1' })),
+    stampLogin: jest.fn(async () => ({ session: 'session-token' })),
   },
-}));
-jest.mock('@/services/globalAccount', () => ({
-  initOtpLogin: jest.fn(),
-  otpLogin: jest.fn(async () => ({ credentialBundle: 'bundle-1' })),
 }));
 jest.mock('@turnkey/crypto', () => ({
   generateP256KeyPair: jest.fn(() => ({
-    privateKey: 'key-1',
-    publicKeyUncompressed: 'pub-1',
+    privateKey: 'session-key-1',
+    publicKey: 'pub-1',
+    publicKeyUncompressed: 'pub-1-uncompressed',
   })),
   decryptCredentialBundle: jest.fn(),
+}));
+// The session key, kept as a bundle and the key it opens with.
+jest.mock('@/services/sessionKeyBundle', () => ({
+  sessionKeyBundle: jest.fn(() => ({
+    credentialBundle: 'bundle-1',
+    privateKey: 'key-1',
+  })),
+}));
+jest.mock('@/services/emailCodeSession', () => ({
+  requestCode: jest.fn(),
+  credentialForCode: jest.fn(async () => ({
+    credentialBundle: 'bundle-1',
+    privateKey: 'key-1',
+    sessionSeconds: 900,
+    expiry: Math.floor(Date.now() / 1000) + 900,
+  })),
 }));
 jest.mock('@/actions/dimoAuth', () => ({
   exchangeDimoToken: jest.fn(),
@@ -58,6 +71,8 @@ import { createNewUser, completeUserData } from '@/app/sign-up/actions';
 import { passkeyClient } from '@/config/turnkey';
 import { AuthContext } from '@/context/AuthContext';
 import { withAuth } from '@/hoc/AuthProvider';
+import { credentialForCode } from '@/services/emailCodeSession';
+import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 import { readSession, SESSION_KEY } from '@/utils/globalAccountSession';
 
 const KERNEL = '0x00000000000000000000000000000000000000bb';
@@ -145,6 +160,16 @@ describe('withAuth and the shared session', () => {
     expect(completeUserData).not.toHaveBeenCalled();
   });
 
+  it("signs in with the code through accounts' v2 code flow, for the code's handle", async () => {
+    render(<SignInPage />);
+    expect(await screen.findByText('signed in')).toBeInTheDocument();
+    expect(credentialForCode).toHaveBeenCalledWith({
+      email: 'a@b.co',
+      codeHandle: 'otp-1',
+      code: '123456',
+    });
+  });
+
   it('sends a visitor with a live shared session from the sign-in page to /app', async () => {
     store();
     render(<IdlePage />);
@@ -171,11 +196,19 @@ describe('withAuth and the shared session', () => {
   it('asks Turnkey for a passkey session key that lasts 30 minutes', async () => {
     render(<PasskeySignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
-    expect(passkeyClient.createReadWriteSession).toHaveBeenCalledWith({
+    expect(passkeyClient.stampLogin).toHaveBeenCalledWith({
       organizationId: 'sub-1',
-      targetPublicKey: 'pub-1',
+      publicKey: 'pub-1',
       expirationSeconds: '1800',
+      invalidateExisting: false,
     });
+  });
+
+  it("stores the passkey session as the console's own key that Turnkey was given", async () => {
+    render(<PasskeySignInPage />);
+    expect(await screen.findByText('signed in')).toBeInTheDocument();
+    expect(sessionKeyBundle).toHaveBeenCalledWith('session-key-1');
+    expect(readSession()).toMatchObject({ token: 'bundle-1', eKey: 'key-1' });
   });
 
   describe('a sign-in page with no session', () => {
