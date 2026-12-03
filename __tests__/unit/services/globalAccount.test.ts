@@ -1,10 +1,11 @@
 const mockPut = jest.fn(async () => ({ data: {} }));
+const mockGet = jest.fn();
 jest.mock('axios', () => {
   const actual = jest.requireActual('axios');
   const client = {
     put: (...args: unknown[]) => mockPut(...(args as [])),
     post: jest.fn(),
-    get: jest.fn(),
+    get: (...args: unknown[]) => mockGet(...(args as [])),
   };
   return {
     __esModule: true,
@@ -13,6 +14,7 @@ jest.mock('axios', () => {
   };
 });
 
+import { AxiosError, AxiosHeaders } from 'axios';
 import * as globalAccount from '@/services/globalAccount';
 import type { TSignedRequest } from '@turnkey/http';
 
@@ -58,4 +60,41 @@ it("no longer offers accounts' routes on Turnkey's retired flows", () => {
   ]) {
     expect(globalAccount).not.toHaveProperty(retired);
   }
+});
+
+describe('getUserSubOrganization', () => {
+  // Recovery and the session dialog look accounts up by email; an unknown one
+  // is a 404 whose request URL holds the address.
+  it('answers null for an unknown email, and logs nothing that carries it', async () => {
+    const email = 'dev+fleet@x.test';
+    const url = `/api/account/${encodeURIComponent(email)}`;
+    mockGet.mockRejectedValueOnce(
+      new AxiosError(
+        'Request failed with status code 404',
+        'ERR_BAD_REQUEST',
+        {
+          url,
+          headers: new AxiosHeaders(),
+        },
+        undefined,
+        {
+          status: 404,
+          statusText: 'Not Found',
+          headers: {},
+          config: { url, headers: new AxiosHeaders() },
+          data: {},
+        },
+      ),
+    );
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(globalAccount.getUserSubOrganization(email)).resolves.toBeNull();
+
+    const text = JSON.stringify(logged.mock.calls, (_key, value) =>
+      value instanceof Error ? { ...value, message: value.message } : value,
+    );
+    expect(text).not.toContain('dev+fleet');
+    expect(text).not.toContain('dev%2Bfleet');
+    logged.mockRestore();
+  });
 });

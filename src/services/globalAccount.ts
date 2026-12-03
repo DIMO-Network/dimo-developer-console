@@ -20,7 +20,8 @@ export const getUserSubOrganization = async (
   } catch (error) {
     if (error instanceof AxiosError) {
       if (error.response?.status === 404) {
-        console.error('User not found', { error: error, email });
+        // Not the error itself: its request URL holds the email.
+        console.error('User not found');
         return null;
       }
     }
