@@ -36,6 +36,7 @@
   "jwts": {
     "title": "開發者JWT",
     "generateNew": "產生開發者JWT",
+    "noRedirectUri": "開發者JWT是針對重新導向URI產生的，而此授權尚未設定重新導向URI。請在<sharingLink>「共享」分頁</sharingLink>中新增。",
     "empty": "找不到開發者JWT",
     "copied": "已複製JWT！",
     "deleteLabel": "刪除JWT",
@@ -134,13 +135,12 @@
     "deleteLoading": "正在等待網路確認…"
   },
   "consoleAccess": {
-    "explainer": "主控台存取權限可讓此主控台為此授權產生開發者JWT，讓您無須建立API金鑰即可測試。開啟後，您的主控台金鑰會透過一筆交易新增為API金鑰。",
+    "explainer": "主控台存取權限可讓此主控台為此授權產生開發者JWT，讓您無須建立API金鑰即可測試。開啟後，此主控台的金鑰會透過一筆交易註冊到此授權。您的伺服器仍需要自己的API金鑰。",
     "enable": "啟用主控台存取權限",
     "enabling": "正在開啟主控台存取權限…",
     "memberOff": "授權擁有者尚未開啟主控台存取權限。",
     "notOwnerOnChain": "您的主控台錢包在鏈上並未擁有此授權，因此無法開啟主控台存取權限。",
     "copyJwt": "複製開發者JWT",
-    "noRedirectUri": "請在<sharingLink>「共享」分頁</sharingLink>中新增重新導向URI，以產生開發者JWT。",
     "jwtCopied": "已複製JWT！",
     "jwtFailed": "無法產生JWT，請再試一次。"
   },

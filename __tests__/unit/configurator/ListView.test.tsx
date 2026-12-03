@@ -19,16 +19,24 @@ import {
 } from '@/app/license/[tokenId]/components/LicenseShellContext';
 import { ListView } from '@/app/license/[tokenId]/sharing/components/ListView/ListView';
 
-const open = (owner: string) => {
+const view = (owner: string, uris: string[]) => {
   const summary = { tokenId: 42, clientId: '0xclient', owner, alias: 'Fleet' };
-  render(
+  const license = {
+    ...summary,
+    redirectURIs: { nodes: uris.map((uri) => ({ uri })) },
+    signers: { nodes: [] },
+  };
+  return (
     <LicenseShellProvider
-      value={{ tokenId: 42, license: summary, summary } as unknown as LicenseShellValue}
+      value={{ tokenId: 42, license, summary } as unknown as LicenseShellValue}
     >
       <ListView />
-    </LicenseShellProvider>,
+    </LicenseShellProvider>
   );
 };
+
+const open = (owner: string, uris: string[] = ['https://app.test/callback']) =>
+  render(view(owner, uris));
 
 describe('ListView', () => {
   it("passes the license's owner down and offers New sharing configuration to them", () => {
@@ -44,6 +52,20 @@ describe('ListView', () => {
     // Title sets role="h2" (not an ARIA role), so query the elements.
     const titles = Array.from(document.querySelectorAll('h2'), (h) => h.textContent);
     expect(titles).toEqual(['Sharing configurations', 'Redirect URIs', 'Brands']);
+  });
+
+  // Nothing can be saved without one, and the "add a redirect URI" links land here.
+  it('puts Redirect URIs first on a license that has none', () => {
+    open('0xabc', []);
+    const titles = Array.from(document.querySelectorAll('h2'), (h) => h.textContent);
+    expect(titles).toEqual(['Redirect URIs', 'Sharing configurations', 'Brands']);
+  });
+
+  it("doesn't move the card when the first redirect URI is added", () => {
+    const { rerender } = open('0xabc', []);
+    rerender(view('0xabc', ['https://app.test/callback']));
+    const titles = Array.from(document.querySelectorAll('h2'), (h) => h.textContent);
+    expect(titles).toEqual(['Redirect URIs', 'Sharing configurations', 'Brands']);
   });
 
   it('offers no New sharing configuration on a license another wallet owns', () => {

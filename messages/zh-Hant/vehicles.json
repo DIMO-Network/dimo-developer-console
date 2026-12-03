@@ -37,7 +37,7 @@
     "dataSources": "資料來源",
     "owner": "擁有者",
     "sharing": "具存取權限的應用程式",
-    "appsWithAccess": "此車輛共享的授權",
+    "appsWithAccess": "車輛和擁有者帳號授權",
     "checking": "檢查中…",
     "unavailable": "無法使用",
     "access": {

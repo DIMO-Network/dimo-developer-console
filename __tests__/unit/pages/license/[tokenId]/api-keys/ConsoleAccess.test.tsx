@@ -32,7 +32,6 @@ const show = (domain: string | undefined = DOMAIN) =>
       error={null}
       onEnable={jest.fn()}
       clientId={CLIENT_ID}
-      redirectUrisHref="/license/42/sharing"
       domain={domain}
     />,
   );
@@ -89,16 +88,10 @@ describe('ConsoleAccess Copy JWT', () => {
         error={null}
         onEnable={jest.fn()}
         clientId={CLIENT_ID}
-        redirectUrisHref="/license/42/sharing"
         domain={undefined}
       />,
     );
     expect(screen.getByRole('button', { name: 'Copy developer JWT' })).toBeDisabled();
-    const sharing = screen.getByRole('link', { name: 'Sharing tab' });
-    expect(sharing).toHaveAttribute('href', '/license/42/sharing');
-    expect(sharing.parentElement).toHaveTextContent(
-      'Add a redirect URI on the Sharing tab to make developer JWTs.',
-    );
   });
 
   it('says so when no JWT can be made', async () => {

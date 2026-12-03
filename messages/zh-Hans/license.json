@@ -36,6 +36,7 @@
   "jwts": {
     "title": "开发者JWT",
     "generateNew": "生成开发者JWT",
+    "noRedirectUri": "开发者JWT是针对重定向URI签发的，而此许可证尚无重定向URI。请在<sharingLink>“共享”标签页</sharingLink>中添加。",
     "empty": "未找到开发者JWT",
     "copied": "JWT已复制！",
     "deleteLabel": "删除JWT",
@@ -134,13 +135,12 @@
     "deleteLoading": "正在等待网络确认…"
   },
   "consoleAccess": {
-    "explainer": "控制台访问权限可让此控制台为该许可证生成开发者JWT，因此您无需创建API密钥即可进行测试。开启后，系统会通过一笔交易将您的控制台密钥添加为API密钥。",
+    "explainer": "控制台访问权限可让此控制台为该许可证生成开发者JWT，因此您无需创建API密钥即可进行测试。开启后，系统会通过一笔交易将此控制台的密钥注册到该许可证。您的服务器仍需要自己的API密钥。",
     "enable": "开启控制台访问权限",
     "enabling": "正在开启控制台访问权限…",
     "memberOff": "许可证所有者尚未开启控制台访问权限。",
     "notOwnerOnChain": "您的控制台钱包在链上并不拥有此许可证，因此无法开启控制台访问权限。",
     "copyJwt": "复制开发者JWT",
-    "noRedirectUri": "请在<sharingLink>“共享”标签页</sharingLink>中添加重定向URI，以生成开发者JWT。",
     "jwtCopied": "JWT已复制！",
     "jwtFailed": "无法生成JWT，请重试。"
   },

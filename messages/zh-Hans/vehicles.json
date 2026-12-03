@@ -37,7 +37,7 @@
     "dataSources": "数据源",
     "owner": "所有者",
     "sharing": "有访问权限的应用",
-    "appsWithAccess": "此车辆共享给的许可证",
+    "appsWithAccess": "车辆和所有者账号授权",
     "checking": "检查中…",
     "unavailable": "不可用",
     "access": {

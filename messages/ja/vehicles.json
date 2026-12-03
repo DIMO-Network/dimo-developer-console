@@ -37,7 +37,7 @@
     "dataSources": "データソース",
     "owner": "オーナー",
     "sharing": "アクセス権のあるアプリ",
-    "appsWithAccess": "この車両を共有しているライセンス",
+    "appsWithAccess": "車両と所有者アカウントへの許可",
     "checking": "確認中…",
     "unavailable": "利用できません",
     "access": {

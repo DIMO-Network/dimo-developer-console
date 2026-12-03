@@ -37,7 +37,7 @@
     "dataSources": "Data sources",
     "owner": "Owner",
     "sharing": "Apps with access",
-    "appsWithAccess": "Licenses this vehicle is shared with",
+    "appsWithAccess": "Grants on the vehicle and owner account",
     "checking": "Checking…",
     "unavailable": "Unavailable",
     "access": {

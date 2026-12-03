@@ -147,7 +147,7 @@ describe('ConfigurationForm', () => {
       redirectURIs: { nodes: [] },
     });
     expect(screen.getByText(messages.form.connection.noRedirectUri)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to Sharing' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Add a redirect URI' })).toHaveAttribute(
       'href',
       '/license/1254/sharing',
     );

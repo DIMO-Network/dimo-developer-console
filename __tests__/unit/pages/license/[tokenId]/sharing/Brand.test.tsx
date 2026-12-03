@@ -168,7 +168,8 @@ describe('Brand', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Could not load your workspace',
     );
-    expect(toast.error).toHaveBeenCalled();
+    // Inline only: the card sits on the Sharing tab, under the configurations.
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.queryByText('No brand set.')).not.toBeInTheDocument();
     expect(screen.queryByText('Add brand')).not.toBeInTheDocument();
   });

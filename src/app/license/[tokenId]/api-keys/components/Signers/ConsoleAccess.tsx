@@ -3,7 +3,6 @@ import { type FC, useState } from 'react';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { Button } from '@/components/Button';
 import { useDimoAuth } from '@/hooks/useDimoAuth';
 import { useEventEmitter } from '@/hooks/useEventEmitter';
@@ -17,8 +16,6 @@ interface Props {
   onEnable: () => void;
   clientId: `0x${string}`;
   domain: string | undefined;
-  /** Where redirect URIs are added (the Sharing tab). */
-  redirectUrisHref: string;
 }
 
 export const ConsoleAccess: FC<Props> = ({
@@ -29,7 +26,6 @@ export const ConsoleAccess: FC<Props> = ({
   onEnable,
   clientId,
   domain,
-  redirectUrisHref,
 }) => {
   const t = useTranslations('license');
   const { getGlobalAccountDeveloperJwt } = useDimoAuth();
@@ -88,20 +84,6 @@ export const ConsoleAccess: FC<Props> = ({
       >
         {t('consoleAccess.copyJwt')}
       </Button>
-      {!domain && (
-        <p className="text-body-sm text-muted">
-          {t.rich('consoleAccess.noRedirectUri', {
-            sharingLink: (chunks) => (
-              <Link
-                href={redirectUrisHref}
-                className="text-ink underline underline-offset-2"
-              >
-                {chunks}
-              </Link>
-            ),
-          })}
-        </p>
-      )}
     </div>
   );
 };

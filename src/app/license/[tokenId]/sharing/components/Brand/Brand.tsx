@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/Button';
 import { DeleteConfirmationModal } from '@/components/DeleteConfirmationModal';
-import { toast } from 'sonner';
 import { useIsLicenseOwner } from '@/hooks/useIsLicenseOwner';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import { FragmentType, gql, useFragment } from '@/gql';
@@ -110,11 +109,6 @@ export const Brand: FC<Props> = ({ license }) => {
   useEffect(() => {
     if (query.isError) Sentry.captureException(query.error);
   }, [query.isError, query.error]);
-
-  useEffect(() => {
-    if (!loadError) return;
-    toast.error(loadError);
-  }, [loadError]);
 
   const setBrands = async (update: (prev: BrandView[]) => BrandView[]) => {
     await queryClient.cancelQueries({ queryKey: licenseBrandsKey(licenseTokenId) });

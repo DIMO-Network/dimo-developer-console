@@ -36,6 +36,7 @@
   "jwts": {
     "title": "JWT de desarrollador",
     "generateNew": "Generar JWT de desarrollador",
+    "noRedirectUri": "Los JWT de desarrollador se emiten para una URI de redirección, y esta licencia todavía no tiene ninguna. Agrega una en la <sharingLink>pestaña Uso compartido</sharingLink>.",
     "empty": "No se encontraron JWT de desarrollador",
     "copied": "¡JWT copiado!",
     "deleteLabel": "Eliminar JWT",
@@ -134,13 +135,12 @@
     "deleteLoading": "Esperando la confirmación de la red…"
   },
   "consoleAccess": {
-    "explainer": "El acceso de la consola permite que esta consola genere JWT de desarrollador para esta licencia, así puedes hacer pruebas sin crear una clave de API. Activarlo agrega la clave de tu consola como clave de API, en una sola transacción.",
+    "explainer": "El acceso de la consola permite que esta consola genere JWT de desarrollador para esta licencia, así puedes hacer pruebas sin crear una clave de API. Activarlo registra la clave de esta consola en la licencia, en una sola transacción. Tu servidor sigue necesitando su propia clave de API.",
     "enable": "Activar acceso de la consola",
     "enabling": "Activando el acceso de la consola…",
     "memberOff": "El propietario de la licencia aún no activó el acceso de la consola.",
     "notOwnerOnChain": "La wallet de tu consola no es propietaria de esta licencia en la blockchain, así que no puede activar el acceso de la consola.",
     "copyJwt": "Copiar JWT de desarrollador",
-    "noRedirectUri": "Agrega un URI de redirección en la <sharingLink>pestaña Uso compartido</sharingLink> para generar JWT de desarrollador.",
     "jwtCopied": "¡JWT copiado!",
     "jwtFailed": "No se pudo generar un JWT. Inténtalo de nuevo."
   },

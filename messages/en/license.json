@@ -36,6 +36,7 @@
   "jwts": {
     "title": "Developer JWTs",
     "generateNew": "Generate developer JWT",
+    "noRedirectUri": "Developer JWTs are issued for a redirect URI, and this license has none yet. Add one on the <sharingLink>Sharing tab</sharingLink>.",
     "empty": "No developer JWTs found",
     "copied": "JWT copied!",
     "deleteLabel": "Delete JWT",
@@ -134,13 +135,12 @@
     "deleteLoading": "Waiting for the network to confirm…"
   },
   "consoleAccess": {
-    "explainer": "Console access lets this console make developer JWTs for this license, so you can test without creating an API key. Turning it on adds your console key as an API key, in one transaction.",
+    "explainer": "Console access lets this console make developer JWTs for this license, so you can test without creating an API key. Turning it on registers this console's key with the license, in one transaction. Your server still needs its own API key.",
     "enable": "Enable console access",
     "enabling": "Turning on console access…",
     "memberOff": "The license owner hasn't turned on console access yet.",
     "notOwnerOnChain": "Your console wallet doesn't own this license on-chain, so it can't turn on console access.",
     "copyJwt": "Copy developer JWT",
-    "noRedirectUri": "Add a redirect URI on the <sharingLink>Sharing tab</sharingLink> to make developer JWTs.",
     "jwtCopied": "JWT copied!",
     "jwtFailed": "Couldn't make a JWT. Try again."
   },
