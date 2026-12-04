@@ -177,6 +177,11 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       setWalletCreationType(WalletCreationType.CODE);
       return;
     }
+    if (caught(error)) {
+      // Retryable: the account and its first session are kept (AuthProvider).
+      setWalletCreationType(WalletCreationType.DEPLOY_FAILED);
+      return;
+    }
     // 429 and 5xx: accounts didn't take the proof, which is kept; the same
     // screen offers a retry (see signUpWithProvenCode).
     const status = (error as { status?: unknown })?.status;
@@ -190,11 +195,6 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       }
       setRetryMessage(codeErrorMessage(error) ?? t('wallet.createFailed'));
       setWalletCreationType(WalletCreationType.SIGN_UP_RETRY);
-      return;
-    }
-    if (caught(error)) {
-      // Retryable: the account and its first session are kept (AuthProvider).
-      setWalletCreationType(WalletCreationType.DEPLOY_FAILED);
       return;
     }
     if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) {

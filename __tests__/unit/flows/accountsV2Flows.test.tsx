@@ -903,7 +903,8 @@ describe('the no-account path reports no key or token', () => {
       subOrganizationId: 'sub-s2',
       hasPasskey: true,
     };
-    signUpAnswer = () => answer(500, { error: { code: 'internal', message: 'boom' } });
+    signUpAnswer = () =>
+      answer(400, { error: { code: 'bad_request', message: 'refused' } });
     const proof = await reachSignUp('safe2@x.test');
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sign-in'));
