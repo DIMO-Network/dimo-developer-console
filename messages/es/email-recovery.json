@@ -18,7 +18,6 @@
     "resendFailed": "No se pudo enviar un código nuevo. Inténtalo de nuevo.",
     "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
     "checkFailed": "No se pudo verificar ese código. Inténtalo de nuevo.",
-    "moved": "Esta cuenta no puede restablecer sus claves de acceso aquí. Inicia sesión con un código por correo.",
     "resendIn": "Enviar un código nuevo en {seconds} s"
   },
   "rewire": {

@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { getUserInformation, saveRecoveredPasskey } from '@/actions/user';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
+import type { CodeAccount } from '@/services/emailCodeSession';
 import { getTurnkeyClient } from '@/services/turnkey';
 import { useRecoveryFlow } from './RecoveryFlowContext';
 
@@ -36,19 +37,32 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   const started = useRef(false);
   const [failure, setFailure] = useState<Failure | null>(null);
 
+  // The account's sub-organization. accounts' v1 lookup answers "no account"
+  // for one that moved to accounts v2 (it has a DID): the code's sign-in names
+  // it instead. Any other account is looked up, as before.
+  const subOrganizationOf = async (
+    email: string,
+    account: CodeAccount | null,
+  ): Promise<string | undefined> => {
+    if (account?.did) return account.subOrganizationId;
+    const userInformation = await getUserInformation(email);
+    return userInformation?.subOrganizationId;
+  };
+
   // Stamped by the session the emailed code opened (RecoveryCode).
   // `onPasskeyMade` marks the point after which the device holds a new passkey.
   const registerNewPasskey = async ({
     credential,
+    account,
     email,
     onPasskeyMade,
   }: {
     credential: TurnkeyCredential;
+    account: CodeAccount | null;
     email: string;
     onPasskeyMade: () => void;
   }): Promise<void> => {
-    const userInformation = await getUserInformation(email);
-    const subOrganizationId = userInformation?.subOrganizationId;
+    const subOrganizationId = await subOrganizationOf(email, account);
     if (!subOrganizationId) throw new NoAccountError();
 
     const client = getTurnkeyClient({
@@ -108,7 +122,7 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   };
 
   const rewirePasskey = async () => {
-    const { credential, email } = recovery;
+    const { credential, account, email } = recovery;
     if (!credential || !email) return;
     if (credential.expiry - Date.now() / 1000 < SESSION_MARGIN_SECONDS) {
       setFailure('expired');
@@ -119,6 +133,7 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
     try {
       await registerNewPasskey({
         credential,
+        account,
         email,
         onPasskeyMade: () => {
           passkeyMade = true;

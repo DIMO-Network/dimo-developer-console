@@ -261,24 +261,46 @@ describe('passkey recovery', () => {
     ).toBeInTheDocument();
   });
 
-  // accounts refuses a v1 recovery for an account that moved to accounts v2:
-  // say so before the passkey prompt, so no passkey is left on the device.
-  it('stops, before any passkey prompt, for an account that has a DID', async () => {
+  // accounts' v1 lookup answers "no account" for an account that moved to
+  // accounts v2 (it has a DID). accounts takes its session-stamped recovery
+  // (spec A7): it goes the same way, as the account its code signed in to.
+  it('recovers an account that moved to accounts v2 the same way, without the v1 lookup', async () => {
     (codeSignIn as jest.Mock).mockResolvedValue({
       credential: CREDENTIAL,
       did: 'did:dimo:abc',
+      account: {
+        subOrganizationId: 'sub-moved',
+        walletAddress: '0x00000000000000000000000000000000000000cc',
+        did: 'did:dimo:abc',
+        hasPasskey: true,
+        credentialIds: ['cred-0'],
+      },
+    });
+    client.getWhoami.mockResolvedValue({
+      organizationId: 'sub-moved',
+      userId: 'user-9',
+      username: EMAIL,
     });
     render(<View />);
     await submitEmail();
     submitCode();
 
-    expect(
-      await screen.findByText(
-        "This account can't reset its passkeys here. Sign in with an email code instead.",
-      ),
-    ).toBeInTheDocument();
-    expect(getTurnkeyClient).not.toHaveBeenCalled();
-    expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
+    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    expect(getUserInformation).not.toHaveBeenCalled();
+    expect(getTurnkeyClient).toHaveBeenCalledWith({ authKey: 'bundle-1', eKey: 'key-1' });
+    expect(client.getWhoami).toHaveBeenCalledWith({ organizationId: 'sub-moved' });
+    expect(client.stampCreateAuthenticators).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'ACTIVITY_TYPE_CREATE_AUTHENTICATORS_V2',
+        organizationId: 'sub-moved',
+      }),
+    );
+    expect(saveRecoveredPasskey).toHaveBeenCalledWith({
+      email: EMAIL,
+      signedCreateAuthenticatorsRequest: SIGNED_CREATE,
+      signedAuthenticatorRemoval: SIGNED_DELETE,
+    });
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
   });
 
   it('stops, before any passkey prompt, when accounts has no account for the email', async () => {

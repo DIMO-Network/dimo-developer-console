@@ -18,7 +18,6 @@
     "resendFailed": "无法发送新验证码。请重试。",
     "invalid": "验证码无效。请检查后重试。",
     "checkFailed": "无法验证该验证码。请重试。",
-    "moved": "此账户无法在这里重置通行密钥。请改用邮件验证码登录。",
     "resendIn": "{seconds}秒后可发送新验证码"
   },
   "rewire": {

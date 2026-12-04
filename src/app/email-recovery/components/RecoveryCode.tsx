@@ -47,13 +47,10 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
         setError(t('code.invalid'));
         return;
       }
-      // accounts refuses this recovery for an account that moved to accounts
-      // v2: stop before the passkey prompt, so no passkey is left on the device.
-      if (signedIn.did) {
-        setError(t('code.moved'));
-        return;
-      }
-      updateRecovery({ credential: signedIn.credential });
+      // An account that moved to accounts v2 recovers the same way: accounts
+      // takes its session-stamped new passkey. The account the code signed in
+      // to names its sub-organization, which the v1 lookup hides (RewirePasskey).
+      updateRecovery({ credential: signedIn.credential, account: signedIn.account });
       onNext('enter-code');
     } catch (checkError) {
       // A wrong code comes back as null: this is too many tries, or accounts or

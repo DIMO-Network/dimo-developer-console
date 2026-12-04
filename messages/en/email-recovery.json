@@ -18,7 +18,6 @@
     "resendFailed": "Couldn't send a new code. Try again.",
     "invalid": "That code didn't work. Check it and try again.",
     "checkFailed": "Couldn't check that code. Try again.",
-    "moved": "This account can't reset its passkeys here. Sign in with an email code instead.",
     "resendIn": "Send a new code in {seconds}s"
   },
   "rewire": {
