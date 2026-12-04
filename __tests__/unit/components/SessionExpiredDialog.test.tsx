@@ -2,6 +2,9 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AxiosError, AxiosHeaders } from 'axios';
 
+// The parent org passkey sign-in stamps against.
+process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = 'parent-org-1';
+
 jest.mock('@/services/consoleSignIn', () => ({
   passkeySignIn: jest.fn(),
   sendEmailCode: jest.fn(),
@@ -128,6 +131,21 @@ describe('SessionExpiredDialog', () => {
       ),
     ).toBeInTheDocument();
     expect(Sentry.captureException).toHaveBeenCalledWith(outage);
+  });
+
+  it('offers only the emailed code when the parent org is not configured, though the account has a passkey', async () => {
+    hasPasskey(true);
+    const configured = process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID;
+    process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = '';
+    try {
+      show();
+      expect(
+        await screen.findByRole('button', { name: 'Email me a code' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
+    } finally {
+      process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = configured;
+    }
   });
 
   it('renews the session with the passkey, for the same account', async () => {

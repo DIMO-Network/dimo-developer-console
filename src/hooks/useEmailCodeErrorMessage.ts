@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import {
   EmailCodeUnavailableError,
   minutesToWait,
+  PasskeyNotConfiguredError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 
@@ -23,6 +24,8 @@ export const useEmailCodeErrorMessage = () => {
   };
 };
 
-// Too many tries is accounts answering as designed: nothing to report.
+// Too many tries is accounts answering as designed: nothing to report. A
+// passkey sign-in without its setting is reported once, where it is thrown.
 export const isReportableCodeError = (error: unknown): boolean =>
-  !(error instanceof TooManyCodeTriesError);
+  !(error instanceof TooManyCodeTriesError) &&
+  !(error instanceof PasskeyNotConfiguredError);

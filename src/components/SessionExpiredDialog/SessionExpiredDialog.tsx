@@ -26,6 +26,7 @@ import {
   isReportableCodeError,
   useEmailCodeErrorMessage,
 } from '@/hooks/useEmailCodeErrorMessage';
+import { passkeySignInConfigured } from '@/services/accountsSdk';
 import { usePasskey } from '@/hooks/usePasskey';
 import { isUnexpectedFailure, reportUnexpected } from '@/utils/upstreamErrors';
 
@@ -321,7 +322,7 @@ export const SessionExpiredDialog: FC<Props> = ({
       );
     }
     if (isPasskeyAvailable === null) return null;
-    if (hasPasskey && isPasskeyAvailable) {
+    if (hasPasskey && isPasskeyAvailable && passkeySignInConfigured()) {
       return (
         <>
           <Button loading={busy} disabled={signingOut} onClick={() => void withPasskey()}>

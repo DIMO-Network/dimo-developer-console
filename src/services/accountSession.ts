@@ -11,9 +11,17 @@ import { generateP256KeyPair } from '@turnkey/crypto';
 import { WebauthnStamper } from '@turnkey/sdk-browser';
 import { turnkeyConfig } from '@/config/turnkey';
 import { PASSKEY_SESSION_SECONDS } from '@/config/sessionLengths';
-import { accountsSdkConfig, sessionTokenEnd } from '@/services/accountsSdk';
+import {
+  accountsSdkConfig,
+  passkeySignInConfigured,
+  sessionTokenEnd,
+} from '@/services/accountsSdk';
+import { captureException } from '@sentry/nextjs';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
-import { UnknownPasskeyError } from '@/services/emailCodeErrors';
+import {
+  PasskeyNotConfiguredError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
 import { explained } from '@/services/emailCodeSession';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 
@@ -24,14 +32,27 @@ import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 // Counted up, so the console never thinks the key lives longer than it does.
 const nowInSeconds = () => Math.ceil(Date.now() / 1000);
 
+let configErrorReported = false;
+
 // Passkey sign-in, Turnkey's way: the browser's passkey prompt stamps one
 // STAMP_LOGIN against the parent organization, which finds the passkey's
 // account and makes a key of the console's own its session's API key, for
 // PASSKEY_SESSION_SECONDS from before the prompt (or until Turnkey's JWT ends,
 // if sooner). No email and no lookup first. Throws UnknownPasskeyError for a
-// passkey Turnkey doesn't know (4xx), and the prompt's NotAllowedError or an
+// passkey Turnkey doesn't know (4xx), PasskeyNotConfiguredError, before the
+// prompt, without the parent org setting, and the prompt's NotAllowedError or an
 // outage (5xx) as they came.
 export const passkeySession = async (): Promise<TurnkeyCredential> => {
+  // No parent org, no STAMP_LOGIN that can work: stop before the prompt, and
+  // say so once (Turnkey's 4xx would read as UnknownPasskeyError).
+  if (!passkeySignInConfigured()) {
+    const error = new PasskeyNotConfiguredError();
+    if (!configErrorReported) {
+      configErrorReported = true;
+      captureException(error);
+    }
+    throw error;
+  }
   const key = generateP256KeyPair();
   const started = nowInSeconds();
   let session: string;

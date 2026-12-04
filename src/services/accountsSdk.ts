@@ -20,6 +20,12 @@ export const accountsSdkConfig = ({
   }),
 });
 
+// Whether passkey sign-in can work: it stamps STAMP_LOGIN against the parent
+// org (NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID). Without it the screens offer no
+// passkey sign-in (a passkey made at sign-up needs only the rpId).
+export const passkeySignInConfigured = (): boolean =>
+  !!process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID;
+
 // When a Turnkey session JWT says the session ends, in seconds; null when it
 // doesn't say. Read, not verified: the console only uses it to end its own
 // session no later than Turnkey's.

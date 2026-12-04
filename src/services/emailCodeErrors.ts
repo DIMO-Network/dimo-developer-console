@@ -59,6 +59,19 @@ export class UnknownPasskeyError extends Error {
   }
 }
 
+// Passkey sign-in without its setting: NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID, the
+// parent org STAMP_LOGIN goes to, is empty. A deployment's mistake, not a
+// passkey Turnkey doesn't know (UnknownPasskeyError); passkeySession throws it
+// before any prompt and reports it once, so the screens don't report it again.
+export class PasskeyNotConfiguredError extends Error {
+  constructor() {
+    super(
+      'Passkey sign-in is not configured: NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID (the parent Turnkey org) is empty',
+    );
+    this.name = 'PasskeyNotConfiguredError';
+  }
+}
+
 // A signed-in or signed-up account whose smart account isn't deployed, and
 // whose deploy (POST /v2/me/deploy, accountDeploy.ensureDeployed) failed. The
 // sign-in goes no further, since DIMO auth must not rely on an undeployed

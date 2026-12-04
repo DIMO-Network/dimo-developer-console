@@ -10,8 +10,10 @@ const mockStamp = jest.fn(async () => ({
 jest.mock('@turnkey/sdk-browser', () => ({
   WebauthnStamper: jest.fn().mockImplementation(() => ({ stamp: mockStamp })),
 }));
+jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 jest.mock('@/config/turnkey', () => ({ turnkeyConfig: { rpId: 'console.test' } }));
 
+import { captureException } from '@sentry/nextjs';
 import { TurnkeyError } from '@dimo-network/transactions/accounts';
 import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
 import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
@@ -19,6 +21,7 @@ import { WebauthnStamper } from '@turnkey/sdk-browser';
 import { accountForSession, passkeySession } from '@/services/accountSession';
 import {
   EmailCodeUnavailableError,
+  PasskeyNotConfiguredError,
   TooManyCodeTriesError,
   UnknownPasskeyError,
 } from '@/services/emailCodeErrors';
@@ -125,6 +128,32 @@ describe('passkeySession', () => {
     );
     await expect(passkeySession()).rejects.toMatchObject({ name: 'NotAllowedError' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('passkeySession without the parent org setting', () => {
+  const configured = process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID;
+  beforeEach(() => {
+    process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = '';
+    jest.clearAllMocks();
+  });
+  afterEach(() => {
+    process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = configured;
+  });
+
+  it('fails before any prompt or request, never as an unknown passkey, and reports once', async () => {
+    const first = await passkeySession().catch((e) => e);
+    const second = await passkeySession().catch((e) => e);
+
+    expect(first).toBeInstanceOf(PasskeyNotConfiguredError);
+    expect(first).not.toBeInstanceOf(UnknownPasskeyError);
+    expect(second).toBeInstanceOf(PasskeyNotConfiguredError);
+    expect(mockStamp).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(String((captureException as jest.Mock).mock.calls[0][0].message)).toContain(
+      'NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID',
+    );
   });
 });
 

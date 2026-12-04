@@ -6,6 +6,7 @@ import { Anchor } from '@/components/Anchor';
 import { useAuth } from '@/hooks/useAuth';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useMixPanel } from '@/hooks/useMixPanel';
+import { passkeySignInConfigured } from '@/services/accountsSdk';
 import { usePasskeyAvailability } from '@/hooks/usePasskeyAvailability';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
@@ -123,7 +124,11 @@ export const View = () => {
           currentEmail={signInProcess.email}
           type={signInProcess.signInType}
           handleLogin={handleLogin}
-          handlePasskeyLogin={isPasskeyAvailable ? handlePasskeyLogin : undefined}
+          handlePasskeyLogin={
+            isPasskeyAvailable && passkeySignInConfigured()
+              ? handlePasskeyLogin
+              : undefined
+          }
           backToStart={backToStart}
         />
         <div className="sign-in__extra-links mt-6">

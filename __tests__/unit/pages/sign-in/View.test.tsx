@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 
+// The parent org passkey sign-in stamps against.
+process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = 'parent-org-1';
+
 const push = jest.fn();
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ push, prefetch: jest.fn() }),
@@ -85,6 +88,17 @@ describe('signing in', () => {
 
     expect(await screen.findByText('passkey sign-in')).toBeInTheDocument();
     expect(mockSetEmail).not.toHaveBeenCalled();
+  });
+
+  it('offers no passkey sign-in when the parent org is not configured', () => {
+    const configured = process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID;
+    process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = '';
+    try {
+      render(<View />);
+      expect(screen.queryByRole('button', { name: 'With passkey' })).toBeNull();
+    } finally {
+      process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = configured;
+    }
   });
 
   it('offers no passkey where the browser has none', () => {
