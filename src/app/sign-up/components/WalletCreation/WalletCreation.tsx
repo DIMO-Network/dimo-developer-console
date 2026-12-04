@@ -15,7 +15,14 @@ import { OtpSignup } from './OtpSignup';
 import { isNull } from 'lodash';
 import { NoPasskeySignup } from './NoPasskeyAccount';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
-import { errorName, SignUpConflictError } from '@/services/emailCodeErrors';
+import {
+  EmailCodeUnavailableError,
+  errorName,
+  SignUpConflictError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
+import { useEmailCodeErrorMessage } from '@/hooks/useEmailCodeErrorMessage';
+import { Button } from '@/components/Button';
 import { DeployFailed } from '@/components/DeployFailed';
 import { useDeployRetry } from '@/hooks/useDeployRetry';
 import type { SignInResult } from '@/context/AuthContext';
@@ -30,7 +37,27 @@ enum WalletCreationType {
   PASSKEY = 'passkey',
   NO_PASSKEY = 'no-passkey',
   DEPLOY_FAILED = 'deploy-failed',
+  SIGN_UP_RETRY = 'sign-up-retry',
 }
+
+// accounts didn't take the sign-up (too many requests, or an outage) and the
+// email's proven code is still good: the same screen tries again.
+const SignUpRetry: FC<{ message: string; onRetry: () => void }> = ({
+  message,
+  onRetry,
+}) => {
+  const t = useTranslations('sign-up');
+  return (
+    <div className="sign-up__form">
+      <div className="otp-login-text">
+        <p role="alert">{message}</p>
+      </div>
+      <Button variant="brand" type="button" onClick={onRetry}>
+        {t('wallet.deployFailed.tryAgain')}
+      </Button>
+    </div>
+  );
+};
 
 const WalletCreationForm = ({
   email,
@@ -39,6 +66,8 @@ const WalletCreationForm = ({
   signupComplete,
   onRetryDeploy,
   deployRefused,
+  retryMessage,
+  onRetrySignUp,
 }: {
   email: string;
   type: WalletCreationType | null;
@@ -46,8 +75,12 @@ const WalletCreationForm = ({
   signupComplete: (walletAddress: `0x${string}`) => void;
   onRetryDeploy: () => void;
   deployRefused: boolean;
+  retryMessage: string;
+  onRetrySignUp: () => void;
 }): ReactNode => {
   switch (type) {
+    case WalletCreationType.SIGN_UP_RETRY:
+      return <SignUpRetry message={retryMessage} onRetry={onRetrySignUp} />;
     case WalletCreationType.DEPLOY_FAILED:
       return (
         <DeployFailed page="sign-up" onRetry={onRetryDeploy} refused={deployRefused} />
@@ -84,6 +117,10 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
     null,
   );
   const { setEmail, hasProvenCode, signUpWithProvenCode } = useAuth();
+  const codeErrorMessage = useEmailCodeErrorMessage();
+  const [retryMessage, setRetryMessage] = useState('');
+  // The passkey made for this sign-up, kept for a retry: no second prompt.
+  const passkeyMade = useRef<SignupPasskey | undefined>(undefined);
   // Once: a second run would ask for a second passkey and a second account.
   const creating = useRef(false);
 
@@ -140,6 +177,21 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       setWalletCreationType(WalletCreationType.CODE);
       return;
     }
+    // 429 and 5xx: accounts didn't take the proof, which is kept; the same
+    // screen offers a retry (see signUpWithProvenCode).
+    const status = (error as { status?: unknown })?.status;
+    if (
+      error instanceof TooManyCodeTriesError ||
+      error instanceof EmailCodeUnavailableError ||
+      (typeof status === 'number' && status >= 500)
+    ) {
+      if (!(error instanceof TooManyCodeTriesError)) {
+        Sentry.captureMessage('Sign-up failed', { extra: { error: errorName(error) } });
+      }
+      setRetryMessage(codeErrorMessage(error) ?? t('wallet.createFailed'));
+      setWalletCreationType(WalletCreationType.SIGN_UP_RETRY);
+      return;
+    }
     if (caught(error)) {
       // Retryable: the account and its first session are kept (AuthProvider).
       setWalletCreationType(WalletCreationType.DEPLOY_FAILED);
@@ -157,6 +209,7 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
 
   // The account with the proven code, deployed, then the console account.
   const finishSignUp = async (email: string, passkey?: SignupPasskey) => {
+    passkeyMade.current = passkey;
     try {
       goOn(email, await signUpWithProvenCode(passkey ? { passkey } : {}));
     } catch (error: unknown) {
@@ -178,6 +231,13 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       withPasskey: !!passkey,
     });
     await finishSignUp(email, passkey);
+  };
+
+  const retrySignUp = async () => {
+    setWalletCreationType(
+      passkeyMade.current ? WalletCreationType.PASSKEY : WalletCreationType.NO_PASSKEY,
+    );
+    await finishSignUp(email, passkeyMade.current);
   };
 
   // The deploy again, with the account's first session: no second passkey.
@@ -215,6 +275,8 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       signupComplete={signupComplete}
       onRetryDeploy={() => void retryDeploy()}
       deployRefused={deployRefused}
+      retryMessage={retryMessage}
+      onRetrySignUp={() => void retrySignUp()}
     />
   );
 };

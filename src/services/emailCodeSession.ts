@@ -236,8 +236,10 @@ export const forgetProvenCode = (email: string): void => {
 // /api/v2/accounts, with a passkey when one was made), and opens its first
 // session with the proof's key. accounts deploys its smart account on
 // ACCOUNT_CHAIN; `deployed` says whether that worked. The proof is forgotten
-// once accounts answered, whatever it said; it is kept for another try when
-// accounts couldn't be reached. A 409 (the account exists) throws
+// once accounts refused it (400, 401, 409, any other 4xx); it is kept for
+// another try when accounts couldn't be reached, or answered 429 (too many
+// requests: TooManyCodeTriesError) or 5xx (EmailCodeUnavailableError for 502,
+// 503 and 504), which never used it. A 409 (the account exists) throws
 // SignUpConflictError: a fresh code signs in. Throws, before sending anything,
 // without a proven code for the email.
 export const signUpWithProvenCode = async ({
@@ -261,6 +263,9 @@ export const signUpWithProvenCode = async ({
     });
   } catch (error) {
     if (!(error instanceof AccountsError)) throw error;
+    // 429 and 5xx: accounts didn't take the proof (rate limited, or Turnkey or
+    // the database down), so it is kept for a retry on the same screen.
+    if (error.status === 429 || error.status >= 500) throw explained(error);
     provenCodes.delete(key);
     if (error.status !== 409) throw error;
     const again = signUpConflicts.has(key);

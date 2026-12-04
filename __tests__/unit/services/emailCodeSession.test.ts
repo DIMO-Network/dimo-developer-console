@@ -439,6 +439,57 @@ describe('a code for an email with no account', () => {
     }
   });
 
+  it.each([400, 401])(
+    'forgets the proof when accounts refuses it (%i)',
+    async (status) => {
+      await proven();
+      fetchMock.mockResolvedValueOnce(answer(status, { error: { code: 'refused' } }));
+      await signUpWithProvenCode({ email: EMAIL }).catch(() => undefined);
+      expect(hasProvenCode(EMAIL)).toBe(false);
+    },
+  );
+
+  it('keeps the proof on a 429, and says how long to wait', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(
+      answer(
+        429,
+        { error: { code: 'rate_limited', message: 'wait' } },
+        { 'retry-after': '900' },
+      ),
+    );
+
+    const refusal = await signUpWithProvenCode({ email: EMAIL }).catch((e) => e);
+
+    expect(refusal).toBeInstanceOf(TooManyCodeTriesError);
+    expect(refusal).toMatchObject({ retryAfterSeconds: 900 });
+    expect(hasProvenCode(EMAIL)).toBe(true);
+  });
+
+  it.each([502, 503, 504])(
+    'keeps the proof on a %i, which accounts never used, for another try',
+    async (status) => {
+      await proven();
+      fetchMock.mockResolvedValueOnce(answer(status, { error: { code: 'unavailable' } }));
+      await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toBeInstanceOf(
+        EmailCodeUnavailableError,
+      );
+      expect(hasProvenCode(EMAIL)).toBe(true);
+
+      fetchMock.mockResolvedValueOnce(created());
+      await expect(signUpWithProvenCode({ email: EMAIL })).resolves.toBeDefined();
+    },
+  );
+
+  it('keeps the proof on a 500, throwing it as it came', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(answer(500, { error: { code: 'internal' } }));
+    await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toBeInstanceOf(
+      AccountsError,
+    );
+    expect(hasProvenCode(EMAIL)).toBe(true);
+  });
+
   it('keeps the proof when accounts could not be reached, for another try', async () => {
     await proven();
     fetchMock.mockRejectedValueOnce(new TypeError('offline'));

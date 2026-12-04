@@ -50,7 +50,11 @@ jest.mock('@/app/sign-up/components/WalletCreation/NoPasskeyAccount', () => ({
 import * as Sentry from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { WalletCreation } from '@/app/sign-up/components/WalletCreation/WalletCreation';
-import { AccountNotDeployedError } from '@/services/emailCodeErrors';
+import {
+  AccountNotDeployedError,
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
 
 const attestation = {
   credentialId: 'cred-1',
@@ -146,8 +150,8 @@ describe('WalletCreation on accounts v2', () => {
     mockSignUp.mockRejectedValue(
       Object.assign(new Error('accounts said no'), {
         name: 'AccountsError',
-        code: 'internal',
-        status: 500,
+        code: 'bad_request',
+        status: 400,
       }),
     );
     render(<WalletCreation onNext={jest.fn()} />);
@@ -155,8 +159,62 @@ describe('WalletCreation on accounts v2', () => {
     expect(toast.error).toHaveBeenCalled();
     expect(Sentry.captureException).not.toHaveBeenCalled();
     expect(Sentry.captureMessage).toHaveBeenCalledWith('Sign-up failed', {
-      extra: { error: 'AccountsError internal 500' },
+      extra: { error: 'AccountsError bad_request 400' },
     });
+  });
+
+  // accounts didn't take the proof (429, 5xx): emailCodeSession keeps it, so
+  // the same screen retries, with the passkey already made.
+  it.each([
+    [
+      'too many requests',
+      () => new TooManyCodeTriesError(900),
+      'Too many tries. Try again in 15 min.',
+    ],
+    [
+      'unavailable',
+      () => new EmailCodeUnavailableError(503),
+      "Email codes aren't available right now. Try again shortly.",
+    ],
+  ])(
+    'stays on the screen with a retry when sign-up is %s, and the retry signs up again',
+    async (_name, makeError, message) => {
+      mockSignUp.mockRejectedValueOnce(makeError());
+      const onNext = jest.fn();
+      render(<WalletCreation onNext={onNext} />);
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(replace).not.toHaveBeenCalled();
+      expect(onNext).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() =>
+        expect(onNext).toHaveBeenCalledWith('wallet-creation', {
+          email: 'dev@x.test',
+          address: '0xbb',
+        }),
+      );
+      expect(mockSignUp).toHaveBeenCalledTimes(2);
+      expect(mockSignUp).toHaveBeenLastCalledWith({
+        passkey: { challenge: 'challenge-1', attestation },
+      });
+      expect(mockNewPasskey).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('offers the retry for a 5xx accounts answered with no explanation', async () => {
+    mockSignUp.mockRejectedValueOnce(
+      Object.assign(new Error('boom'), {
+        name: 'AccountsError',
+        code: 'internal',
+        status: 500,
+      }),
+    );
+    render(<WalletCreation onNext={jest.fn()} />);
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   // DIMO auth must not rely on an undeployed kernel: when the deploy after
