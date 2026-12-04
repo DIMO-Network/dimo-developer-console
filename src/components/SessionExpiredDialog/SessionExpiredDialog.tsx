@@ -98,6 +98,12 @@ export const SessionExpiredDialog: FC<Props> = ({
   }, []);
 
   useEffect(() => {
+    // An account that moved to accounts v2 (it has a DID): the v1 lookup
+    // answers "no account" for it, so its session keeps what its sign-in said.
+    if (account.did) {
+      setHasPasskey(account.hasPasskey === true);
+      return;
+    }
     let current = true;
     getUserSubOrganization(account.email, { timeout: LOOKUP_TIMEOUT_MS })
       .then((found) => current && setHasPasskey(!!found?.hasPasskey))
@@ -106,7 +112,7 @@ export const SessionExpiredDialog: FC<Props> = ({
     return () => {
       current = false;
     };
-  }, [account.email]);
+  }, [account.email, account.did, account.hasPasskey]);
 
   // The resend countdown, until it reaches zero.
   const waiting = !!otpId && now - sentAt < RESEND_AFTER_SECONDS * 1000;

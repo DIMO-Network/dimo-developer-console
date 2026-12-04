@@ -43,7 +43,12 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     onStale,
     onSignOut,
   }: {
-    account: { email: string; subOrganizationId: string };
+    account: {
+      email: string;
+      subOrganizationId: string;
+      did?: string;
+      hasPasskey?: boolean;
+    };
     onRenewed: () => void;
     onStale: () => void;
     onSignOut: () => void;
@@ -52,6 +57,7 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     return (
       <div role="dialog">
         <p>{`expired: ${account.email} ${account.subOrganizationId}`}</p>
+        {'did' in account && <p>{`moved: ${account.did} ${account.hasPasskey}`}</p>}
         <button onClick={onRenewed}>renewed</button>
         <button onClick={onStale}>stale</button>
         <button onClick={onSignOut}>sign out</button>
@@ -238,6 +244,32 @@ describe('withGlobalAccounts across tabs', () => {
     stillSignedIn(other);
     // The page stays mounted but shows no account data behind the dialog.
     expect(screen.getByText('a@b.co')).not.toBeVisible();
+  });
+
+  // The dialog can't ask the v1 lookup about an account that moved to accounts
+  // v2 (it has a DID); the session keeps what its sign-in said.
+  it('hands the dialog what the session of an account that moved keeps', async () => {
+    jest.useFakeTimers({ now: T0 });
+    store({ expiry: nowS() + 60, did: 'did:dimo:moved', hasPasskey: true });
+    render(<Page />);
+    await screen.findByText('a@b.co');
+    act(() => {
+      jest.advanceTimersByTime(61_000);
+    });
+    expect(await screen.findByText(expiredFor())).toBeInTheDocument();
+    expect(screen.getByText('moved: did:dimo:moved true')).toBeInTheDocument();
+  });
+
+  it('hands the dialog a v1 account as before', async () => {
+    jest.useFakeTimers({ now: T0 });
+    store({ expiry: nowS() + 60 });
+    render(<Page />);
+    await screen.findByText('a@b.co');
+    act(() => {
+      jest.advanceTimersByTime(61_000);
+    });
+    expect(await screen.findByText(expiredFor())).toBeInTheDocument();
+    expect(screen.queryByText(/^moved:/)).toBeNull();
   });
 
   it('renewing in this tab closes the dialog, refetches, and waits for the new expiry', async () => {

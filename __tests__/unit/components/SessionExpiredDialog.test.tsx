@@ -127,6 +127,52 @@ describe('SessionExpiredDialog', () => {
     expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
   });
 
+  // accounts' v1 lookup answers "no account" for an account that moved to
+  // accounts v2 (it has a DID): its session keeps what its sign-in said.
+  describe('for an account that moved to accounts v2', () => {
+    const showMoved = (passkey: boolean) => {
+      const account = { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: passkey };
+      const onRenewed = jest.fn();
+      render(
+        <SessionExpiredDialog
+          account={account}
+          onRenewed={onRenewed}
+          onStale={jest.fn()}
+          onSignOut={jest.fn()}
+        />,
+      );
+      return { account, onRenewed };
+    };
+
+    it('offers the passkey its sign-in said it has, without the v1 lookup', async () => {
+      (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+      const { account, onRenewed } = showMoved(true);
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Continue with passkey' }),
+      );
+
+      await waitFor(() => expect(onRenewed).toHaveBeenCalledTimes(1));
+      expect(getUserSubOrganization).not.toHaveBeenCalled();
+      expect(passkeyCredential).toHaveBeenCalledWith(ACCOUNT.subOrganizationId);
+      // As the account that moved: the new cookie's check needs to know.
+      expect(renewConsoleSession).toHaveBeenCalledWith({
+        account,
+        credential: CREDENTIAL,
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    it('offers only an email code when its sign-in said it has no passkey', async () => {
+      showMoved(false);
+      expect(
+        await screen.findByRole('button', { name: 'Email me a code' }),
+      ).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
+      expect(getUserSubOrganization).not.toHaveBeenCalled();
+    });
+  });
+
   it('falls back to an email code when the account lookup fails', async () => {
     (getUserSubOrganization as jest.Mock).mockRejectedValue(new Error('down'));
     show();
