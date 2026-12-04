@@ -16,6 +16,7 @@ import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
 import {
   EmailCodeUnavailableError,
   NoAccountForEmailError,
+  SignUpConflictError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 import {
@@ -426,7 +427,7 @@ describe('a code for an email with no account', () => {
   it('forgets the proof when accounts refuses the sign-up, and the error carries none of it', async () => {
     const { proof } = await proven();
     fetchMock.mockResolvedValueOnce(
-      answer(409, { error: { code: 'conflict', message: 'account exists' } }),
+      answer(401, { error: { code: 'unauthenticated', message: 'bad proof' } }),
     );
 
     const refusal = await signUpWithProvenCode({ email: EMAIL }).catch((e) => e);
@@ -532,6 +533,66 @@ describe('a code for an email with no account', () => {
 // A code a sign-in used up, or Turnkey locked, is never handed out again.
 // accounts sends an email no new code within 30 s of its last one, used up or
 // not (it answers a decoy): the new code is asked for once those 30 s pass.
+// POST /v2/accounts answering 409: accounts has an account for the email,
+// though its code had just proved there was none (an earlier try whose answer
+// was lost, or another tab). As the other apps: forget the proof, and a fresh
+// code signs in; the same email proven and refused again is for support.
+describe('a sign-up accounts answers 409: the account exists', () => {
+  const proveNoAccount = async (email: string) => {
+    const proof = emailCodeProof();
+    fetchMock.mockResolvedValueOnce(sent(`code-${clock}`));
+    const codeHandle = await requestCode(email);
+    login.mockRejectedValueOnce(noAccountFor(proof));
+    await expect(
+      codeSignIn({ email, codeHandle, code: '123456' }),
+    ).rejects.toBeInstanceOf(NoAccountForEmailError);
+    return proof;
+  };
+  const signUpRefused = async (email: string) => {
+    fetchMock.mockResolvedValueOnce(
+      answer(409, { error: { code: 'conflict', message: 'account exists: sign in' } }),
+    );
+    return signUpWithProvenCode({ email }).catch((e) => e);
+  };
+
+  it('forgets the proof and says the account exists, for a fresh code', async () => {
+    const proof = await proveNoAccount('race1@harness.dev');
+
+    const refusal = await signUpRefused('race1@harness.dev');
+
+    expect(refusal).toBeInstanceOf(SignUpConflictError);
+    expect(refusal.again).toBe(false);
+    expect(hasProvenCode('race1@harness.dev')).toBe(false);
+    // Nothing of the proof, and no cause that could hold it.
+    expect(refusal.cause).toBeUndefined();
+    for (const secret of secretsOf(proof)) {
+      expect(inspect(refusal, { showHidden: true, depth: 5 })).not.toContain(secret);
+    }
+  });
+
+  it('says it happened again when the same email, proven again with no account, is refused again', async () => {
+    await proveNoAccount('race2@harness.dev');
+    await signUpRefused('race2@harness.dev');
+    // The fresh code, once accounts sends one (30 s after the used one).
+    clock += 31_000;
+    await proveNoAccount('Race2@harness.dev ');
+
+    const again = await signUpRefused('Race2@harness.dev ');
+
+    expect(again).toBeInstanceOf(SignUpConflictError);
+    expect(again.again).toBe(true);
+    expect(hasProvenCode('race2@harness.dev')).toBe(false);
+  });
+
+  it("doesn't count another email's refusal", async () => {
+    await proveNoAccount('race3@harness.dev');
+    await signUpRefused('race3@harness.dev');
+    await proveNoAccount('race4@harness.dev');
+
+    expect((await signUpRefused('race4@harness.dev')).again).toBe(false);
+  });
+});
+
 describe('the code a sign-in used up', () => {
   // setTimeout only: Date.now is the test's clock, and promises run as usual.
   beforeEach(() =>

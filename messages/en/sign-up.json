@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "Something went wrong while creating the user wallet",
+    "accountExists": "This email already has a DIMO account. Enter the new code we sent to sign in.",
+    "needsSupport": "We couldn't create or sign in to an account for this email. Please contact developer support.",
     "lostPasskey": "Lost your passkey? <recover>Recover with your email</recover>",
     "troubleLoggingIn": "Trouble logging in? <support>Get support</support>",
     "passkey": {

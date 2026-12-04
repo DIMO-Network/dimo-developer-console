@@ -16,6 +16,7 @@ import {
   CODE_RESEND_SECONDS,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
+  SignUpConflictError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
@@ -218,6 +219,10 @@ interface SignedUp {
   deployed: boolean;
 }
 
+// Emails whose sign-up accounts refused as existing (409), in this page: a
+// second refusal for one of them is SignUpConflictError's `again`.
+const signUpConflicts = new Set<string>();
+
 // Whether a code proved this email has no account, and its sign-up can go on.
 export const hasProvenCode = (email: string): boolean => provenCodes.has(keyFor(email));
 
@@ -232,8 +237,9 @@ export const forgetProvenCode = (email: string): void => {
 // session with the proof's key. accounts deploys its smart account on
 // ACCOUNT_CHAIN; `deployed` says whether that worked. The proof is forgotten
 // once accounts answered, whatever it said; it is kept for another try when
-// accounts couldn't be reached. Throws, before sending anything, without a
-// proven code for the email.
+// accounts couldn't be reached. A 409 (the account exists) throws
+// SignUpConflictError: a fresh code signs in. Throws, before sending anything,
+// without a proven code for the email.
 export const signUpWithProvenCode = async ({
   email,
   passkey,
@@ -254,8 +260,12 @@ export const signUpWithProvenCode = async ({
       smartAccount: { chain: ACCOUNT_CHAIN },
     });
   } catch (error) {
-    if (error instanceof AccountsError) provenCodes.delete(key);
-    throw error;
+    if (!(error instanceof AccountsError)) throw error;
+    provenCodes.delete(key);
+    if (error.status !== 409) throw error;
+    const again = signUpConflicts.has(key);
+    signUpConflicts.add(key);
+    throw new SignUpConflictError(again);
   }
   provenCodes.delete(key);
   if (!created.session) throw new Error('The sign-up opened no session');

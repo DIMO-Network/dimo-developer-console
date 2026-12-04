@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "Algo salió mal al crear la wallet del usuario",
+    "accountExists": "Este correo ya tiene una cuenta de DIMO. Ingresa el nuevo código que te enviamos para iniciar sesión.",
+    "needsSupport": "No pudimos crear ni iniciar sesión en una cuenta para este correo. Contacta al soporte para desarrolladores.",
     "lostPasskey": "¿Perdiste tu clave de acceso? <recover>Recupérala con tu correo</recover>",
     "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>",
     "passkey": {

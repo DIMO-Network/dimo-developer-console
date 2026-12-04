@@ -37,6 +37,19 @@ export class NoAccountForEmailError extends Error {
   }
 }
 
+// A sign-up accounts refused as existing (POST /v2/accounts answered 409),
+// though the email's code had just proved it had no account: an earlier try
+// whose answer was lost, or another tab. The proof is forgotten, and a fresh
+// code signs in to that account. `again`: the same email was proven to have no
+// account and refused as existing a second time, which developer support has
+// to look at. Like NoAccountForEmailError, it carries nothing of the proof.
+export class SignUpConflictError extends Error {
+  constructor(readonly again: boolean) {
+    super('An account already exists for this email');
+    this.name = 'SignUpConflictError';
+  }
+}
+
 // A passkey Turnkey doesn't know (STAMP_LOGIN against the parent org answered
 // 4xx): not a DIMO account's passkey.
 export class UnknownPasskeyError extends Error {

@@ -91,7 +91,9 @@ jest.mock('@sentry/nextjs', () => ({
   captureException: jest.fn(),
   captureMessage: jest.fn(),
 }));
-jest.mock('sonner', () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
+jest.mock('sonner', () => ({
+  toast: { error: jest.fn(), success: jest.fn(), info: jest.fn() },
+}));
 jest.mock('@/hoc/QueryProvider', () => ({ queryClient: { clear: jest.fn() } }));
 jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(), jwtVerify: jest.fn() }));
 
@@ -392,6 +394,120 @@ describe('sign-in and sign-up on accounts v2', () => {
       expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
       expect(getDimoChallenge).not.toHaveBeenCalled();
       expect(getDimoToken).not.toHaveBeenCalled();
+      expect(createNewUser).not.toHaveBeenCalled();
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(readSession()).toBeNull();
+    });
+  });
+
+  // As the other apps (controller ruling): a sign-up 409 means the account
+  // exists after all. The proof is forgotten and a fresh code signs in to it;
+  // the same email proven with no account and refused again is for support.
+  describe('a sign-up accounts answers 409', () => {
+    const emailCodes = `POST ${ACCOUNTS}/api/v2/email-codes`;
+    const signUps = `POST ${ACCOUNTS}/api/v2/accounts`;
+    const realNow = Date.now.bind(Date);
+    let later = 0;
+    let clock: jest.SpyInstance;
+    beforeEach(() => {
+      later = 0;
+      clock = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + later);
+      signUpAnswer = () => {
+        // accounts sends the fresh code 30 s after the one the sign-up used.
+        later += 31_000;
+        return answer(409, {
+          error: { code: 'conflict', message: 'account exists: sign in' },
+        });
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: false,
+        currentWallet: null,
+      });
+    });
+    afterEach(() => clock.mockRestore());
+
+    const reachSignUp = async (email: string) => {
+      login.mockRejectedValueOnce(noAccountFor(emailCodeProof()));
+      const signIn = render(<SignInPage />);
+      enterEmail(email);
+      await enterCode();
+      await waitFor(() => expect(mockPush).toHaveBeenCalled());
+      signIn.unmount();
+      mockSearch = `email=${encodeURIComponent(email)}`;
+      render(<SignUpPage />);
+    };
+    // The sign-up page's code screen, once its fresh code went out.
+    const enterFreshCode = async () => {
+      await waitFor(() =>
+        expect(requests().filter((r) => r === emailCodes)).toHaveLength(2),
+      );
+      await screen.findByText(/Resend code in/);
+      const inputs = await screen.findAllByRole('textbox');
+      inputs.forEach((input, i) =>
+        fireEvent.change(input, { target: { value: '654321'[i] } }),
+      );
+      fireEvent.click(screen.getByText('Sign In'));
+    };
+
+    it('forgets the proof and asks for a fresh code, which signs in to the account that now exists', async () => {
+      accountsKnow = {
+        email: 'race1@x.test',
+        subOrganizationId: 'sub-r1',
+        hasPasskey: true,
+      };
+      await reachSignUp('race1@x.test');
+
+      await waitFor(() => expect(requests()).toContain(signUps));
+      expect(hasProvenCode('race1@x.test')).toBe(false);
+      await waitFor(() =>
+        expect(toast.info).toHaveBeenCalledWith(
+          'This email already has a DIMO account. Enter the new code we sent to sign in.',
+        ),
+      );
+      loggedIn('sub-r1');
+      await enterFreshCode();
+
+      expect(await screen.findByText('What are you building?')).toBeInTheDocument();
+      expect(requests()).toEqual([
+        emailCodes,
+        signUps,
+        emailCodes,
+        `GET ${ACCOUNTS}/api/v2/me`,
+      ]);
+      expect(login).toHaveBeenCalledTimes(2);
+      expect(createNewUser).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'race1@x.test', address: KERNEL }),
+        'dimo-token',
+      );
+      expect(saveToken).toHaveBeenCalledWith(
+        'dimo-token',
+        expect.any(Number),
+        ACCOUNT_JWT,
+      );
+      expect(readSession()).toMatchObject({ subOrganizationId: 'sub-r1' });
+    });
+
+    it('sends the same email, proven with no account and refused again, to developer support', async () => {
+      accountsKnow = {
+        email: 'race2@x.test',
+        subOrganizationId: 'sub-r2',
+        hasPasskey: true,
+      };
+      await reachSignUp('race2@x.test');
+      await waitFor(() => expect(requests()).toContain(signUps));
+
+      login.mockRejectedValueOnce(noAccountFor(emailCodeProof()));
+      await enterFreshCode();
+
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith(
+          "We couldn't create or sign in to an account for this email. Please contact developer support.",
+        ),
+      );
+      expect(mockReplace).toHaveBeenCalledWith('/sign-in');
+      expect(requests()).toEqual([emailCodes, signUps, emailCodes, signUps]);
+      expect(hasProvenCode('race2@x.test')).toBe(false);
+      expect(getDimoChallenge).not.toHaveBeenCalled();
       expect(createNewUser).not.toHaveBeenCalled();
       expect(saveToken).not.toHaveBeenCalled();
       expect(readSession()).toBeNull();

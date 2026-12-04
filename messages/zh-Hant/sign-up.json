@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "建立使用者錢包時發生錯誤",
+    "accountExists": "此電子郵件已有 DIMO 帳號。請輸入我們傳送的新驗證碼以登入。",
+    "needsSupport": "我們無法為此電子郵件建立或登入帳號。請聯絡開發者支援團隊。",
     "lostPasskey": "遺失密碼金鑰了嗎？<recover>使用電子郵件復原</recover>",
     "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>",
     "passkey": {

@@ -15,7 +15,7 @@ import { OtpSignup } from './OtpSignup';
 import { isNull } from 'lodash';
 import { NoPasskeySignup } from './NoPasskeyAccount';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
-import { errorName } from '@/services/emailCodeErrors';
+import { errorName, SignUpConflictError } from '@/services/emailCodeErrors';
 import { DeployFailed } from '@/components/DeployFailed';
 import { useDeployRetry } from '@/hooks/useDeployRetry';
 import type { SignInResult } from '@/context/AuthContext';
@@ -125,6 +125,21 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
   };
 
   const failed = (error: unknown) => {
+    if (error instanceof SignUpConflictError) {
+      if (error.again) {
+        // Proven with no account and refused as existing, twice: support.
+        Sentry.captureMessage('Sign-up failed', { extra: { error: errorName(error) } });
+        toast.error(t('wallet.needsSupport'));
+        router.replace('/sign-in');
+        return;
+      }
+      // The account exists after all (the proof is forgotten): a fresh code
+      // signs in to it.
+      toast.info(t('wallet.accountExists'));
+      creating.current = false;
+      setWalletCreationType(WalletCreationType.CODE);
+      return;
+    }
     if (caught(error)) {
       // Retryable: the account and its first session are kept (AuthProvider).
       setWalletCreationType(WalletCreationType.DEPLOY_FAILED);
