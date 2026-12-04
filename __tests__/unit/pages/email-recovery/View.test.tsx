@@ -320,6 +320,33 @@ describe('passkey recovery', () => {
     ).toBeInTheDocument();
   });
 
+  it('says how long to wait when the first code send is rate limited, and reports nothing', async () => {
+    (requestCode as jest.Mock).mockRejectedValue(new TooManyCodeTriesError(900));
+    render(<View />);
+    fireEvent.change(screen.getByRole('email-input'), { target: { value: EMAIL } });
+    fireEvent.click(screen.getByRole('continue-button'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Too many tries. Try again in 15 min.'),
+    );
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it("says when the first code can't be sent right now, and reports it", async () => {
+    const unavailable = new EmailCodeUnavailableError(503);
+    (requestCode as jest.Mock).mockRejectedValue(unavailable);
+    render(<View />);
+    fireEvent.change(screen.getByRole('email-input'), { target: { value: EMAIL } });
+    fireEvent.click(screen.getByRole('continue-button'));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Email codes aren't available right now. Try again shortly.",
+      ),
+    );
+    expect(captureException).toHaveBeenCalledWith(unavailable);
+  });
+
   // A right code for an email with no account: recovery has nothing to
   // recover, and makes no account either.
   it('stops, before any passkey prompt, when accounts has no account for the email', async () => {

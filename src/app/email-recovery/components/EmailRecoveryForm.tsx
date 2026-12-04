@@ -6,6 +6,10 @@ import { Label } from '@/components/Label';
 import { Button } from '@/components/Button';
 import { TextError } from '@/components/TextError';
 import { captureException } from '@sentry/nextjs';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
 import { toast } from 'sonner';
 import { requestCode } from '@/services/emailCodeSession';
 import { isEmpty } from 'lodash';
@@ -28,6 +32,7 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const { updateRecovery } = useRecoveryFlow();
+  const codeErrorMessage = useEmailCodeErrorMessage();
   const {
     register,
     handleSubmit,
@@ -48,8 +53,9 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
         email: email,
       });
     } catch (error) {
-      toast.error(t('form.sendFailed'));
-      captureException(error);
+      // Too many tries is accounts answering as designed: not reported.
+      if (isReportableCodeError(error)) captureException(error);
+      toast.error(codeErrorMessage(error) ?? t('form.sendFailed'));
     } finally {
       setIsLoading(false);
     }
