@@ -267,6 +267,48 @@ describe('credentialForCode', () => {
       ),
     ).toBe(session.privateKey);
   });
+
+  // The v1 lookup hides an account that moved (it has a DID): the sign-in's
+  // own answer is the account the console keeps in its place.
+  it("hands back the account accounts' login names, in place of the v1 lookup", async () => {
+    const codeHandle = await requestedHandle();
+    login.mockResolvedValueOnce({
+      subOrganizationId: 'sub-moved',
+      walletAddress: '0x00000000000000000000000000000000000000cc',
+      did: 'did:dimo:moved',
+      session: sessionToken(nowS() + 30 * 60),
+      sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
+      emailVerified: true,
+      otherCredentials: true,
+      hasPasskey: true,
+      credentialIds: ['cred-1', 'cred-2'],
+    });
+
+    const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(signedIn?.account).toEqual({
+      subOrganizationId: 'sub-moved',
+      walletAddress: '0x00000000000000000000000000000000000000cc',
+      did: 'did:dimo:moved',
+      hasPasskey: true,
+      credentialIds: ['cred-1', 'cred-2'],
+    });
+  });
+
+  it('reads an answer without the passkey facts as an account with none', async () => {
+    const codeHandle = await requestedHandle();
+    loggedIn();
+
+    const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
+
+    expect(signedIn?.account).toEqual({
+      subOrganizationId: 'sub-1',
+      walletAddress: '0x00000000000000000000000000000000000000aa',
+      did: null,
+      hasPasskey: false,
+      credentialIds: [],
+    });
+  });
 });
 
 // A code a sign-in used up, or Turnkey locked, is never handed out again.

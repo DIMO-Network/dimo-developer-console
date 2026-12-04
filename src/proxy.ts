@@ -1,5 +1,6 @@
 import { NextFetchEvent, NextResponse } from 'next/server';
 import {
+  ACCOUNT_MOVED_COOKIE,
   decodeJwtToken,
   isIn,
   isKeySetFailure,
@@ -95,7 +96,10 @@ const validatePrivateSession = async (request: NextRequest, token: string) => {
   }
 
   console.info('Validating private session', request.nextUrl.pathname);
-  const check = await checkSession();
+  // Marked at sign-in for an account that moved to accounts v2, which the v1
+  // lookup in the check can't find (see ACCOUNT_MOVED_COOKIE).
+  const moved = request.cookies.get(ACCOUNT_MOVED_COOKIE)?.value === verdict;
+  const check = await checkSession(undefined, undefined, { moved });
   if (check.status === 'no-account') {
     Sentry.captureMessage('Suborganization not found');
     return NextResponse.redirect(new URL('/sign-in', request.url), {

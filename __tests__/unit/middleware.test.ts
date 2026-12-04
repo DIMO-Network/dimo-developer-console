@@ -29,6 +29,7 @@ import * as Sentry from '@sentry/nextjs';
 import { getUserByToken } from '@/services/user';
 import { getUserSubOrganization } from '@/services/globalAccount';
 import {
+  ACCOUNT_MOVED_COOKIE,
   decodeJwtToken,
   SESSION_VERDICT_COOKIE,
   sessionVerdictFor,
@@ -277,6 +278,40 @@ describe('proxy with a session', () => {
     const res = await run(request('/licenses', { 'session-token': TOKEN }));
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toMatch(/app\?error=true$/);
+  });
+
+  // The v1 lookup answers "no account" for an account that moved to accounts
+  // v2 (it has a DID); its sign-in marked the session (saveToken).
+  describe('of an account that moved to accounts v2', () => {
+    beforeEach(() => (getUserSubOrganization as jest.Mock).mockResolvedValue(null));
+
+    it('lets the session in and remembers the verdict', async () => {
+      const marked = await sessionVerdictFor(TOKEN);
+      const res = await run(
+        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
+      );
+      expect(isPassThrough(res)).toBe(true);
+      expect(res.headers.get('set-cookie') ?? '').toContain(SESSION_VERDICT_COOKIE);
+    });
+
+    it('sends it to its onboarding step while it is unfinished', async () => {
+      (getUserByToken as jest.Mock).mockResolvedValue({ ...compliantUser, team: null });
+      const marked = await sessionVerdictFor(TOKEN);
+      const res = await run(
+        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
+      );
+      expect(res.headers.get('location')).toBe(
+        'https://console.test/sign-up?flow=build-for',
+      );
+    });
+
+    it('ignores a mark made for another session, as before', async () => {
+      const marked = await sessionVerdictFor('another.session.token');
+      const res = await run(
+        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
+      );
+      expect(res.headers.get('location')).toBe('https://console.test/sign-in');
+    });
   });
 
   it('gives up on the account lookup after 25 seconds, as Edge did', async () => {

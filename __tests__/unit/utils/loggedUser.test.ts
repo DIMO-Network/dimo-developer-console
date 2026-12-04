@@ -21,4 +21,12 @@ describe('LoggedUser', () => {
     } as ISubOrganization);
     expect(logged.isGlobalAccountUser).toBe(true);
   });
+
+  // The v1 lookup has no sub-organization to give for an account that moved
+  // to accounts v2 (it has a DID).
+  it('accepts an account that moved to accounts v2, which the v1 lookup hides', () => {
+    const logged = new LoggedUser(user, null, { moved: true });
+    expect(logged.isGlobalAccountUser).toBe(true);
+    expect(logged.missingFlow).toBe('build-for');
+  });
 });

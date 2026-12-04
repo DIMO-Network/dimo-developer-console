@@ -69,6 +69,15 @@ export const isKeySetFailure = (error: unknown): boolean => {
 export const SESSION_VERDICT_COOKIE = 'session-verdict';
 export const SESSION_VERDICT_MAX_AGE = 15 * 60;
 
+// Marks a session whose account moved to accounts v2 (it has a DID), set at
+// sign-in (saveToken) for as long as the session lasts. accounts' v1 lookup
+// answers "no account" for such an account, so the onboarding check takes the
+// mark in its place when the lookup finds nothing (checkSession). It holds the
+// same digest as the verdict, so it ends with its session, and like the
+// verdict it is not a security boundary: it only spares the onboarding
+// redirect.
+export const ACCOUNT_MOVED_COOKIE = 'session-account-moved';
+
 export const sessionVerdictFor = async (token: string): Promise<string> => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return btoa(String.fromCharCode(...new Uint8Array(digest)))

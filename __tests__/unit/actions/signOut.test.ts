@@ -18,11 +18,12 @@ import { checkSession } from '@/services/sessionCheck';
 import { decodeJwtToken, sessionVerdictFor } from '@/utils/middlewareUtils';
 
 describe('signOut (contracts C4)', () => {
-  it('deletes the session, its verdict, the active team and a pending invite', async () => {
+  it('deletes the session, its verdict and moved mark, the active team and a pending invite', async () => {
     await signOut();
     expect(remove.mock.calls.map(([name]) => name).sort()).toEqual([
       'active_team',
       'invite_token',
+      'session-account-moved',
       'session-token',
       'session-verdict',
     ]);
@@ -35,6 +36,7 @@ describe('endSession', () => {
   it('ends an expired session but leaves the active team and a pending invite to the next sign-in', async () => {
     await endSession();
     expect(remove.mock.calls.map(([name]) => name).sort()).toEqual([
+      'session-account-moved',
       'session-token',
       'session-verdict',
     ]);
@@ -125,6 +127,43 @@ describe('saveToken', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  describe('an account that moved to accounts v2', () => {
+    const movedSet = () =>
+      set.mock.calls.find(([name]) => name === 'session-account-moved');
+
+    // The proxy's check runs again after the verdict's 15 minutes, and the v1
+    // lookup it makes hides an account that moved: the mark lasts the session.
+    it('marks this session as one of an account that moved, for as long as it lasts', async () => {
+      await saveToken('jwt', 1_800, { moved: true });
+      expect(movedSet()).toEqual([
+        'session-account-moved',
+        await sessionVerdictFor('jwt'),
+        expect.objectContaining({
+          httpOnly: true,
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 1_800,
+        }),
+      ]);
+    });
+
+    it('checks the new session as an account that moved', async () => {
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(50_000);
+      try {
+        await saveToken('jwt', 1_800, { moved: true });
+      } finally {
+        clock.mockRestore();
+      }
+      expect(checkSession).toHaveBeenCalledWith('jwt', 3_000, { moved: true });
+      expect(verdictSet()).toBeDefined();
+    });
+
+    it('marks no other session', async () => {
+      await saveToken('jwt', 900);
+      expect(movedSet()).toBeUndefined();
+    });
   });
 
   it('does not check an unverified token with console-api', async () => {

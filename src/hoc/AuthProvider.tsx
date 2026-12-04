@@ -1,6 +1,7 @@
 import { exchangeDimoToken } from '@/actions/dimoAuth';
 import { AuthContext } from '@/context/AuthContext';
-import type { TurnkeyCredential } from '@/services/consoleSignIn';
+import type { ConsoleAccount, TurnkeyCredential } from '@/services/consoleSignIn';
+import type { CodeAccount } from '@/services/emailCodeSession';
 import { isLive, onSessionChange, readSession } from '@/utils/globalAccountSession';
 import config from '@/config';
 import React, { ComponentType, useEffect, useRef, useState } from 'react';
@@ -21,6 +22,23 @@ const preloadWhenIdle = () =>
     timeout: 2_000,
     fallback: 1_000,
   });
+
+// The account a code signs in as. accounts' v1 lookup answers "no account" for
+// one that moved to accounts v2 (it has a DID), so the page has no
+// sub-organization for it: the code's sign-in names the account instead, as
+// login.dimo.org does. Any other account is the one the page looked up.
+const codeAccount = (lookedUp: ConsoleAccount, signedIn: CodeAccount): ConsoleAccount => {
+  if (signedIn.did) {
+    return {
+      email: lookedUp.email,
+      subOrganizationId: signedIn.subOrganizationId,
+      did: signedIn.did,
+      hasPasskey: signedIn.hasPasskey,
+    };
+  }
+  if (lookedUp.subOrganizationId) return lookedUp;
+  return { ...lookedUp, subOrganizationId: signedIn.subOrganizationId };
+};
 
 export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) => {
   const HOC: React.FC<P> = (props) => {
@@ -89,14 +107,15 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
       const { email } = user!;
       if (!email) return { success: false };
 
-      const { emailCodeCredential } = await signInSteps();
-      const credential = await emailCodeCredential({ email, otpId, otp });
-      if (!credential) return { success: false };
+      const { emailCodeSignIn } = await signInSteps();
+      const signedIn = await emailCodeSignIn({ email, otpId, otp });
+      if (!signedIn) return { success: false };
 
-      const newWalletAddress = await signIn(credential, {
-        currentWalletValue,
-        existsOnDevConsole: existOnDevConsole,
-      });
+      const newWalletAddress = await signIn(
+        signedIn.credential,
+        { currentWalletValue, existsOnDevConsole: existOnDevConsole },
+        codeAccount(user!, signedIn.account),
+      );
 
       trackEvent('Sign In', {
         'distinct_id': newWalletAddress!,
@@ -112,8 +131,8 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
         currentWalletValue,
         existsOnDevConsole,
       }: { currentWalletValue?: `0x${string}` | null; existsOnDevConsole: boolean },
+      account: ConsoleAccount = user!,
     ) => {
-      const account = user!;
       const { signIntoDimo, storeConsoleSession } = await signInSteps();
       const { token, newWalletAddress } = await signIntoDimo({
         account,

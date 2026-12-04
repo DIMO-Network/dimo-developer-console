@@ -56,4 +56,34 @@ describe('checkSession', () => {
     (getUserByToken as jest.Mock).mockResolvedValueOnce({ ...compliantUser, team: null });
     await expect(checkSession()).resolves.toMatchObject({ status: 'unfinished' });
   });
+
+  // The v1 lookup answers "no account" for an account that moved to accounts
+  // v2 (it has a DID); the session's sign-in said it moved.
+  describe('an account that moved to accounts v2', () => {
+    beforeEach(() => (getUserSubOrganization as jest.Mock).mockResolvedValue(null));
+
+    it('has a global account, though the v1 lookup hides it', async () => {
+      await expect(checkSession(undefined, undefined, { moved: true })).resolves.toEqual({
+        status: 'ok',
+      });
+    });
+
+    it('still finishes onboarding first', async () => {
+      (getUserByToken as jest.Mock).mockResolvedValueOnce({
+        ...compliantUser,
+        team: null,
+      });
+      await expect(checkSession(undefined, undefined, { moved: true })).resolves.toEqual({
+        status: 'unfinished',
+        missingFlow: 'build-for',
+      });
+    });
+
+    it('asks the v1 lookup first, as for every account', async () => {
+      await checkSession('jwt', 3_000, { moved: true });
+      expect(getUserSubOrganization).toHaveBeenCalledWith('dev@dimo.test', {
+        timeout: 500,
+      });
+    });
+  });
 });

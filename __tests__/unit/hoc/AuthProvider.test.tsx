@@ -34,11 +34,21 @@ jest.mock('@/services/sessionKeyBundle', () => ({
 }));
 jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
-  credentialForCode: jest.fn(async () => ({
-    credentialBundle: 'bundle-1',
-    privateKey: 'key-1',
-    sessionSeconds: 900,
-    expiry: Math.floor(Date.now() / 1000) + 900,
+  codeSignIn: jest.fn(async () => ({
+    credential: {
+      credentialBundle: 'bundle-1',
+      privateKey: 'key-1',
+      sessionSeconds: 900,
+      expiry: Math.floor(Date.now() / 1000) + 900,
+    },
+    did: null,
+    account: {
+      subOrganizationId: 'sub-1',
+      walletAddress: '0x00000000000000000000000000000000000000aa',
+      did: null,
+      hasPasskey: true,
+      credentialIds: ['cred-1'],
+    },
   })),
 }));
 jest.mock('@/actions/dimoAuth', () => ({
@@ -66,25 +76,29 @@ jest.mock('@/utils/middlewareUtils', () => ({ decodeJwtToken: jest.fn() }));
 jest.mock('@/utils/hardNavigate', () => ({ hardNavigate: jest.fn() }));
 jest.mock('@/hoc/QueryProvider', () => ({ queryClient: { clear: jest.fn() } }));
 
-import { endSession } from '@/actions/user';
+import { endSession, saveToken } from '@/actions/user';
 import { createNewUser, completeUserData } from '@/app/sign-up/actions';
 import { passkeyClient } from '@/config/turnkey';
 import { AuthContext } from '@/context/AuthContext';
 import { withAuth } from '@/hoc/AuthProvider';
-import { credentialForCode } from '@/services/emailCodeSession';
+import { codeSignIn } from '@/services/emailCodeSession';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
+import { getTurnkeyWalletAddress } from '@/services/turnkey';
 import { readSession, SESSION_KEY } from '@/utils/globalAccountSession';
 
 const KERNEL = '0x00000000000000000000000000000000000000bb';
 const nowS = () => Math.floor(Date.now() / 1000);
 
-const signInWith = (method: 'otp' | 'passkey') => {
+const signInWith = (
+  method: 'otp' | 'passkey',
+  account = { email: 'a@b.co', subOrganizationId: 'sub-1' },
+) => {
   const SignIn = () => {
     const { setUser, completeOtpLogin, loginWithPasskey } = useContext(AuthContext);
     const [step, setStep] = useState<'start' | 'user set' | 'signed in'>('start');
     useEffect(() => {
       if (step === 'start') {
-        setUser({ email: 'a@b.co', subOrganizationId: 'sub-1' });
+        setUser(account);
         setStep('user set');
       } else if (step === 'user set') {
         const login =
@@ -163,10 +177,51 @@ describe('withAuth and the shared session', () => {
   it("signs in with the code through accounts' v2 code flow, for the code's handle", async () => {
     render(<SignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
-    expect(credentialForCode).toHaveBeenCalledWith({
+    expect(codeSignIn).toHaveBeenCalledWith({
       email: 'a@b.co',
       codeHandle: 'otp-1',
       code: '123456',
+    });
+    // A v1 account: the session and the cookie are as they always were.
+    expect(saveToken).toHaveBeenCalledWith('t', 900);
+    expect(readSession()).not.toHaveProperty('did');
+  });
+
+  // The v1 lookup answers "no account" for an account that moved to accounts
+  // v2 (it has a DID), so the sign-in page has no sub-organization for it.
+  it('signs in an account the v1 lookup hid as the account its code signed in to', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValueOnce({
+      credential: {
+        credentialBundle: 'bundle-1',
+        privateKey: 'key-1',
+        sessionSeconds: 900,
+        expiry: nowS() + 900,
+      },
+      did: 'did:dimo:moved',
+      account: {
+        subOrganizationId: 'sub-moved',
+        walletAddress: '0x00000000000000000000000000000000000000cc',
+        did: 'did:dimo:moved',
+        hasPasskey: true,
+        credentialIds: ['cred-1'],
+      },
+    });
+    const MovedSignInPage = withAuth(
+      signInWith('otp', { email: 'a@b.co', subOrganizationId: '' }),
+    );
+
+    render(<MovedSignInPage />);
+
+    expect(await screen.findByText('signed in')).toBeInTheDocument();
+    expect(getTurnkeyWalletAddress).toHaveBeenCalledWith(
+      expect.objectContaining({ subOrganizationId: 'sub-moved' }),
+    );
+    expect(saveToken).toHaveBeenCalledWith('t', 900, { moved: true });
+    expect(readSession()).toMatchObject({
+      email: 'a@b.co',
+      subOrganizationId: 'sub-moved',
+      did: 'did:dimo:moved',
+      hasPasskey: true,
     });
   });
 

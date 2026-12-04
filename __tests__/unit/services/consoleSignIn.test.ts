@@ -28,6 +28,7 @@ jest.mock('@/config/turnkey', () => ({
 jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
   credentialForCode: jest.fn(),
+  codeSignIn: jest.fn(),
 }));
 
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
@@ -36,13 +37,15 @@ import { completeUserData, createNewUser } from '@/app/sign-up/actions';
 import { passkeyClient } from '@/config/turnkey';
 import {
   emailCodeCredential,
+  emailCodeSignIn,
   passkeyCredential,
   renewConsoleSession,
   sendEmailCode,
   SignedInElsewhereError,
   signOutOnServer,
+  storeConsoleSession,
 } from '@/services/consoleSignIn';
-import { credentialForCode, requestCode } from '@/services/emailCodeSession';
+import { codeSignIn, credentialForCode, requestCode } from '@/services/emailCodeSession';
 import { SESSION_KEY } from '@/utils/globalAccountSession';
 import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
 import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
@@ -159,6 +162,83 @@ describe('email codes', () => {
       emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
     ).resolves.toBeNull();
   });
+
+  // The v1 lookup hides an account that moved to accounts v2: the code's
+  // sign-in names it instead.
+  it('also names the account the code signed in to', async () => {
+    const account = {
+      subOrganizationId: 'sub-moved',
+      walletAddress: '0x00000000000000000000000000000000000000cc',
+      did: 'did:dimo:moved',
+      hasPasskey: true,
+      credentialIds: ['cred-1'],
+    };
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      did: 'did:dimo:moved',
+      account,
+    });
+
+    await expect(
+      emailCodeSignIn({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).resolves.toEqual({ credential: CREDENTIAL, account });
+    expect(codeSignIn).toHaveBeenCalledWith({
+      email: 'sam@harness.dev',
+      codeHandle: 'handle-1',
+      code: '123456',
+    });
+  });
+
+  it('answers null for a code accounts refused, naming no account', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue(null);
+    await expect(
+      emailCodeSignIn({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
+    ).resolves.toBeNull();
+  });
+});
+
+describe('storeConsoleSession', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('stores a v1 account as before: the cookie, then the session', async () => {
+    await storeConsoleSession({
+      account: ACCOUNT,
+      credential: CREDENTIAL,
+      accessToken: 'dimo-token',
+    });
+
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800);
+    expect(stored()).toEqual({
+      email: ACCOUNT.email,
+      role: 'owner',
+      subOrganizationId: ACCOUNT.subOrganizationId,
+      token: 'bundle-new',
+      expiry: 1_900_000_000,
+      eKey: 'key-new',
+    });
+  });
+
+  // The server's session check can't find it with the v1 lookup, and the
+  // session-expired dialog can't ask it whether the account has a passkey.
+  it('says an account moved to accounts v2 moved, to the server and in the session', async () => {
+    await storeConsoleSession({
+      account: { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: true },
+      credential: CREDENTIAL,
+      accessToken: 'dimo-token',
+    });
+
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, { moved: true });
+    expect(stored()).toEqual({
+      email: ACCOUNT.email,
+      role: 'owner',
+      subOrganizationId: ACCOUNT.subOrganizationId,
+      token: 'bundle-new',
+      expiry: 1_900_000_000,
+      eKey: 'key-new',
+      did: 'did:dimo:moved',
+      hasPasskey: true,
+    });
+  });
 });
 
 describe('renewConsoleSession', () => {
@@ -202,6 +282,31 @@ describe('renewConsoleSession', () => {
       token: 'bundle-new',
       expiry: 1_900_000_000,
       eKey: 'key-new',
+    });
+  });
+
+  // The new cookie's session check needs it, as the sign-in's did.
+  it('says, for an account that moved to accounts v2, that it moved', async () => {
+    const moved = { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: false };
+    await expect(
+      renewConsoleSession({ account: moved, credential: CREDENTIAL }),
+    ).resolves.toBe(true);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/auth/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        state: 'state-1',
+        signedChallenge: '0xsigned',
+        sessionSeconds: 1800,
+        moved: true,
+      }),
+      signal: expect.any(AbortSignal),
+    });
+    expect(stored()).toMatchObject({
+      subOrganizationId: ACCOUNT.subOrganizationId,
+      did: 'did:dimo:moved',
+      hasPasskey: false,
     });
   });
 

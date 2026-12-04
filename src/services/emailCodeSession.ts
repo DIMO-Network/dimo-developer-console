@@ -140,12 +140,45 @@ export const requestCode = async (email: string): Promise<string> => {
   return request;
 };
 
-// A code's sign-in: the session (see credentialForCode) and the account's DID,
-// null for an account that hasn't moved to accounts v2. null when accounts
-// refuses the code (401: wrong, used or expired). Throws TooManyCodeTriesError
-// and EmailCodeUnavailableError (see explained), and anything else as it came.
-// requestCode hands the code out again only while it can still sign in: not
-// after it signed in, after the third wrong try, or after TooManyCodeTriesError.
+// The account a code signed in to, as accounts' /v2/login/email names it. The
+// v1 lookup (GET /api/account/<email>) answers "no account" for one that moved
+// to accounts v2 (it has a DID), so for that account this is what the console
+// keeps in the lookup's place. did is null for an account that hasn't moved.
+export interface CodeAccount {
+  subOrganizationId: string;
+  walletAddress: `0x${string}`;
+  did: string | null;
+  hasPasskey: boolean;
+  credentialIds: string[];
+}
+
+type EmailLogin = Awaited<ReturnType<typeof loginWithEmail>>;
+
+// The SDK's answer is accounts' body as it came: hasPasskey and credentialIds
+// are on it, though its type doesn't name them. Read as "none" when missing.
+const accountOf = (login: EmailLogin): CodeAccount => {
+  const { hasPasskey, credentialIds } = login as EmailLogin & {
+    hasPasskey?: unknown;
+    credentialIds?: unknown;
+  };
+  return {
+    subOrganizationId: login.subOrganizationId,
+    walletAddress: login.walletAddress,
+    did: login.did ?? null,
+    hasPasskey: hasPasskey === true,
+    credentialIds: Array.isArray(credentialIds)
+      ? credentialIds.filter((id): id is string => typeof id === 'string')
+      : [],
+  };
+};
+
+// A code's sign-in: the session (see credentialForCode), the account's DID,
+// null for an account that hasn't moved to accounts v2, and the account (see
+// CodeAccount). null when accounts refuses the code (401: wrong, used or
+// expired). Throws TooManyCodeTriesError and EmailCodeUnavailableError (see
+// explained), and anything else as it came. requestCode hands the code out
+// again only while it can still sign in: not after it signed in, after the
+// third wrong try, or after TooManyCodeTriesError.
 export const codeSignIn = async ({
   email,
   codeHandle,
@@ -154,9 +187,13 @@ export const codeSignIn = async ({
   email: string;
   codeHandle: string;
   code: string;
-}): Promise<{ credential: TurnkeyCredential; did: string | null } | null> => {
+}): Promise<{
+  credential: TurnkeyCredential;
+  did: string | null;
+  account: CodeAccount;
+} | null> => {
   const { codeId, encryptionTarget } = readHandle(codeHandle);
-  let login: Awaited<ReturnType<typeof loginWithEmail>>;
+  let login: EmailLogin;
   try {
     login = await loginWithEmail(sdkConfig(), { email, codeId, code, encryptionTarget });
   } catch (error) {
@@ -181,6 +218,7 @@ export const codeSignIn = async ({
       expiry,
     },
     did: login.did,
+    account: accountOf(login),
   };
 };
 

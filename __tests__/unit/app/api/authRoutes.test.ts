@@ -150,6 +150,15 @@ describe('POST /api/auth/session', () => {
     expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800);
   });
 
+  // Renewing the session of an account that moved to accounts v2: the proxy's
+  // v1 lookup can't find it (saveToken marks the session).
+  it('says so to saveToken when the account moved to accounts v2', async () => {
+    (getDimoToken as jest.Mock).mockResolvedValue({ access_token: 'jwt-1' });
+    const res = await session(post('/api/auth/session', { ...body, moved: true }));
+    expect(res.status).toBe(200);
+    expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800, { moved: true });
+  });
+
   it('lets the cookie last what the session key has left', async () => {
     (getDimoToken as jest.Mock).mockResolvedValue({ access_token: 'jwt-1' });
     const res = await session(

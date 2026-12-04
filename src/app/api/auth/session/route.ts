@@ -40,11 +40,12 @@ const walletOf = (token: string | undefined): string | null => {
 // The token never reaches the browser, only its fingerprint, for taking the
 // cookie back. The cookie lasts `sessionSeconds`, the time the session key has
 // left (at most a passkey session). A cookie another wallet holds is not
-// replaced (409): that account signed in meanwhile.
+// replaced (409): that account signed in meanwhile. `moved: true` says the
+// account moved to accounts v2, as its sign-in did (saveToken).
 export const POST = async (request: NextRequest) => {
   const refused = refuseCrossSite(request);
   if (refused) return refused;
-  const { state, signedChallenge, sessionSeconds } = await readJson(request);
+  const { state, signedChallenge, sessionSeconds, moved } = await readJson(request);
   if (
     typeof state !== 'string' ||
     !state ||
@@ -78,7 +79,11 @@ export const POST = async (request: NextRequest) => {
       409,
     );
   }
-  await saveToken(accessToken, sessionSeconds);
+  if (moved === true) {
+    await saveToken(accessToken, sessionSeconds, { moved: true });
+  } else {
+    await saveToken(accessToken, sessionSeconds);
+  }
   return respond({ ok: true, cookie: fingerprintOf(accessToken) });
 };
 

@@ -5,6 +5,7 @@ import { completeUserData, createNewUser } from '@/app/sign-up/actions';
 import { SignUpRefusedError } from '@/app/sign-up/signUpResult';
 import { passkeyClient } from '@/config/turnkey';
 import config from '@/config';
+import type { CodeAccount } from '@/services/emailCodeSession';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 import { getTurnkeyClient, getTurnkeyWalletAddress } from '@/services/turnkey';
 import { getKernelAccount } from '@/services/zerodev';
@@ -22,10 +23,20 @@ import { isEmpty } from 'lodash';
 
 export { EMAIL_CODE_SESSION_SECONDS, PASSKEY_SESSION_SECONDS };
 
+// did and hasPasskey are set only for an account that moved to accounts v2 (it
+// has a DID), from its code sign-in: the v1 lookup, which answers both for
+// every other account, answers "no account" for it.
 export interface ConsoleAccount {
   email: string;
   subOrganizationId: string;
+  did?: string;
+  hasPasskey?: boolean;
 }
+
+// What the session keeps of an account that moved; nothing for any other, so
+// a v1 account's session is as it always was.
+const movedFields = ({ did, hasPasskey }: ConsoleAccount) =>
+  did ? { did, hasPasskey: hasPasskey === true } : {};
 
 // A Turnkey session key: the bundle, the key it was encrypted to, how long it
 // lasts and when the console treats it as expired. Since Turnkey's current
@@ -91,6 +102,23 @@ export const emailCodeCredential = async ({
 }): Promise<TurnkeyCredential | null> => {
   const { credentialForCode } = await emailCodes();
   return credentialForCode({ email, codeHandle: otpId, code: otp });
+};
+
+// The code's session and the account it signed in to (CodeAccount), which
+// stands in for the v1 lookup's answer when that hides the account (it moved
+// to accounts v2). null when accounts refuses the code.
+export const emailCodeSignIn = async ({
+  email,
+  otpId,
+  otp,
+}: {
+  email: string;
+  otpId: string;
+  otp: string;
+}): Promise<{ credential: TurnkeyCredential; account: CodeAccount } | null> => {
+  const { codeSignIn } = await emailCodes();
+  const signedIn = await codeSignIn({ email, codeHandle: otpId, code: otp });
+  return signedIn && { credential: signedIn.credential, account: signedIn.account };
 };
 
 // The account's smart wallet, opened with the new session key.
@@ -189,11 +217,14 @@ const writeConsoleSession = (account: ConsoleAccount, credential: TurnkeyCredent
     token: credential.credentialBundle,
     expiry: credential.expiry,
     eKey: credential.privateKey,
+    ...movedFields(account),
   });
 };
 
 // The server cookie, then the shared session. `beforeWrite` runs between the
-// two, for the sign-in page's cache reset.
+// two, for the sign-in page's cache reset. An account that moved to accounts
+// v2 says so to the server, whose session check can't find it with the v1
+// lookup (saveToken).
 export const storeConsoleSession = async ({
   account,
   credential,
@@ -205,7 +236,11 @@ export const storeConsoleSession = async ({
   accessToken: string;
   beforeWrite?: () => void;
 }) => {
-  await saveToken(accessToken, credential.sessionSeconds);
+  if (account.did) {
+    await saveToken(accessToken, credential.sessionSeconds, { moved: true });
+  } else {
+    await saveToken(accessToken, credential.sessionSeconds);
+  }
   beforeWrite?.();
   writeConsoleSession(account, credential);
 };
@@ -315,7 +350,11 @@ export const renewConsoleSession = async ({
   try {
     ({ cookie } = await postJson<{ cookie: string }>(
       '/api/auth/session',
-      { state, signedChallenge, sessionSeconds },
+      // As storeConsoleSession: the server's check of the new cookie can't
+      // find an account that moved with the v1 lookup.
+      account.did
+        ? { state, signedChallenge, sessionSeconds, moved: true }
+        : { state, signedChallenge, sessionSeconds },
       { signal },
     ));
   } catch (error) {

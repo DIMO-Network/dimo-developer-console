@@ -18,9 +18,14 @@ export type SessionCheck =
 // account, and onboarding is done. Without a token, the session cookie's.
 // `budgetMs` is one deadline for both lookups, which run one after the other;
 // without it, each has its own (the proxy waits up to 25 s for accounts).
+// `moved`: the session's sign-in said its account moved to accounts v2 (it has
+// a DID; ACCOUNT_MOVED_COOKIE). accounts' v1 lookup answers "no account" for
+// such an account, so when the lookup finds nothing the account still has a
+// global account. A lookup that finds one is used as always.
 export const checkSession = async (
   token?: string,
   budgetMs?: number,
+  { moved = false }: { moved?: boolean } = {},
 ): Promise<SessionCheck> => {
   const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
   // Past the deadline nothing more is sent: a request bound to fail at once
@@ -35,8 +40,10 @@ export const checkSession = async (
   const subOrganization = await getUserSubOrganization(user.email, {
     timeout: left() ?? ACCOUNT_LOOKUP_TIMEOUT_MS,
   });
-  if (!subOrganization) return { status: 'no-account' };
-  const loggedUser = new LoggedUser(user, subOrganization);
+  if (!subOrganization && !moved) return { status: 'no-account' };
+  const loggedUser = new LoggedUser(user, subOrganization, {
+    moved: !subOrganization && moved,
+  });
   if (!loggedUser.isCompliant) {
     return { status: 'unfinished', missingFlow: loggedUser.missingFlow };
   }
