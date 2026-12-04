@@ -4,14 +4,8 @@ jest.mock('@/services/user', () => ({
   existUserByEmailOrAddress: jest.fn(),
   getUserByToken: jest.fn(),
 }));
-jest.mock('@/services/globalAccount', () => ({
-  recoverPasskey: jest.fn(),
-}));
-import { AxiosError, AxiosHeaders } from 'axios';
-import type { TSignedRequest } from '@turnkey/http';
-import { getConsoleUser, getUser, saveRecoveredPasskey } from '@/actions/user';
+import { getConsoleUser, getUser } from '@/actions/user';
 import * as userActions from '@/actions/user';
-import { recoverPasskey } from '@/services/globalAccount';
 import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
 
 const onConsole = { existItem: true, role: 'owner', currentWallet: '0x1' };
@@ -41,9 +35,10 @@ describe('getConsoleUser', () => {
     expect(existUserByEmailOrAddress).not.toHaveBeenCalled();
   });
 
-  it("no longer has the v1 lookup's actions", () => {
+  it("no longer has the v1 lookup's or recovery's actions", () => {
     expect(userActions).not.toHaveProperty('getUserInformation');
     expect(userActions).not.toHaveProperty('createUserGlobalAccount');
+    expect(userActions).not.toHaveProperty('saveRecoveredPasskey');
   });
 });
 
@@ -52,57 +47,5 @@ describe('getUser', () => {
     (getUserByToken as jest.Mock).mockRejectedValue(new Error('401'));
 
     await expect(getUser()).resolves.toBeNull();
-  });
-});
-
-describe('saveRecoveredPasskey', () => {
-  const signed = (type: string): TSignedRequest => ({
-    body: JSON.stringify({ type }),
-    stamp: { stampHeaderName: 'X-Stamp', stampHeaderValue: 'stamp' },
-    url: 'https://api.turnkey.com/public/v1/submit/x',
-  });
-  const recovery = {
-    email: 'dev@x.test',
-    signedCreateAuthenticatorsRequest: signed('ACTIVITY_TYPE_CREATE_AUTHENTICATORS_V2'),
-    signedAuthenticatorRemoval: signed('ACTIVITY_TYPE_DELETE_AUTHENTICATORS'),
-  };
-
-  it('hands the new passkey and the removal of the old ones to accounts', async () => {
-    (recoverPasskey as jest.Mock).mockResolvedValue(undefined);
-
-    await expect(saveRecoveredPasskey(recovery)).resolves.toBe(true);
-    expect(recoverPasskey).toHaveBeenCalledWith(recovery);
-  });
-
-  it('hands on no removal for an account that had no passkeys', async () => {
-    (recoverPasskey as jest.Mock).mockResolvedValue(undefined);
-    const withoutRemoval = { ...recovery, signedAuthenticatorRemoval: null };
-
-    await expect(saveRecoveredPasskey(withoutRemoval)).resolves.toBe(true);
-    expect(recoverPasskey).toHaveBeenCalledWith(withoutRemoval);
-  });
-
-  // Next logs what a Server Action throws, every field of it.
-  it('throws without the request it sent: the email and the stamps', async () => {
-    const refused = new AxiosError(
-      'Request failed with status code 400',
-      'ERR_BAD_REQUEST',
-      { headers: new AxiosHeaders(), data: JSON.stringify(recovery) },
-      { body: JSON.stringify(recovery) },
-      {
-        status: 400,
-        statusText: '',
-        headers: {},
-        config: { headers: new AxiosHeaders(), data: JSON.stringify(recovery) },
-        data: {},
-      },
-    );
-    (recoverPasskey as jest.Mock).mockRejectedValue(refused);
-
-    await expect(saveRecoveredPasskey(recovery)).rejects.toBe(refused);
-    expect(JSON.stringify(refused.toJSON())).not.toContain('dev@x.test');
-    expect(refused.config?.data).toBeUndefined();
-    expect(refused.response?.config?.data).toBeUndefined();
-    expect(refused.request).toBeUndefined();
   });
 });

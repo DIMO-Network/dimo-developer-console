@@ -6,7 +6,7 @@ import { usePasskey } from '@/hooks/usePasskey';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
-import { saveRecoveredPasskey } from '@/actions/user';
+import { replacePasskeys } from '@/services/accountSession';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { getTurnkeyClient } from '@/services/turnkey';
 import { useRecoveryFlow } from './RecoveryFlowContext';
@@ -98,8 +98,8 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
       },
     });
 
-    await saveRecoveredPasskey({
-      email: me!.username!,
+    // accounts v2 records it: POST /api/v2/me/passkeys with the code's session.
+    await replacePasskeys(credential.session, {
       signedCreateAuthenticatorsRequest: signedCreateAuthenticators,
       signedAuthenticatorRemoval: signedRemoveAuthenticators,
     });

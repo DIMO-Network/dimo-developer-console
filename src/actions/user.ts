@@ -1,11 +1,9 @@
 'use server';
 import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
-import { recoverPasskey } from '@/services/globalAccount';
-import { TSignedRequest } from '@turnkey/http';
 import { cookies } from 'next/headers';
 import { cookieName } from '@/services/dimoDevAPI';
 import config from '@/config';
-import { reportUnexpected, withoutRequestDetails } from '@/utils/upstreamErrors';
+import { reportUnexpected } from '@/utils/upstreamErrors';
 import {
   ACCOUNT_SESSION_COOKIE,
   decodeJwtToken,
@@ -38,17 +36,6 @@ export const getConsoleUser = async (
   if (typeof email !== 'string' || !email) throw new Error('An email is required');
   const { existItem, currentWallet } = await existUserByEmailOrAddress(email);
   return { exists: existItem === true, currentWallet: currentWallet ?? null };
-};
-
-// Passkey recovery's last step (recoverPasskey). What it throws carries no
-// request details: Next logs it, and the body holds the email and the stamps.
-export const saveRecoveredPasskey = async (recovery: {
-  email: string;
-  signedCreateAuthenticatorsRequest: TSignedRequest;
-  signedAuthenticatorRemoval: TSignedRequest | null;
-}) => {
-  await withoutRequestDetails(recoverPasskey(recovery));
-  return true;
 };
 
 // How long a sign-in waits for the session check below before leaving it to

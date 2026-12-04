@@ -16,7 +16,6 @@ jest.mock('@/utils/middlewareUtils', () => ({
   decodeJwtToken: jest.fn(async () => ({ ethereum_address: '0xkernel' })),
 }));
 jest.mock('@/services/user', () => ({ getUserByToken: jest.fn() }));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 import { getUserByToken } from '@/services/user';
 import { proxy } from '@/proxy';
 

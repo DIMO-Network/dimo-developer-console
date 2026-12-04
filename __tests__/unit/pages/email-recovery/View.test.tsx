@@ -16,9 +16,11 @@ const mockGetNewUserPasskey = jest.fn();
 jest.mock('@/hooks/usePasskey', () => ({
   usePasskey: () => ({ getNewUserPasskey: mockGetNewUserPasskey }),
 }));
-jest.mock('@/actions/user', () => ({
-  saveRecoveredPasskey: jest.fn(),
-}));
+// The passkey prompt's module and Turnkey's config: recovery stamps with the
+// code's session, never a passkey.
+jest.mock('@turnkey/sdk-browser', () => ({ WebauthnStamper: jest.fn() }));
+jest.mock('@/config/turnkey', () => ({ turnkeyConfig: { rpId: 'console.test' } }));
+jest.mock('@/actions/user', () => ({}));
 jest.mock('@/services/turnkey', () => ({ getTurnkeyClient: jest.fn() }));
 jest.mock('@/components/BubbleLoader', () => ({ BubbleLoader: () => null }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
@@ -26,7 +28,6 @@ jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 
 import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
-import { saveRecoveredPasskey } from '@/actions/user';
 import { View } from '@/app/email-recovery/components/View';
 import { codeSignIn, forgetProvenCode, requestCode } from '@/services/emailCodeSession';
 import {
@@ -37,12 +38,56 @@ import {
 import { getTurnkeyClient } from '@/services/turnkey';
 
 const EMAIL = 'dev+fleet@x.test';
+const ACCOUNTS = 'https://accounts.test';
 const CREDENTIAL = {
   credentialBundle: 'bundle-1',
   privateKey: 'key-1',
   sessionSeconds: 900,
   expiry: Math.floor(Date.now() / 1000) + 900,
+  session: 'tk.recovery.jwt',
 };
+// accounts' answers to POST /api/v2/me/passkeys, through the real SDK.
+const answer = (status: number, body: unknown) => ({
+  ok: status < 400,
+  status,
+  text: async () => JSON.stringify(body),
+  headers: { get: () => null },
+});
+const ME = {
+  did: null,
+  email: EMAIL,
+  emailVerified: true,
+  subOrganizationId: 'sub-1',
+  walletAddress: '0x00000000000000000000000000000000000000aa',
+  smartAccount: null,
+  hasPasskey: true,
+  credentialIds: ['cred-1'],
+  hasPhone: false,
+};
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+const realAccounts = process.env.NEXT_PUBLIC_GA_API;
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = ACCOUNTS;
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+afterAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = realAccounts;
+  global.fetch = realFetch;
+});
+const passkeyWrites = () =>
+  fetchMock.mock.calls.filter(
+    ([url]) => String(url) === `${ACCOUNTS}/api/v2/me/passkeys`,
+  );
+const sentPasskeys = (i = 0) => {
+  const [, init] = passkeyWrites()[i];
+  return {
+    authorization: new Headers(init.headers).get('authorization'),
+    body: JSON.parse(init.body),
+  };
+};
+const saveRefused = () =>
+  answer(400, { error: { code: 'bad_request', message: 'refused' } });
 const ATTESTATION = {
   credentialId: 'cred-1',
   clientDataJson: 'client-data',
@@ -87,7 +132,8 @@ describe('passkey recovery', () => {
       credential: CREDENTIAL,
       subOrganizationId: 'sub-1',
     });
-    (saveRecoveredPasskey as jest.Mock).mockResolvedValue(true);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(answer(200, ME));
     (getTurnkeyClient as jest.Mock).mockReturnValue(client);
     mockGetNewUserPasskey.mockResolvedValue({
       attestation: ATTESTATION,
@@ -112,12 +158,12 @@ describe('passkey recovery', () => {
     expect(screen.getByText(`We sent a 6-digit code to ${EMAIL}.`)).toBeInTheDocument();
   });
 
-  it('opens a session with the code, then replaces the passkeys with a new one', async () => {
+  it('recovery replaces passkeys through addPasskeys', async () => {
     render(<View />);
     await submitEmail();
     submitCode('123456');
 
-    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    await waitFor(() => expect(passkeyWrites()).toHaveLength(1));
     expect(codeSignIn).toHaveBeenCalledWith({
       email: EMAIL,
       codeHandle: 'handle-1',
@@ -152,11 +198,21 @@ describe('passkey recovery', () => {
       },
     });
     expect(client.stampRecoverUser).not.toHaveBeenCalled();
-    expect(saveRecoveredPasskey).toHaveBeenCalledWith({
-      email: EMAIL,
-      signedCreateAuthenticatorsRequest: SIGNED_CREATE,
-      signedAuthenticatorRemoval: SIGNED_DELETE,
+    // POST /api/v2/me/passkeys with the code's session as Bearer: the new
+    // passkey, and the removal of the old ones that makes it a recovery.
+    expect(sentPasskeys()).toEqual({
+      authorization: 'Bearer tk.recovery.jwt',
+      body: {
+        signedCreateAuthenticatorsRequest: SIGNED_CREATE,
+        signedAuthenticatorRemoval: SIGNED_DELETE,
+      },
     });
+    // Nothing goes to the v1 recovery route.
+    expect(
+      fetchMock.mock.calls.every(([url]) =>
+        String(url).startsWith(`${ACCOUNTS}/api/v2/`),
+      ),
+    ).toBe(true);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
     expect(toast.success).toHaveBeenCalledWith('Passkey rewired successfully');
   });
@@ -165,7 +221,7 @@ describe('passkey recovery', () => {
     render(<View />);
     await submitEmail();
     submitCode();
-    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    await waitFor(() => expect(passkeyWrites()).toHaveLength(1));
     expect(mockGetNewUserPasskey).toHaveBeenCalledTimes(1);
   });
 
@@ -277,7 +333,7 @@ describe('passkey recovery', () => {
     ).toBeInTheDocument();
     expect(forgetProvenCode).toHaveBeenCalledWith(EMAIL);
     expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
-    expect(saveRecoveredPasskey).not.toHaveBeenCalled();
+    expect(passkeyWrites()).toHaveLength(0);
     expect(captureException).not.toHaveBeenCalled();
   });
 
@@ -288,20 +344,17 @@ describe('passkey recovery', () => {
     await submitEmail();
     submitCode();
 
-    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    await waitFor(() => expect(passkeyWrites()).toHaveLength(1));
     expect(client.stampDeleteAuthenticators).not.toHaveBeenCalled();
-    expect(saveRecoveredPasskey).toHaveBeenCalledWith({
-      email: EMAIL,
+    // The removal is left out, never null: accounts refuses an explicit null.
+    expect(sentPasskeys().body).toEqual({
       signedCreateAuthenticatorsRequest: SIGNED_CREATE,
-      signedAuthenticatorRemoval: null,
     });
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
   });
 
   it('says so when the new passkey cannot be saved, and tries again on request', async () => {
-    (saveRecoveredPasskey as jest.Mock)
-      .mockRejectedValueOnce(new Error('refused'))
-      .mockResolvedValueOnce(true);
+    fetchMock.mockResolvedValueOnce(saveRefused()).mockResolvedValueOnce(answer(200, ME));
     render(<View />);
     await submitEmail();
     submitCode();
@@ -316,7 +369,7 @@ describe('passkey recovery', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
-    expect(saveRecoveredPasskey).toHaveBeenCalledTimes(2);
+    expect(passkeyWrites()).toHaveLength(2);
     expect(mockGetNewUserPasskey).toHaveBeenCalledTimes(2);
   });
 
@@ -335,11 +388,11 @@ describe('passkey recovery', () => {
     ).toBeInTheDocument();
     expect(captureException).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
+    await waitFor(() => expect(passkeyWrites()).toHaveLength(1));
   });
 
   it('starts over from the email form on request', async () => {
-    (saveRecoveredPasskey as jest.Mock).mockRejectedValue(new Error('refused'));
+    fetchMock.mockResolvedValue(saveRefused());
     render(<View />);
     await submitEmail();
     submitCode();
@@ -351,7 +404,7 @@ describe('passkey recovery', () => {
   });
 
   it("asks to start over once the code's session has ended", async () => {
-    (saveRecoveredPasskey as jest.Mock).mockRejectedValue(new Error('refused'));
+    fetchMock.mockResolvedValue(saveRefused());
     (codeSignIn as jest.Mock).mockResolvedValue({
       credential: { ...CREDENTIAL, expiry: Math.floor(Date.now() / 1000) + 60 },
       subOrganizationId: 'sub-1',

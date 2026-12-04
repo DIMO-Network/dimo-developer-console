@@ -1,10 +1,3 @@
-export interface ICreateGlobalAccountRequest {
-  email: string;
-  encodedChallenge: string;
-  attestation: IPasskeyAttestation;
-  deployAccount: boolean;
-}
-
 export interface IPasskeyAttestation {
   credentialId: string;
   clientDataJson: string;

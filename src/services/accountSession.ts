@@ -1,8 +1,10 @@
 'use client';
 import {
+  addPasskeys,
   getMeWithSession,
   loginWithPasskeySession,
   TurnkeyError,
+  type StampedRequest,
 } from '@dimo-network/transactions/accounts';
 import { generateP256KeyPair } from '@turnkey/crypto';
 import { WebauthnStamper } from '@turnkey/sdk-browser';
@@ -13,9 +15,9 @@ import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { UnknownPasskeyError } from '@/services/emailCodeErrors';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 
-// Sessions on accounts v2 that aren't an emailed code's: the passkey's, and
-// what accounts says about the account a session belongs to. Loaded with the
-// SDK when a sign-in needs it.
+// Sessions on accounts v2 that aren't an emailed code's (the passkey's), what
+// accounts says about the account a session belongs to, and the passkey
+// recovery that session makes. Loaded with the SDK when a step needs it.
 
 // Counted up, so the console never thinks the key lives longer than it does.
 const nowInSeconds = () => Math.ceil(Date.now() / 1000);
@@ -71,4 +73,30 @@ export const accountForSession = async (
     session,
   );
   return { email, subOrganizationId, hasPasskey };
+};
+
+// Passkey recovery's last step: the new passkey (CREATE_AUTHENTICATORS_V2) and,
+// for an account that had any, the removal of the old ones
+// (DELETE_AUTHENTICATORS), both stamped by the session the emailed code
+// opened. accounts checks both are for the session's own Turnkey user,
+// forwards them and records the new passkey (POST /api/v2/me/passkeys, the
+// session as Bearer). An account with no passkeys sends no removal: the field
+// is left out, never null, which accounts refuses.
+export const replacePasskeys = async (
+  session: string,
+  {
+    signedCreateAuthenticatorsRequest,
+    signedAuthenticatorRemoval,
+  }: {
+    signedCreateAuthenticatorsRequest: StampedRequest;
+    signedAuthenticatorRemoval: StampedRequest | null;
+  },
+): Promise<void> => {
+  await addPasskeys(
+    accountsSdkConfig(),
+    session,
+    signedAuthenticatorRemoval
+      ? { signedCreateAuthenticatorsRequest, signedAuthenticatorRemoval }
+      : { signedCreateAuthenticatorsRequest },
+  );
 };
