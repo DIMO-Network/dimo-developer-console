@@ -107,13 +107,24 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
     });
   };
 
+  // An account that moved to accounts v2 (it has a DID): the v1 lookup answers
+  // "no account" for it, and accounts refuses to create it again. It signs in
+  // with an emailed code, as login.dimo.org does; the code's sign-in names its
+  // sub-organization (AuthProvider), and the console account is made as for
+  // any sign-up.
+  const signInMovedAccount = (email: string) => {
+    setUser({ email, subOrganizationId: '' });
+    setWalletCreationType(WalletCreationType.OTP);
+  };
+
   const handleUserAlreadyHasGlobalAccount = async (email: string) => {
     try {
       setWalletCreationType(WalletCreationType.HAS_ACCOUNT);
 
       const userInformation = await getUserSubOrganization(email);
+      // Sign-in found it a moment ago: it moved to accounts v2 since.
       if (!userInformation) {
-        toast.error(t('wallet.createFailed'));
+        signInMovedAccount(email);
         return;
       }
       const { subOrganizationId, hasPasskey } = userInformation;
@@ -154,12 +165,17 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
         withPasskey: withPasskey,
       });
 
-      const { subOrganizationId } = await createUserGlobalAccount({
+      const created = await createUserGlobalAccount({
         email,
         encodedChallenge,
         attestation,
         deployAccount: true,
       });
+      if ('accountMoved' in created) {
+        signInMovedAccount(email);
+        return;
+      }
+      const { subOrganizationId } = created;
 
       setUser({
         email,

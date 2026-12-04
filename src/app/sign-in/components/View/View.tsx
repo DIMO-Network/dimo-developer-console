@@ -85,18 +85,24 @@ export const View = () => {
         return;
       }
 
-      if (!existsOnGlobalAccount) {
-        toast.error(t('view.walletRestoreNeeded'));
-        return;
-      }
-
       trackEvent('Sign In Attempt', {
         'type': 'Internal Auth',
         'distinct_id': email,
         'Sign In Method': 'Email',
       });
 
-      const { subOrganizationId, hasPasskey, currentWalletAddress } = userInformation;
+      // A console account with no sub-organization from the v1 lookup: accounts
+      // answers "no account" there for an account that moved to accounts v2 (it
+      // has a DID). It signs in with an emailed code, as login.dimo.org does, and
+      // the code's sign-in names its sub-organization (AuthProvider). Its
+      // hasPasskey is false, so it gets the code form below. A console account
+      // older than global accounts gets no code (accounts sends none for an
+      // email it has no account for); the code form links to support.
+      const {
+        subOrganizationId = '',
+        hasPasskey,
+        currentWalletAddress,
+      } = userInformation;
 
       setUser({
         subOrganizationId: subOrganizationId,

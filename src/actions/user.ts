@@ -3,6 +3,7 @@ import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
 import {
   createSubOrganization,
   getUserSubOrganization,
+  isAccountHasDid,
   recoverPasskey,
 } from '@/services/globalAccount';
 import { ICreateGlobalAccountRequest, ISubOrganization } from '@/types/wallet';
@@ -42,8 +43,10 @@ export const getUserInformation = async (email: string) => {
     return null;
   }
 
-  // A console account older than global accounts. Signing up can't help: it would
-  // create a global account, then fail on the email this row already holds.
+  // A console account the v1 lookup doesn't find: one whose account moved to
+  // accounts v2 (it has a DID; the lookup answers "no account" for it), or one
+  // older than global accounts. Signing up can't help either: it would create a
+  // global account, then fail on the email this row already holds.
   if (!organization) {
     return {
       existsOnGlobalAccount: false as const,
@@ -78,11 +81,23 @@ export const getUserInformation = async (email: string) => {
   };
 };
 
+// The email's account moved to accounts v2 (it has a DID): accounts refuses to
+// create it again (ACCOUNT_HAS_DID), and the v1 lookup answered "no account".
+export interface AccountMoved {
+  accountMoved: true;
+}
+
+// That refusal is answered as a value: what a Server Action throws reaches the
+// browser without its message. Anything else throws, as before.
 export const createUserGlobalAccount = async (
   request: Partial<ICreateGlobalAccountRequest>,
-): Promise<ISubOrganization> => {
-  const response = await createSubOrganization(request);
-  return response;
+): Promise<ISubOrganization | AccountMoved> => {
+  try {
+    return await createSubOrganization(request);
+  } catch (error) {
+    if (isAccountHasDid(error)) return { accountMoved: true };
+    throw error;
+  }
 };
 
 // Passkey recovery's last step (recoverPasskey). What it throws carries no

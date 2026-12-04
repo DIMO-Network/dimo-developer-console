@@ -7,6 +7,17 @@ const globalAccountClient = axios.create({
   timeout: 5 * 60 * 1000,
 });
 
+// accounts' answer (400, with this message) to a v1 write for an account that
+// moved to accounts v2 (it has a DID). The v1 lookups answer "no account" for
+// such an account, so a v1 write refused with this is how the console learns
+// that an email it couldn't find has an account.
+export const ACCOUNT_HAS_DID = 'account has a DID: use /api/v2';
+
+export const isAccountHasDid = (error: unknown): boolean =>
+  error instanceof AxiosError &&
+  error.response?.status === 400 &&
+  (error.response.data as { error?: unknown } | undefined)?.error === ACCOUNT_HAS_DID;
+
 export const getUserSubOrganization = async (
   email: string,
   options: { timeout?: number } = {},

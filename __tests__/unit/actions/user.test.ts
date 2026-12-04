@@ -5,16 +5,77 @@ jest.mock('@/services/user', () => ({
   getUserByToken: jest.fn(),
 }));
 jest.mock('@/services/globalAccount', () => ({
+  ...jest.requireActual('@/services/globalAccount'),
   getUserSubOrganization: jest.fn(),
   recoverPasskey: jest.fn(),
+  createSubOrganization: jest.fn(),
 }));
 import { AxiosError, AxiosHeaders } from 'axios';
 import type { TSignedRequest } from '@turnkey/http';
-import { getUser, getUserInformation, saveRecoveredPasskey } from '@/actions/user';
-import { getUserSubOrganization, recoverPasskey } from '@/services/globalAccount';
+import {
+  createUserGlobalAccount,
+  getUser,
+  getUserInformation,
+  saveRecoveredPasskey,
+} from '@/actions/user';
+import {
+  createSubOrganization,
+  getUserSubOrganization,
+  recoverPasskey,
+} from '@/services/globalAccount';
 import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
 
 const onConsole = { existItem: true, role: 'owner', currentWallet: '0x1' };
+
+// accounts' answer to a v1 request, as axios throws it.
+const accountsAnswered = (status: number, data: unknown) =>
+  new AxiosError(
+    `Request failed with status code ${status}`,
+    'ERR_BAD_REQUEST',
+    { headers: new AxiosHeaders() },
+    {},
+    {
+      status,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data,
+    },
+  );
+
+describe('createUserGlobalAccount', () => {
+  const request = { email: 'dev@x.test', deployAccount: true };
+
+  it('creates the global account, as before', async () => {
+    (createSubOrganization as jest.Mock).mockResolvedValue({
+      subOrganizationId: 'org-1',
+    });
+
+    await expect(createUserGlobalAccount(request)).resolves.toEqual({
+      subOrganizationId: 'org-1',
+    });
+    expect(createSubOrganization).toHaveBeenCalledWith(request);
+  });
+
+  // The email's account moved to accounts v2 (it has a DID). Said as a value:
+  // what a Server Action throws reaches the browser without its message.
+  it('says the account moved when accounts refuses it for having a DID', async () => {
+    (createSubOrganization as jest.Mock).mockRejectedValue(
+      accountsAnswered(400, { error: 'account has a DID: use /api/v2' }),
+    );
+
+    await expect(createUserGlobalAccount(request)).resolves.toEqual({
+      accountMoved: true,
+    });
+  });
+
+  it('throws any other refusal, as before', async () => {
+    const exists = accountsAnswered(400, { error: 'User already exists' });
+    (createSubOrganization as jest.Mock).mockRejectedValue(exists);
+
+    await expect(createUserGlobalAccount(request)).rejects.toBe(exists);
+  });
+});
 
 describe('getUserInformation', () => {
   // Older than global accounts. Destructuring the missing organization threw, so
