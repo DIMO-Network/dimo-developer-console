@@ -17,8 +17,28 @@ import { toast } from 'sonner';
 import { PasskeyLogin } from '@/app/sign-in/components/PasskeyLogin';
 import {
   EmailCodeUnavailableError,
+  PasskeySignInRefusedError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
+
+describe('PasskeyLogin when Turnkey refuses the passkey sign-in', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  // Not an unknown passkey (a clock-skewed stamp, a wrong parent org): say it
+  // failed, without blaming the passkey, and report it.
+  it('says the sign-in failed and reports it', async () => {
+    const refused = new PasskeySignInRefusedError(400);
+    mockLoginWithPasskey.mockRejectedValue(refused);
+    const backToStart = jest.fn();
+    render(<PasskeyLogin backToStart={backToStart} />);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('Failed to login with passkey'),
+    );
+    expect(captureException).toHaveBeenCalledWith(refused);
+    expect(backToStart).toHaveBeenCalled();
+  });
+});
 
 describe('PasskeyLogin when the account lookup after the passkey fails', () => {
   beforeEach(() => jest.clearAllMocks());

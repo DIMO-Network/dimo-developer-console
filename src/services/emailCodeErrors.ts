@@ -7,8 +7,9 @@
 // decoy and never sent, so the code in the inbox stops being the one checked.
 export const CODE_RESEND_SECONDS = 30;
 
-// 429: too many wrong codes for this email, or too many requests. Retry-After,
-// when accounts gave one, says how long.
+// 429: too many wrong codes for this email, or too many requests (accounts', or
+// Turnkey's on a passkey sign-in). Retry-After, when accounts gave one, says
+// how long.
 export class TooManyCodeTriesError extends Error {
   constructor(readonly retryAfterSeconds?: number) {
     super('Too many email code tries; wait before trying again');
@@ -51,11 +52,22 @@ export class SignUpConflictError extends Error {
 }
 
 // A passkey Turnkey doesn't know (STAMP_LOGIN against the parent org answered
-// 4xx): not a DIMO account's passkey.
+// 401 or 404): not a DIMO account's passkey.
 export class UnknownPasskeyError extends Error {
   constructor() {
     super('This passkey is not a DIMO account passkey');
     this.name = 'UnknownPasskeyError';
+  }
+}
+
+// A passkey sign-in Turnkey refused for another reason (STAMP_LOGIN answered a
+// 4xx other than 401, 404 and 429): a clock-skewed stamp, or a wrong parent org
+// setting. Not the passkey's fault, so the screens report it. It carries the
+// status only, never Turnkey's message or a cause, which can echo the request.
+export class PasskeySignInRefusedError extends Error {
+  constructor(readonly status: number) {
+    super(`Turnkey refused the passkey sign-in (HTTP ${status})`);
+    this.name = 'PasskeySignInRefusedError';
   }
 }
 

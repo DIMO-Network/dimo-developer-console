@@ -20,6 +20,8 @@ import { captureException } from '@sentry/nextjs';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import {
   PasskeyNotConfiguredError,
+  PasskeySignInRefusedError,
+  TooManyCodeTriesError,
   UnknownPasskeyError,
 } from '@/services/emailCodeErrors';
 import { explained } from '@/services/emailCodeSession';
@@ -39,12 +41,13 @@ let configErrorReported = false;
 // account and makes a key of the console's own its session's API key, for
 // PASSKEY_SESSION_SECONDS from before the prompt (or until Turnkey's JWT ends,
 // if sooner). No email and no lookup first. Throws UnknownPasskeyError for a
-// passkey Turnkey doesn't know (4xx), PasskeyNotConfiguredError, before the
-// prompt, without the parent org setting, and the prompt's NotAllowedError or an
-// outage (5xx) as they came.
+// passkey Turnkey doesn't know (401, 404), TooManyCodeTriesError for too many
+// requests (429), PasskeySignInRefusedError for any other 4xx,
+// PasskeyNotConfiguredError, before the prompt, without the parent org setting,
+// and the prompt's NotAllowedError or an outage (5xx) as they came.
 export const passkeySession = async (): Promise<TurnkeyCredential> => {
   // No parent org, no STAMP_LOGIN that can work: stop before the prompt, and
-  // say so once (Turnkey's 4xx would read as UnknownPasskeyError).
+  // say so once (Turnkey's 4xx would not name the setting).
   if (!passkeySignInConfigured()) {
     const error = new PasskeyNotConfiguredError();
     if (!configErrorReported) {
@@ -64,13 +67,12 @@ export const passkeySession = async (): Promise<TurnkeyCredential> => {
       key.publicKey,
     ));
   } catch (error) {
-    if (
-      error instanceof TurnkeyError &&
-      error.status !== undefined &&
-      error.status >= 400 &&
-      error.status < 500
-    ) {
-      throw new UnknownPasskeyError();
+    const status = error instanceof TurnkeyError ? error.status : undefined;
+    if (status === 401 || status === 404) throw new UnknownPasskeyError();
+    // The SDK's TurnkeyError carries no Retry-After, so no wait can be given.
+    if (status === 429) throw new TooManyCodeTriesError();
+    if (status !== undefined && status >= 400 && status < 500) {
+      throw new PasskeySignInRefusedError(status);
     }
     throw error;
   }

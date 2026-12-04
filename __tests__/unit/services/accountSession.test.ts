@@ -22,6 +22,7 @@ import { accountForSession, passkeySession } from '@/services/accountSession';
 import {
   EmailCodeUnavailableError,
   PasskeyNotConfiguredError,
+  PasskeySignInRefusedError,
   TooManyCodeTriesError,
   UnknownPasskeyError,
 } from '@/services/emailCodeErrors';
@@ -105,13 +106,44 @@ describe('passkeySession', () => {
     expect(short.sessionSeconds).toBeLessThanOrEqual(600);
   });
 
-  it.each([400, 404])(
+  it.each([401, 404])(
     "says a passkey Turnkey doesn't know is not a DIMO account's (%i)",
     async (status) => {
       fetchMock.mockResolvedValueOnce(
         answer(status, { message: 'no such authenticator' }),
       );
       await expect(passkeySession()).rejects.toBeInstanceOf(UnknownPasskeyError);
+    },
+  );
+
+  it('says too many requests when Turnkey rate limits the sign-in (429)', async () => {
+    fetchMock.mockResolvedValueOnce(answer(429, { message: 'rate limited' }));
+
+    const failure = await passkeySession().catch((e) => e);
+
+    expect(failure).toBeInstanceOf(TooManyCodeTriesError);
+    expect(failure).not.toBeInstanceOf(UnknownPasskeyError);
+  });
+
+  // A clock-skewed stamp, or a parent org setting that is wrong: not the
+  // passkey's fault. Reported with a fixed message and the status only, never
+  // Turnkey's message, which can echo the request.
+  it.each([400, 403])(
+    'throws any other refusal (%i) as a passkey sign-in Turnkey refused, with its status only',
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(
+        answer(status, { message: 'timestamp outside window for sam@harness.dev' }),
+      );
+
+      const failure = await passkeySession().catch((e) => e);
+
+      expect(failure).toBeInstanceOf(PasskeySignInRefusedError);
+      expect(failure).not.toBeInstanceOf(UnknownPasskeyError);
+      expect(failure.status).toBe(status);
+      expect(failure.message).toBe(
+        `Turnkey refused the passkey sign-in (HTTP ${status})`,
+      );
+      expect(failure.cause).toBeUndefined();
     },
   );
 

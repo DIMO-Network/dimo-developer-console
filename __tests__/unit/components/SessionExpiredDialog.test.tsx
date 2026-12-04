@@ -32,6 +32,7 @@ import { usePasskey } from '@/hooks/usePasskey';
 import {
   EmailCodeUnavailableError,
   NoAccountForEmailError,
+  PasskeySignInRefusedError,
   TooManyCodeTriesError,
   UnknownPasskeyError,
 } from '@/services/emailCodeErrors';
@@ -214,6 +215,23 @@ describe('SessionExpiredDialog', () => {
       ),
     ).toBeInTheDocument();
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  // Not an unknown passkey (a clock-skewed stamp, a wrong parent org): the
+  // same neutral words, and a report.
+  it('says a passkey sign-in Turnkey refused did not work, and reports it', async () => {
+    hasPasskey(true);
+    const refused = new PasskeySignInRefusedError(400);
+    (passkeySignIn as jest.Mock).mockRejectedValue(refused);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+    expect(
+      await screen.findByText(
+        "Couldn't confirm your passkey. Try again, or use an email code.",
+      ),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).toHaveBeenCalledWith(refused);
+    expect(renewConsoleSession).not.toHaveBeenCalled();
   });
 
   it('says a code could not be checked when the email has no account any more', async () => {
