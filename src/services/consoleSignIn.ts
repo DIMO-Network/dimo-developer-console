@@ -271,7 +271,13 @@ export const storeConsoleSession = async ({
   accessToken: string;
   beforeWrite?: () => void;
 }) => {
-  await saveToken(accessToken, credential.sessionSeconds, credential.session);
+  // As renewConsoleSession: the cookies last what the key has left, counted
+  // now, after the deploy and any retry, so they can't outlive it.
+  const secondsLeft = Math.min(
+    credential.sessionSeconds,
+    credential.expiry - Math.floor(Date.now() / 1000),
+  );
+  await saveToken(accessToken, secondsLeft, credential.session);
   beforeWrite?.();
   writeConsoleSession(account, credential);
 };

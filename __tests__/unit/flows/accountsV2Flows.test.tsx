@@ -533,6 +533,47 @@ describe('sign-in and sign-up on accounts v2', () => {
       expect(requests().filter((r) => r === deployRequest)).toHaveLength(2);
       expect(readSession()).toMatchObject({ subOrganizationId: 'sub-u3' });
     });
+
+    // The cookies must not outlive the session key: the time the deploy took
+    // comes off what the key had when the code was proven.
+    it("a sign-in whose deploy took time sets the cookies' maxAge to the time remaining", async () => {
+      accountsKnow = {
+        email: 'slowdeploy@x.test',
+        subOrganizationId: 'sub-sd',
+        hasPasskey: false,
+        deployed: false,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      loggedIn('sub-sd');
+      const realNow = Date.now.bind(Date);
+      let took = 0;
+      const clock = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + took);
+      const deployed = deployAnswer;
+      deployAnswer = () => {
+        took = 10 * 60_000; // the deploy took ten minutes
+        return deployed();
+      };
+      try {
+        render(<SignInPage />);
+        enterEmail('slowdeploy@x.test');
+        await enterCode();
+        await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      } finally {
+        clock.mockRestore();
+      }
+
+      // A code's key lasts 15 minutes; 10 went on the deploy.
+      const [, seconds, accountSession] = (saveToken as jest.Mock).mock.calls[0];
+      expect(accountSession).toBe(ACCOUNT_JWT);
+      expect(seconds).toBeGreaterThanOrEqual(295);
+      expect(seconds).toBeLessThanOrEqual(301);
+      expect(seconds).toBeLessThanOrEqual(
+        readSession()!.expiry - Math.floor((realNow() + took) / 1000) + 1,
+      );
+    });
   });
 
   it('passkey sign-in on a fresh device', async () => {
