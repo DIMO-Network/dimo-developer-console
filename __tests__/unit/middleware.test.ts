@@ -379,7 +379,7 @@ describe('proxy with a session', () => {
     });
   });
 
-  it.each([401, 404])(
+  it.each([401])(
     'ends a session whose account session accounts refuses (%i), clearing it',
     async (status) => {
       fetchMock.mockResolvedValue(answer(status, { error: { code: 'unauthenticated' } }));
@@ -390,6 +390,15 @@ describe('proxy with a session', () => {
       }
     },
   );
+
+  // /v2/me never answers 404: accounts is rolled back or not deployed yet, an
+  // outage that keeps every signed-in user's session.
+  it('keeps the session when accounts answers 404, taking the error path', async () => {
+    fetchMock.mockResolvedValue(answer(404, { error: { code: 'not_found' } }));
+    const res = await run(request('/licenses', signedIn()));
+    // The error path, not the sign-in page an ended session is sent to.
+    expect(res.headers.get('location')).toMatch(/app\?error=true$/);
+  });
 
   it('gives up on the account lookup after 25 seconds, as Edge did', async () => {
     const timeout = jest.spyOn(AbortSignal, 'timeout');
