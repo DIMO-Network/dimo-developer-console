@@ -39,14 +39,17 @@ const movedFields = ({ did, hasPasskey }: ConsoleAccount) =>
   did ? { did, hasPasskey: hasPasskey === true } : {};
 
 // A Turnkey session key: the bundle, the key it was encrypted to, how long it
-// lasts and when the console treats it as expired. Since Turnkey's current
-// sign-ins the session key is one the console made, wrapped as a bundle here
-// (sessionKeyBundle) so every reader of a session stays as it was.
+// lasts and when the console treats it as expired, and the session's JWT.
+// Since Turnkey's current sign-ins the session key is one the console made,
+// wrapped as a bundle here (sessionKeyBundle) so every reader of a session
+// stays as it was. `session` is Turnkey's session JWT: accounts' /v2/me routes
+// take it as Bearer, and the server keeps it for its session check (saveToken).
 export interface TurnkeyCredential {
   credentialBundle: string;
   privateKey: string;
   sessionSeconds: number;
   expiry: number;
+  session: string;
 }
 
 const nowInSeconds = () => Math.ceil(Date.now() / 1000);
@@ -75,6 +78,7 @@ export const passkeyCredential = async (
     ...sessionKeyBundle(key.privateKey),
     sessionSeconds: PASSKEY_SESSION_SECONDS,
     expiry,
+    session,
   };
 };
 
@@ -221,10 +225,9 @@ const writeConsoleSession = (account: ConsoleAccount, credential: TurnkeyCredent
   });
 };
 
-// The server cookie, then the shared session. `beforeWrite` runs between the
-// two, for the sign-in page's cache reset. An account that moved to accounts
-// v2 says so to the server, whose session check can't find it with the v1
-// lookup (saveToken).
+// The server cookies (the DIMO token, and the Turnkey session JWT for the
+// server's session check), then the shared session. `beforeWrite` runs between
+// the two, for the sign-in page's cache reset.
 export const storeConsoleSession = async ({
   account,
   credential,
@@ -236,11 +239,7 @@ export const storeConsoleSession = async ({
   accessToken: string;
   beforeWrite?: () => void;
 }) => {
-  if (account.did) {
-    await saveToken(accessToken, credential.sessionSeconds, { moved: true });
-  } else {
-    await saveToken(accessToken, credential.sessionSeconds);
-  }
+  await saveToken(accessToken, credential.sessionSeconds, credential.session);
   beforeWrite?.();
   writeConsoleSession(account, credential);
 };
@@ -350,11 +349,8 @@ export const renewConsoleSession = async ({
   try {
     ({ cookie } = await postJson<{ cookie: string }>(
       '/api/auth/session',
-      // As storeConsoleSession: the server's check of the new cookie can't
-      // find an account that moved with the v1 lookup.
-      account.did
-        ? { state, signedChallenge, sessionSeconds, moved: true }
-        : { state, signedChallenge, sessionSeconds },
+      // As storeConsoleSession: the new sign-in's JWT, for the server's check.
+      { state, signedChallenge, sessionSeconds, accountSession: credential.session },
       { signal },
     ));
   } catch (error) {

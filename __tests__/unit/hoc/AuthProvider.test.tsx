@@ -40,6 +40,7 @@ jest.mock('@/services/emailCodeSession', () => ({
       privateKey: 'key-1',
       sessionSeconds: 900,
       expiry: Math.floor(Date.now() / 1000) + 900,
+      session: 'tk.session.jwt',
     },
     did: null,
     account: {
@@ -182,8 +183,8 @@ describe('withAuth and the shared session', () => {
       codeHandle: 'otp-1',
       code: '123456',
     });
-    // A v1 account: the session and the cookie are as they always were.
-    expect(saveToken).toHaveBeenCalledWith('t', 900);
+    // The cookie, and the code session's JWT for the server's check.
+    expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
     expect(readSession()).not.toHaveProperty('did');
   });
 
@@ -196,6 +197,7 @@ describe('withAuth and the shared session', () => {
         privateKey: 'key-1',
         sessionSeconds: 900,
         expiry: nowS() + 900,
+        session: 'tk.session.jwt',
       },
       did: 'did:dimo:moved',
       account: {
@@ -216,7 +218,7 @@ describe('withAuth and the shared session', () => {
     expect(getTurnkeyWalletAddress).toHaveBeenCalledWith(
       expect.objectContaining({ subOrganizationId: 'sub-moved' }),
     );
-    expect(saveToken).toHaveBeenCalledWith('t', 900, { moved: true });
+    expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
     expect(readSession()).toMatchObject({
       email: 'a@b.co',
       subOrganizationId: 'sub-moved',

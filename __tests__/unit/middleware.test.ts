@@ -18,7 +18,6 @@ jest.mock('@/services/dimoDevAPI', () => ({
   getCookie: jest.fn(async (name: string) => cookieJar[name] ?? ''),
 }));
 jest.mock('@/services/user', () => ({ getUserByToken: jest.fn() }));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 jest.mock('@/utils/middlewareUtils', () => ({
   ...jest.requireActual('@/utils/middlewareUtils'),
   decodeJwtToken: jest.fn(),
@@ -27,22 +26,67 @@ jest.mock('@/utils/middlewareUtils', () => ({
 import { config, proxy } from '@/proxy';
 import * as Sentry from '@sentry/nextjs';
 import { getUserByToken } from '@/services/user';
-import { getUserSubOrganization } from '@/services/globalAccount';
 import {
-  ACCOUNT_MOVED_COOKIE,
   decodeJwtToken,
   SESSION_VERDICT_COOKIE,
   sessionVerdictFor,
 } from '@/utils/middlewareUtils';
 
 const TOKEN = 'header.payload.signature';
+// The httpOnly cookie that holds the Turnkey session JWT, for GET /v2/me.
+const ACCOUNT_COOKIE = 'account-session';
+const ACCOUNT_SESSION = 'tk.session.jwt';
+// A session as a sign-in leaves it: the DIMO token and the account session.
+const signedIn = (extra: Record<string, string> = {}) => ({
+  'session-token': TOKEN,
+  [ACCOUNT_COOKIE]: ACCOUNT_SESSION,
+  ...extra,
+});
 const compliantUser = {
   email: 'dev@dimo.test',
   name: 'Dev',
   team: { id: 't1' },
   role: 'OWNER',
 };
-const subOrganization = { subOrganizationId: 'sub-1', hasPasskey: true };
+const ACCOUNTS = 'https://accounts.test';
+// accounts' GET /api/v2/me answer.
+const me = {
+  did: null,
+  email: 'dev@dimo.test',
+  emailVerified: true,
+  subOrganizationId: 'sub-1',
+  walletAddress: '0x00000000000000000000000000000000000000aa',
+  smartAccount: null,
+  hasPasskey: true,
+  credentialIds: [],
+  hasPhone: false,
+};
+const answer = (status: number, body: unknown) => ({
+  ok: status < 400,
+  status,
+  text: async () => JSON.stringify(body),
+  headers: { get: () => null },
+});
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+const realAccounts = process.env.NEXT_PUBLIC_GA_API;
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = ACCOUNTS;
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+afterAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = realAccounts;
+  global.fetch = realFetch;
+});
+const meCalls = () =>
+  fetchMock.mock.calls.filter(([url]) => String(url) === `${ACCOUNTS}/api/v2/me`);
+type CookieJar = {
+  cookies: { get: (n: string) => { value: string; expires?: Date } | undefined };
+};
+const cleared = (res: Response, name: string) => {
+  const cookie = (res as unknown as CookieJar).cookies.get(name);
+  return cookie?.value === '' && cookie.expires?.getTime() === 0;
+};
 
 const request = (
   path: string,
@@ -69,7 +113,8 @@ const isPassThrough = (res: Response) => res.headers.get('x-middleware-next') ==
 beforeEach(() => {
   (decodeJwtToken as jest.Mock).mockResolvedValue({ sub: 'user' });
   (getUserByToken as jest.Mock).mockResolvedValue(compliantUser);
-  (getUserSubOrganization as jest.Mock).mockResolvedValue(subOrganization);
+  fetchMock.mockReset();
+  fetchMock.mockResolvedValue(answer(200, me));
 });
 
 describe('proxy without a session', () => {
@@ -105,11 +150,10 @@ describe('proxy without a session', () => {
       }),
     );
     const res = await run(
-      request(
-        '/connections',
-        { 'session-token': TOKEN, [SESSION_VERDICT_COOKIE]: 'v' },
-        { method: 'POST', headers: { 'next-action': 'abc123' } },
-      ),
+      request('/connections', signedIn({ [SESSION_VERDICT_COOKIE]: 'v' }), {
+        method: 'POST',
+        headers: { 'next-action': 'abc123' },
+      }),
     );
     expect(res.status).toBe(401);
     const cookies = (
@@ -117,7 +161,7 @@ describe('proxy without a session', () => {
         cookies: { get: (n: string) => { value: string; expires?: Date } | undefined };
       }
     ).cookies;
-    for (const name of ['session-token', SESSION_VERDICT_COOKIE]) {
+    for (const name of ['session-token', ACCOUNT_COOKIE, SESSION_VERDICT_COOKIE]) {
       const cookie = cookies.get(name);
       expect(cookie?.value).toBe('');
       expect(cookie?.expires?.getTime()).toBe(0);
@@ -141,6 +185,7 @@ describe('proxy without a session', () => {
       }
     ).cookies;
     expect(cookies.get('session-token')).toBeUndefined();
+    expect(cookies.get(ACCOUNT_COOKIE)).toBeUndefined();
   });
 
   // A key set that could not be fetched says nothing about the token: a brief JWKS
@@ -199,10 +244,10 @@ describe('proxy without a session', () => {
 
 describe('proxy with a session', () => {
   it('checks onboarding once, then remembers the verdict for this token', async () => {
-    const res = await run(request('/licenses', { 'session-token': TOKEN }));
+    const res = await run(request('/licenses', signedIn()));
     expect(isPassThrough(res)).toBe(true);
     expect(getUserByToken).toHaveBeenCalledTimes(1);
-    expect(getUserSubOrganization).toHaveBeenCalledTimes(1);
+    expect(meCalls()).toHaveLength(1);
     const set = (
       res as unknown as {
         cookies: {
@@ -218,11 +263,11 @@ describe('proxy with a session', () => {
   it('skips both lookups when the verdict matches the token', async () => {
     const verdict = await sessionVerdictFor(TOKEN);
     const res = await run(
-      request('/licenses', { 'session-token': TOKEN, [SESSION_VERDICT_COOKIE]: verdict }),
+      request('/licenses', signedIn({ [SESSION_VERDICT_COOKIE]: verdict })),
     );
     expect(isPassThrough(res)).toBe(true);
     expect(getUserByToken).not.toHaveBeenCalled();
-    expect(getUserSubOrganization).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('still sends a remembered session away from the sign-in page', async () => {
@@ -236,9 +281,7 @@ describe('proxy with a session', () => {
 
   it('ignores a verdict issued for another token', async () => {
     const verdict = await sessionVerdictFor('another.session.token');
-    await run(
-      request('/licenses', { 'session-token': TOKEN, [SESSION_VERDICT_COOKIE]: verdict }),
-    );
+    await run(request('/licenses', signedIn({ [SESSION_VERDICT_COOKIE]: verdict })));
     expect(getUserByToken).toHaveBeenCalledTimes(1);
   });
 
@@ -260,7 +303,7 @@ describe('proxy with a session', () => {
 
   it('sends an unfinished account to its onboarding step and remembers nothing', async () => {
     (getUserByToken as jest.Mock).mockResolvedValue({ ...compliantUser, team: null });
-    const res = await run(request('/licenses', { 'session-token': TOKEN }));
+    const res = await run(request('/licenses', signedIn()));
     expect(res.headers.get('location')).toBe(
       'https://console.test/sign-up?flow=build-for',
     );
@@ -269,61 +312,95 @@ describe('proxy with a session', () => {
 
   it('lets an unfinished account through while it is on an onboarding flow', async () => {
     (getUserByToken as jest.Mock).mockResolvedValue({ ...compliantUser, team: null });
-    const res = await run(request('/sign-up?flow=build-for', { 'session-token': TOKEN }));
+    const res = await run(request('/sign-up?flow=build-for', signedIn()));
     expect(isPassThrough(res)).toBe(true);
   });
 
   it('turns a failed lookup into the error redirect rather than an unhandled rejection', async () => {
     (getUserByToken as jest.Mock).mockRejectedValue(new AxiosError('Network Error'));
-    const res = await run(request('/licenses', { 'session-token': TOKEN }));
+    const res = await run(request('/licenses', signedIn()));
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toMatch(/app\?error=true$/);
   });
 
-  // The v1 lookup answers "no account" for an account that moved to accounts
-  // v2 (it has a DID); its sign-in marked the session (saveToken).
-  describe('of an account that moved to accounts v2', () => {
-    beforeEach(() => (getUserSubOrganization as jest.Mock).mockResolvedValue(null));
+  it('the session check reads getMe, and the moved-account cookie is gone', async () => {
+    const res = await run(request('/licenses', signedIn()));
+    expect(isPassThrough(res)).toBe(true);
+    expect(meCalls()).toHaveLength(1);
+    const [, init] = meCalls()[0];
+    expect(new Headers(init.headers).get('authorization')).toBe(
+      `Bearer ${ACCOUNT_SESSION}`,
+    );
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/api/account/')),
+    ).toBe(false);
+    // The section-4 mark no longer lets a session in.
+    const marked = await sessionVerdictFor(TOKEN);
+    const before = await run(
+      request('/licenses', { 'session-token': TOKEN, 'session-account-moved': marked }),
+    );
+    expect(before.headers.get('location')).toBe('https://console.test/sign-in');
+  });
 
-    it('lets the session in and remembers the verdict', async () => {
-      const marked = await sessionVerdictFor(TOKEN);
+  // A session from before the console moved to accounts v2 has no account
+  // session: it ends, once, and the person signs in again. Its cookies go with
+  // the answer, so a sign-in page doesn't send it back to /sign-in forever.
+  describe('without an account session (from before the update)', () => {
+    it('sends a page to sign in and clears the session cookies', async () => {
       const res = await run(
-        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
-      );
-      expect(isPassThrough(res)).toBe(true);
-      expect(res.headers.get('set-cookie') ?? '').toContain(SESSION_VERDICT_COOKIE);
-    });
-
-    it('sends it to its onboarding step while it is unfinished', async () => {
-      (getUserByToken as jest.Mock).mockResolvedValue({ ...compliantUser, team: null });
-      const marked = await sessionVerdictFor(TOKEN);
-      const res = await run(
-        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
-      );
-      expect(res.headers.get('location')).toBe(
-        'https://console.test/sign-up?flow=build-for',
-      );
-    });
-
-    it('ignores a mark made for another session, as before', async () => {
-      const marked = await sessionVerdictFor('another.session.token');
-      const res = await run(
-        request('/licenses', { 'session-token': TOKEN, [ACCOUNT_MOVED_COOKIE]: marked }),
+        request('/licenses', { 'session-token': TOKEN, [SESSION_VERDICT_COOKIE]: 'old' }),
       );
       expect(res.headers.get('location')).toBe('https://console.test/sign-in');
+      expect(cleared(res, 'session-token')).toBe(true);
+      expect(cleared(res, SESSION_VERDICT_COOKIE)).toBe(true);
+      expect(getUserByToken).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('shows the sign-in page instead of redirecting it to itself', async () => {
+      const res = await run(request('/sign-in', { 'session-token': TOKEN }));
+      expect(isPassThrough(res)).toBe(true);
+      expect(res.headers.get('location')).toBeNull();
+      expect(cleared(res, 'session-token')).toBe(true);
+    });
+
+    it('answers an API call or a server action with 401', async () => {
+      const api = await run(request('/api/webhook', { 'session-token': TOKEN }));
+      expect(api.status).toBe(401);
+      const action = await run(
+        request(
+          '/connections',
+          { 'session-token': TOKEN },
+          { method: 'POST', headers: { 'next-action': 'abc123' } },
+        ),
+      );
+      expect(action.status).toBe(401);
+      expect(cleared(action, 'session-token')).toBe(true);
     });
   });
 
+  it.each([401, 404])(
+    'ends a session whose account session accounts refuses (%i), clearing it',
+    async (status) => {
+      fetchMock.mockResolvedValue(answer(status, { error: { code: 'unauthenticated' } }));
+      const res = await run(request('/licenses', signedIn()));
+      expect(res.headers.get('location')).toBe('https://console.test/sign-in');
+      for (const name of ['session-token', ACCOUNT_COOKIE, SESSION_VERDICT_COOKIE]) {
+        expect(cleared(res, name)).toBe(true);
+      }
+    },
+  );
+
   it('gives up on the account lookup after 25 seconds, as Edge did', async () => {
-    await run(request('/licenses', { 'session-token': TOKEN }));
-    expect(getUserSubOrganization).toHaveBeenCalledWith(compliantUser.email, {
-      timeout: 25_000,
-    });
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+    await run(request('/licenses', signedIn()));
+    expect(timeout).toHaveBeenCalledWith(25_000);
+    timeout.mockRestore();
   });
 
   it('stays alive until Sentry has sent what it captured', async () => {
     (getUserByToken as jest.Mock).mockRejectedValue(new AxiosError('Network Error'));
-    await run(request('/licenses', { 'session-token': TOKEN }));
+    await run(request('/licenses', signedIn()));
     expect(Sentry.captureException).toHaveBeenCalledTimes(1);
     expect(Sentry.flush).toHaveBeenCalledWith(2000);
     expect(waitUntil).toHaveBeenCalledWith(expect.any(Promise));
@@ -378,7 +455,7 @@ describe('proxy never lets an unverified token through', () => {
 
   it('still lets a verified session past a failed lookup on an ?error= page', async () => {
     (getUserByToken as jest.Mock).mockRejectedValue(new AxiosError('Network Error'));
-    const res = await run(request('/app?error=true', { 'session-token': TOKEN }));
+    const res = await run(request('/app?error=true', signedIn()));
     expect(isPassThrough(res)).toBe(true);
   });
 });

@@ -56,6 +56,7 @@ const CREDENTIAL = {
   privateKey: 'key-new',
   sessionSeconds: 1800,
   expiry: 1_900_000_000,
+  session: 'tk.session.jwt',
 };
 const storeSessionFor = (subOrganizationId: string) =>
   localStorage.setItem(
@@ -207,7 +208,8 @@ describe('storeConsoleSession', () => {
       accessToken: 'dimo-token',
     });
 
-    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800);
+    // The sign-in's JWT goes to the server for its session check (GET /v2/me).
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
     expect(stored()).toEqual({
       email: ACCOUNT.email,
       role: 'owner',
@@ -218,16 +220,15 @@ describe('storeConsoleSession', () => {
     });
   });
 
-  // The server's session check can't find it with the v1 lookup, and the
-  // session-expired dialog can't ask it whether the account has a passkey.
-  it('says an account moved to accounts v2 moved, to the server and in the session', async () => {
+  // The server's check reads GET /v2/me, which finds every account: no mark.
+  it('sends the server no moved-account mark', async () => {
     await storeConsoleSession({
       account: { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: true },
       credential: CREDENTIAL,
       accessToken: 'dimo-token',
     });
 
-    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, { moved: true });
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
     expect(stored()).toEqual({
       email: ACCOUNT.email,
       role: 'owner',
@@ -272,6 +273,7 @@ describe('renewConsoleSession', () => {
         state: 'state-1',
         signedChallenge: '0xsigned',
         sessionSeconds: 1800,
+        accountSession: 'tk.session.jwt',
       }),
       signal: expect.any(AbortSignal),
     });
@@ -285,8 +287,8 @@ describe('renewConsoleSession', () => {
     });
   });
 
-  // The new cookie's session check needs it, as the sign-in's did.
-  it('says, for an account that moved to accounts v2, that it moved', async () => {
+  // The server's check reads GET /v2/me, which finds every account: no mark.
+  it('sends no moved-account mark for an account that moved to accounts v2', async () => {
     const moved = { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: false };
     await expect(
       renewConsoleSession({ account: moved, credential: CREDENTIAL }),
@@ -299,7 +301,7 @@ describe('renewConsoleSession', () => {
         state: 'state-1',
         signedChallenge: '0xsigned',
         sessionSeconds: 1800,
-        moved: true,
+        accountSession: 'tk.session.jwt',
       }),
       signal: expect.any(AbortSignal),
     });

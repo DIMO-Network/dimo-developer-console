@@ -13,17 +13,23 @@ jest.mock('@/utils/middlewareUtils', () => ({
   decodeJwtToken: jest.fn(),
 }));
 jest.mock('@/services/sessionCheck', () => ({ checkSession: jest.fn() }));
+import config from '@/config';
 import { endSession, saveToken, signOut } from '@/actions/user';
 import { checkSession } from '@/services/sessionCheck';
 import { decodeJwtToken, sessionVerdictFor } from '@/utils/middlewareUtils';
 
+// Turnkey's session JWT from the sign-in, for the proxy's GET /v2/me.
+const ACCOUNT_SESSION = 'tk.session.jwt';
+
 describe('signOut (contracts C4)', () => {
-  it('deletes the session, its verdict and moved mark, the active team and a pending invite', async () => {
+  beforeEach(() => remove.mockClear());
+
+  it('deletes the session, its account session and verdict, the active team and a pending invite', async () => {
     await signOut();
     expect(remove.mock.calls.map(([name]) => name).sort()).toEqual([
+      'account-session',
       'active_team',
       'invite_token',
-      'session-account-moved',
       'session-token',
       'session-verdict',
     ]);
@@ -36,7 +42,7 @@ describe('endSession', () => {
   it('ends an expired session but leaves the active team and a pending invite to the next sign-in', async () => {
     await endSession();
     expect(remove.mock.calls.map(([name]) => name).sort()).toEqual([
-      'session-account-moved',
+      'account-session',
       'session-token',
       'session-verdict',
     ]);
@@ -53,7 +59,7 @@ describe('saveToken', () => {
   });
 
   it('keeps the session off cross-site requests and out of page scripts', async () => {
-    await saveToken('jwt', 900);
+    await saveToken('jwt', 900, ACCOUNT_SESSION);
     expect(set).toHaveBeenCalledWith(
       'session-token',
       'jwt',
@@ -61,16 +67,59 @@ describe('saveToken', () => {
     );
   });
 
+  describe('the account session cookie', () => {
+    const accountSet = () => set.mock.calls.find(([name]) => name === 'account-session');
+    const sessionSet = () => set.mock.calls.find(([name]) => name === 'session-token');
+
+    // httpOnly: never readable by page scripts. Lax: off cross-site POSTs, but
+    // sent with the sign-in redirect, like the DIMO session it goes with. "/":
+    // the proxy checks every path, so a narrower one would end sessions.
+    it('holds the Turnkey session JWT out of page scripts, for as long as the session', async () => {
+      await saveToken('jwt', 900, ACCOUNT_SESSION);
+      expect(accountSet()).toEqual([
+        'account-session',
+        ACCOUNT_SESSION,
+        { httpOnly: true, sameSite: 'lax', path: '/', secure: false, maxAge: 900 },
+      ]);
+      expect(accountSet()![2].maxAge).toBe(sessionSet()![2].maxAge);
+    });
+
+    it('is Secure outside localhost development', async () => {
+      const local = config.frontendUrl;
+      config.frontendUrl = 'https://console.dimo.org/';
+      try {
+        await saveToken('jwt', 1_800, ACCOUNT_SESSION);
+      } finally {
+        config.frontendUrl = local;
+      }
+      expect(accountSet()![2]).toMatchObject({ secure: true, maxAge: 1_800 });
+      expect(sessionSet()![2]).toMatchObject({ secure: true, maxAge: 1_800 });
+    });
+
+    it('is required: without it no cookie is set', async () => {
+      await expect(saveToken('jwt', 900, '')).rejects.toThrow();
+      await expect(
+        saveToken('jwt', 900, undefined as unknown as string),
+      ).rejects.toThrow();
+      expect(set).not.toHaveBeenCalled();
+    });
+
+    it('sets no cookie for an account that moved: that mark is gone', async () => {
+      await saveToken('jwt', 900, ACCOUNT_SESSION);
+      expect(set.mock.calls.map(([name]) => name)).not.toContain('session-account-moved');
+    });
+  });
+
   it('remembers a session that passes the proxy check, so the next pages skip it', async () => {
     // A 30-minute session; the verdict lasts the proxy's 15 minutes. The clock
     // stands still, so the whole 3 s budget reaches the lookups.
     const clock = jest.spyOn(Date, 'now').mockReturnValue(50_000);
     try {
-      await saveToken('jwt', 1_800);
+      await saveToken('jwt', 1_800, ACCOUNT_SESSION);
     } finally {
       clock.mockRestore();
     }
-    expect(checkSession).toHaveBeenCalledWith('jwt', 3_000);
+    expect(checkSession).toHaveBeenCalledWith('jwt', ACCOUNT_SESSION, 3_000);
     expect(verdictSet()).toEqual([
       'session-verdict',
       await sessionVerdictFor('jwt'),
@@ -93,8 +142,8 @@ describe('saveToken', () => {
         }),
     ],
     [
-      'no global account',
-      () => (checkSession as jest.Mock).mockResolvedValue({ status: 'no-account' }),
+      'an ended session',
+      () => (checkSession as jest.Mock).mockResolvedValue({ status: 'ended' }),
     ],
     [
       'a failed lookup',
@@ -108,7 +157,7 @@ describe('saveToken', () => {
     'leaves %s to the proxy: the session is saved, nothing remembered',
     async (_, arrange) => {
       arrange();
-      await saveToken('jwt', 900);
+      await saveToken('jwt', 900, ACCOUNT_SESSION);
       expect(set).toHaveBeenCalledWith('session-token', 'jwt', expect.anything());
       expect(verdictSet()).toBeUndefined();
     },
@@ -122,53 +171,16 @@ describe('saveToken', () => {
       return { sub: 'user' };
     });
     try {
-      await saveToken('jwt', 1_800);
-      expect(checkSession).toHaveBeenCalledWith('jwt', 500);
+      await saveToken('jwt', 1_800, ACCOUNT_SESSION);
+      expect(checkSession).toHaveBeenCalledWith('jwt', ACCOUNT_SESSION, 500);
     } finally {
       clock.mockRestore();
     }
   });
 
-  describe('an account that moved to accounts v2', () => {
-    const movedSet = () =>
-      set.mock.calls.find(([name]) => name === 'session-account-moved');
-
-    // The proxy's check runs again after the verdict's 15 minutes, and the v1
-    // lookup it makes hides an account that moved: the mark lasts the session.
-    it('marks this session as one of an account that moved, for as long as it lasts', async () => {
-      await saveToken('jwt', 1_800, { moved: true });
-      expect(movedSet()).toEqual([
-        'session-account-moved',
-        await sessionVerdictFor('jwt'),
-        expect.objectContaining({
-          httpOnly: true,
-          sameSite: 'lax',
-          path: '/',
-          maxAge: 1_800,
-        }),
-      ]);
-    });
-
-    it('checks the new session as an account that moved', async () => {
-      const clock = jest.spyOn(Date, 'now').mockReturnValue(50_000);
-      try {
-        await saveToken('jwt', 1_800, { moved: true });
-      } finally {
-        clock.mockRestore();
-      }
-      expect(checkSession).toHaveBeenCalledWith('jwt', 3_000, { moved: true });
-      expect(verdictSet()).toBeDefined();
-    });
-
-    it('marks no other session', async () => {
-      await saveToken('jwt', 900);
-      expect(movedSet()).toBeUndefined();
-    });
-  });
-
   it('does not check an unverified token with console-api', async () => {
     (decodeJwtToken as jest.Mock).mockRejectedValue(new Error('bad signature'));
-    await saveToken('jwt', 900);
+    await saveToken('jwt', 900, ACCOUNT_SESSION);
     expect(checkSession).not.toHaveBeenCalled();
   });
 
@@ -176,7 +188,7 @@ describe('saveToken', () => {
     jest.useFakeTimers();
     try {
       (checkSession as jest.Mock).mockReturnValue(new Promise(() => {}));
-      const saved = saveToken('jwt', 900);
+      const saved = saveToken('jwt', 900, ACCOUNT_SESSION);
       await jest.advanceTimersByTimeAsync(3_000);
       await saved;
       expect(set).toHaveBeenCalledWith('session-token', 'jwt', expect.anything());

@@ -12,6 +12,7 @@ jest.mock('@/actions/dimoAuth', () => ({
 jest.mock('@/actions/user', () => ({ saveToken: jest.fn(), signOut: jest.fn() }));
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 jest.mock('@/utils/middlewareUtils', () => ({
+  ACCOUNT_SESSION_COOKIE: 'account-session',
   SESSION_VERDICT_COOKIE: 'session-verdict',
 }));
 const jar = { get: jest.fn(), delete: jest.fn() };
@@ -133,7 +134,14 @@ describe('POST /api/auth/challenge', () => {
 });
 
 describe('POST /api/auth/session', () => {
-  const body = { state: 's1', signedChallenge: '0xsigned', sessionSeconds: 1800 };
+  // accountSession: the Turnkey session JWT of the sign-in, which the proxy's
+  // check sends to GET /v2/me.
+  const body = {
+    state: 's1',
+    signedChallenge: '0xsigned',
+    sessionSeconds: 1800,
+    accountSession: 'tk.session.jwt',
+  };
 
   it('trades the signed challenge for a token and keeps it in the session cookie only', async () => {
     (getDimoToken as jest.Mock).mockResolvedValue({ access_token: 'jwt-1' });
@@ -147,16 +155,14 @@ describe('POST /api/auth/session', () => {
       clientId: 'developer-platform',
       domain: `${config.frontendUrl}sign-in`,
     });
-    expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800);
+    expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800, 'tk.session.jwt');
   });
 
-  // Renewing the session of an account that moved to accounts v2: the proxy's
-  // v1 lookup can't find it (saveToken marks the session).
-  it('says so to saveToken when the account moved to accounts v2', async () => {
+  it('keeps no moved-account mark: that body field is ignored', async () => {
     (getDimoToken as jest.Mock).mockResolvedValue({ access_token: 'jwt-1' });
     const res = await session(post('/api/auth/session', { ...body, moved: true }));
     expect(res.status).toBe(200);
-    expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800, { moved: true });
+    expect(saveToken).toHaveBeenCalledWith('jwt-1', 1800, 'tk.session.jwt');
   });
 
   it('lets the cookie last what the session key has left', async () => {
@@ -165,7 +171,7 @@ describe('POST /api/auth/session', () => {
       post('/api/auth/session', { ...body, sessionSeconds: 600 }),
     );
     expect(res.status).toBe(200);
-    expect(saveToken).toHaveBeenCalledWith('jwt-1', 600);
+    expect(saveToken).toHaveBeenCalledWith('jwt-1', 600, 'tk.session.jwt');
   });
 
   it("doesn't replace another account's cookie (it signed in meanwhile)", async () => {
@@ -182,7 +188,7 @@ describe('POST /api/auth/session', () => {
     jar.get.mockReturnValue({ value: tokenFor(ADDRESS) });
     const res = await session(post('/api/auth/session', body));
     expect(res.status).toBe(200);
-    expect(saveToken).toHaveBeenCalledWith(tokenFor(ADDRESS), 1800);
+    expect(saveToken).toHaveBeenCalledWith(tokenFor(ADDRESS), 1800, 'tk.session.jwt');
   });
 
   it.each([
@@ -191,6 +197,10 @@ describe('POST /api/auth/session', () => {
     ['a fractional length', { ...body, sessionSeconds: 1.5 }],
     ['no signature', { ...body, signedChallenge: '' }],
     ['no state', { ...body, state: undefined }],
+    ['no account session', { ...body, accountSession: undefined }],
+    ['an empty account session', { ...body, accountSession: '' }],
+    ['an account session that is not a string', { ...body, accountSession: 42 }],
+    ['an oversized account session', { ...body, accountSession: 'x'.repeat(4097) }],
   ])('refuses %s', async (_name, payload) => {
     const res = await session(post('/api/auth/session', payload));
     expect(res.status).toBe(400);
@@ -223,6 +233,7 @@ describe('DELETE /api/auth/session', () => {
     const res = await del(fingerprint(mine));
     await expect(res.json()).resolves.toEqual({ cleared: true });
     expect(jar.delete).toHaveBeenCalledWith('session-token');
+    expect(jar.delete).toHaveBeenCalledWith('account-session');
     expect(jar.delete).toHaveBeenCalledWith(SESSION_VERDICT_COOKIE);
   });
 

@@ -216,6 +216,7 @@ export const codeSignIn = async ({
       ...sessionKeyBundle(login.sessionKey.privateKey),
       sessionSeconds: expiry - now,
       expiry,
+      session: login.session,
     },
     did: login.did,
     account: accountOf(login),

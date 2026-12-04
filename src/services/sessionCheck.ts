@@ -1,5 +1,10 @@
+import {
+  AccountsError,
+  getMeWithSession,
+  type MeResponse,
+} from '@dimo-network/transactions/accounts';
+import { accountsSdkConfig } from '@/services/accountsSdk';
 import { getUserByToken } from '@/services/user';
-import { getUserSubOrganization } from '@/services/globalAccount';
 import { LoggedUser } from '@/utils/loggedUser';
 
 // Navigations without a fresh session verdict wait on this lookup. Edge stopped the
@@ -8,25 +13,32 @@ export const ACCOUNT_LOOKUP_TIMEOUT_MS = 25_000;
 
 export type SessionCheck =
   | { status: 'ok' }
-  // Every console user signs in with their own global account; team members
-  // are no longer represented by the company owner's account.
-  | { status: 'no-account' }
+  // The session can't be used: it has no account session (one from before the
+  // console moved to accounts v2), accounts refuses it (expired, or no account
+  // any more), or it is another person's account. The person signs in again.
+  | { status: 'ended' }
   | { status: 'unfinished'; missingFlow: string };
 
-// What a session token must pass before the proxy remembers it
-// (SESSION_VERDICT_COOKIE): console-api knows its user, the user has a global
-// account, and onboarding is done. Without a token, the session cookie's.
-// `budgetMs` is one deadline for both lookups, which run one after the other;
-// without it, each has its own (the proxy waits up to 25 s for accounts).
-// `moved`: the session's sign-in said its account moved to accounts v2 (it has
-// a DID; ACCOUNT_MOVED_COOKIE). accounts' v1 lookup answers "no account" for
-// such an account, so when the lookup finds nothing the account still has a
-// global account. A lookup that finds one is used as always.
+// accounts' answers that say the account session is no good, not that accounts
+// failed: 401 (a bad or expired session), 403, 404 (no account for it).
+const REFUSED = new Set([401, 403, 404]);
+
+const sameEmail = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+// What a session must pass before the proxy remembers it
+// (SESSION_VERDICT_COOKIE): console-api knows its user, accounts knows its
+// account (GET /api/v2/me with `accountSession`, the Turnkey session JWT of the
+// sign-in; ACCOUNT_SESSION_COOKIE) and it is the same person's, and onboarding
+// is done. Without a token, the session cookie's. `budgetMs` is one deadline
+// for both lookups, which run one after the other; without it, each has its
+// own (the proxy waits up to 25 s for accounts).
 export const checkSession = async (
-  token?: string,
+  token: string | undefined,
+  accountSession: string | undefined,
   budgetMs?: number,
-  { moved = false }: { moved?: boolean } = {},
 ): Promise<SessionCheck> => {
+  if (!accountSession) return { status: 'ended' };
   const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
   // Past the deadline nothing more is sent: a request bound to fail at once
   // is only load on the service.
@@ -37,12 +49,24 @@ export const checkSession = async (
     return ms;
   };
   const user = await getUserByToken(token, left());
-  const subOrganization = await getUserSubOrganization(user.email, {
-    timeout: left() ?? ACCOUNT_LOOKUP_TIMEOUT_MS,
-  });
-  if (!subOrganization && !moved) return { status: 'no-account' };
-  const loggedUser = new LoggedUser(user, subOrganization, {
-    moved: !subOrganization && moved,
+  let account: MeResponse;
+  try {
+    account = await getMeWithSession(
+      accountsSdkConfig({ timeoutMs: left() ?? ACCOUNT_LOOKUP_TIMEOUT_MS }),
+      accountSession,
+    );
+  } catch (error) {
+    if (error instanceof AccountsError && REFUSED.has(error.status)) {
+      return { status: 'ended' };
+    }
+    throw error;
+  }
+  if (!sameEmail(account.email, user.email)) return { status: 'ended' };
+  const loggedUser = new LoggedUser(user, {
+    email: account.email,
+    subOrganizationId: account.subOrganizationId,
+    emailVerified: account.emailVerified,
+    hasPasskey: account.hasPasskey,
   });
   if (!loggedUser.isCompliant) {
     return { status: 'unfinished', missingFlow: loggedUser.missingFlow };

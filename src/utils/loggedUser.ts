@@ -5,18 +5,10 @@ export class LoggedUser {
   public static instance: LoggedUser | null = null;
   private _user: IUser | null = null;
   private _subOrganization: ISubOrganization | null = null;
-  // An account that moved to accounts v2 (it has a DID): the v1 lookup has no
-  // sub-organization to give for it, though it has one.
-  private _moved = false;
 
-  constructor(
-    user: IUser,
-    turnkeyData: ISubOrganization | null,
-    { moved = false }: { moved?: boolean } = {},
-  ) {
+  constructor(user: IUser, turnkeyData: ISubOrganization | null) {
     this._user = user;
     this._subOrganization = turnkeyData;
-    this._moved = moved;
   }
 
   set user(user: IUser | null) {
@@ -40,7 +32,7 @@ export class LoggedUser {
   }
 
   get isGlobalAccountUser(): boolean {
-    return this._moved || Boolean(this._subOrganization?.subOrganizationId);
+    return Boolean(this._subOrganization?.subOrganizationId);
   }
 
   get hasPasskey(): boolean {
