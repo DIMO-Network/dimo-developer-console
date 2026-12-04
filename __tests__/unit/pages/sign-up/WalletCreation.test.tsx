@@ -86,6 +86,14 @@ describe('WalletCreation on accounts v2', () => {
     expect(mockSignUp).toHaveBeenCalledTimes(1);
   });
 
+  // As before: the passkey screen shows while the browser's prompt is open.
+  it('shows the passkey screen while the passkey prompt is open', async () => {
+    mockNewPasskey.mockReturnValue(new Promise(() => {}));
+    const { findByText } = render(<WalletCreation onNext={jest.fn()} />);
+    expect(await findByText('Creating your account with a passkey')).toBeInTheDocument();
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
   it('signs up without a passkey when the person closes the prompt', async () => {
     mockNewPasskey.mockRejectedValue(
       Object.assign(new Error('closed'), { name: 'NotAllowedError' }),

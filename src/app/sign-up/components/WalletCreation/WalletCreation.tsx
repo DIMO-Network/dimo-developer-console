@@ -107,6 +107,8 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
   const createAccount = async (email: string) => {
     if (creating.current) return;
     creating.current = true;
+    // The passkey screen while the browser's prompt is open.
+    if (isPasskeyAvailable) setWalletCreationType(WalletCreationType.PASSKEY);
     const passkey = await tryCreatePasskey(email);
     setWalletCreationType(
       passkey ? WalletCreationType.PASSKEY : WalletCreationType.NO_PASSKEY,

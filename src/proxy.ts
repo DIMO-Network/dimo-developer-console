@@ -98,7 +98,7 @@ const clearSessionCookies = (request: NextRequest, response: NextResponse) => {
 // from before the console moved to accounts v2 lacks, or one accounts refuses):
 // answered as for a visitor with no session, and its cookies cleared, so a
 // sign-in page shows instead of sending it back to /sign-in again.
-const endSession = async (request: NextRequest) =>
+const answerEndedSession = async (request: NextRequest) =>
   clearSessionCookies(request, await validatePublicSession(request, null));
 
 const validatePrivateSession = async (request: NextRequest, token: string) => {
@@ -118,7 +118,7 @@ const validatePrivateSession = async (request: NextRequest, token: string) => {
     undefined,
     request.cookies.get(ACCOUNT_SESSION_COOKIE)?.value,
   );
-  if (check.status === 'ended') return endSession(request);
+  if (check.status === 'ended') return answerEndedSession(request);
 
   if (check.status === 'unfinished') {
     if (request.nextUrl.searchParams.get('flow')) return NextResponse.next();
