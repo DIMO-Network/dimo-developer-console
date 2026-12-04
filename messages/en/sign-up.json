@@ -26,7 +26,8 @@
     "deployFailed": {
       "title": "Your wallet isn't ready yet",
       "body": "Your DIMO account was created, but its wallet couldn't be set up. Try again in a moment.",
-      "tryAgain": "Try again"
+      "tryAgain": "Try again",
+      "refused": "Your DIMO account was created, but its wallet couldn't be set up. <support>Contact developer support</support>."
     }
   },
   "buildFor": {

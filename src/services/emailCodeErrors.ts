@@ -51,11 +51,28 @@ export class UnknownPasskeyError extends Error {
 // sign-in goes no further, since DIMO auth must not rely on an undeployed
 // account's signature; AuthProvider's retryDeploy tries the deploy again with
 // the same session. `reason` is the failure's name, code and status
-// (errorName), nothing else.
+// (errorName), nothing else; `status` is accounts' HTTP status, when it answered.
 export class AccountNotDeployedError extends Error {
-  constructor(readonly reason?: string) {
+  constructor(
+    readonly reason?: string,
+    readonly status?: number,
+  ) {
     super("The account's smart account could not be deployed");
     this.name = 'AccountNotDeployedError';
+  }
+
+  // accounts refused the deploy for good: a 4xx but 409 (a deploy already
+  // running) and 429 (too many requests). Trying again with the same session
+  // can't help, so the person is sent to developer support instead.
+  get refused(): boolean {
+    const { status } = this;
+    return (
+      status !== undefined &&
+      status >= 400 &&
+      status < 500 &&
+      status !== 409 &&
+      status !== 429
+    );
   }
 }
 

@@ -200,6 +200,23 @@ describe('WalletCreation on accounts v2', () => {
     expect(mockNewPasskey).toHaveBeenCalledTimes(1);
   });
 
+  it('a deploy accounts refused for good offers developer support, not Try again', async () => {
+    mockSignUp.mockRejectedValueOnce(
+      new AccountNotDeployedError('AccountsError forbidden 403', 403),
+    );
+    const onNext = jest.fn();
+    render(<WalletCreation onNext={onNext} />);
+
+    expect(await screen.findByText("Your wallet isn't ready yet")).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Contact developer support' }),
+    ).toHaveAttribute('href', 'mailto:developer-support@dimo.org');
+    expect(onNext).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(mockRetryDeploy).not.toHaveBeenCalled();
+  });
+
   it('stays on the retry when the deploy fails again', async () => {
     mockSignUp.mockRejectedValueOnce(new AccountNotDeployedError('a'));
     mockRetryDeploy.mockRejectedValueOnce(new AccountNotDeployedError('b'));

@@ -28,7 +28,7 @@ export const PasskeyLogin: FC<IProps> = ({ backToStart }) => {
   const { loginWithPasskey } = useAuth();
 
   // A signed-in account whose wallet couldn't be deployed: a retry, nothing else.
-  const { notDeployed, retrying, caught, retry } = useDeployRetry();
+  const { notDeployed, refused, retrying, caught, retry } = useDeployRetry();
 
   const goOn = (result: SignInResult) => {
     if (result.status === 'unknown-passkey') {
@@ -76,7 +76,12 @@ export const PasskeyLogin: FC<IProps> = ({ backToStart }) => {
   }, []);
   if (notDeployed) {
     return (
-      <DeployFailed page="sign-in" onRetry={() => void retryDeploy()} busy={retrying} />
+      <DeployFailed
+        page="sign-in"
+        onRetry={() => void retryDeploy()}
+        busy={retrying}
+        refused={refused}
+      />
     );
   }
 

@@ -534,6 +534,40 @@ describe('sign-in and sign-up on accounts v2', () => {
       expect(readSession()).toMatchObject({ subOrganizationId: 'sub-u3' });
     });
 
+    // A refusal (a 4xx but 409 or 429) won't change with the same session:
+    // the person is sent to developer support, not round an endless Try again.
+    it('a deploy accounts refuses for good offers developer support instead of Try again', async () => {
+      accountsKnow = {
+        email: 'refused@x.test',
+        subOrganizationId: 'sub-rf',
+        hasPasskey: false,
+        deployed: false,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      deployAnswer = () => answer(403, { error: { code: 'forbidden', message: 'no' } });
+      loggedIn('sub-rf');
+      render(<SignInPage />);
+
+      enterEmail('refused@x.test');
+      await enterCode();
+
+      expect(await screen.findByText("Your wallet isn't ready yet")).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(
+        screen.getByRole('link', { name: 'Contact developer support' }),
+      ).toHaveAttribute('href', 'mailto:developer-support@dimo.org');
+      expect(Sentry.captureMessage).toHaveBeenCalledWith('Account deploy failed', {
+        extra: { error: 'AccountsError forbidden 403' },
+      });
+      expect(requests().filter((r) => r === deployRequest)).toHaveLength(1);
+      expect(getDimoChallenge).not.toHaveBeenCalled();
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(readSession()).toBeNull();
+    });
+
     // The cookies must not outlive the session key: the time the deploy took
     // comes off what the key had when the code was proven.
     it("a sign-in whose deploy took time sets the cookies' maxAge to the time remaining", async () => {

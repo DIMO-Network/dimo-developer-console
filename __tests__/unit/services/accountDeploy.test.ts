@@ -124,6 +124,49 @@ describe('ensureDeployed', () => {
     expect(failure).toBeInstanceOf(AccountNotDeployedError);
     expect(failure.reason).toBe('AccountsError conflict 409');
     expect(deployCalls()).toHaveLength(4);
+    // A deploy still running: trying again later can work.
+    expect(failure.status).toBe(409);
+    expect(failure.refused).toBe(false);
+  });
+
+  // The status says whether trying again with the same session can help.
+  it.each([400, 401, 403, 404, 422])(
+    'carries the status of a deploy accounts refused (%i): refused for good',
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(
+        answer(status, { error: { code: 'bad_request', message: 'no' } }),
+      );
+
+      const failure = await ensureDeployed(SESSION, false).catch((e) => e);
+
+      expect(failure).toBeInstanceOf(AccountNotDeployedError);
+      expect(failure.status).toBe(status);
+      expect(failure.refused).toBe(true);
+    },
+  );
+
+  it.each([429, 500, 503])(
+    'carries the status of a deploy that failed (%i), which can be tried again',
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(
+        answer(status, { error: { code: 'unavailable', message: 'no' } }),
+      );
+
+      const failure = await ensureDeployed(SESSION, false).catch((e) => e);
+
+      expect(failure.status).toBe(status);
+      expect(failure.refused).toBe(false);
+    },
+  );
+
+  it('has no status when accounts could not be reached, and can be tried again', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+
+    const failure = await ensureDeployed(SESSION, false).catch((e) => e);
+
+    expect(failure).toBeInstanceOf(AccountNotDeployedError);
+    expect(failure.status).toBeUndefined();
+    expect(failure.refused).toBe(false);
   });
 
   it('says a failed deploy by name only, with no cause', async () => {

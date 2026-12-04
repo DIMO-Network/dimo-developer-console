@@ -46,7 +46,8 @@ const deployAccount = async (session: string): Promise<void> => {
 // Nothing for an account that is deployed (`deployed`: GET /v2/me's or
 // sign-up's smartAccount was set). Otherwise deploys it with the session.
 // Throws AccountNotDeployedError, carrying only the failure's name, code and
-// status, when that fails: the caller stops and offers to try again.
+// status, when that fails: the caller stops and offers to try again, or, when
+// accounts refused it for good, developer support.
 export const ensureDeployed = async (
   session: string,
   deployed: boolean,
@@ -55,6 +56,9 @@ export const ensureDeployed = async (
   try {
     await deployAccount(session);
   } catch (error) {
-    throw new AccountNotDeployedError(errorName(error));
+    throw new AccountNotDeployedError(
+      errorName(error),
+      error instanceof AccountsError ? error.status : undefined,
+    );
   }
 };

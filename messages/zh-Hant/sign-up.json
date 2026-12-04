@@ -26,7 +26,8 @@
     "deployFailed": {
       "title": "您的錢包尚未就緒",
       "body": "您的 DIMO 帳號已建立，但無法設定其錢包。請稍後再試一次。",
-      "tryAgain": "重試"
+      "tryAgain": "重試",
+      "refused": "您的 DIMO 帳號已建立，但無法設定其錢包。<support>請聯絡開發者支援團隊</support>。"
     }
   },
   "buildFor": {

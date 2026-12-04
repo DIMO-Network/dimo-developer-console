@@ -26,7 +26,8 @@
     "deployFailed": {
       "title": "Tu wallet aún no está lista",
       "body": "Tu cuenta de DIMO se creó, pero no se pudo configurar su wallet. Inténtalo de nuevo en un momento.",
-      "tryAgain": "Intentar de nuevo"
+      "tryAgain": "Intentar de nuevo",
+      "refused": "Tu cuenta de DIMO se creó, pero no se pudo configurar su wallet. <support>Contacta al soporte para desarrolladores</support>."
     }
   },
   "buildFor": {

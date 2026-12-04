@@ -43,7 +43,7 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
   // accounts sends no second code within 30 s of the last (it answers a decoy).
   const { secondsLeft, start: startResendCountdown } = useResendCountdown();
   // A signed-in account whose wallet couldn't be deployed: a retry, nothing else.
-  const { notDeployed, retrying, caught, retry } = useDeployRetry();
+  const { notDeployed, refused, retrying, caught, retry } = useDeployRetry();
 
   // A code that couldn't be sent: why, when accounts said, else `fallback`.
   const sendFailed = (error: unknown, fallback: string) => {
@@ -193,7 +193,12 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
 
   if (notDeployed) {
     return (
-      <DeployFailed page="sign-in" onRetry={() => void retryDeploy()} busy={retrying} />
+      <DeployFailed
+        page="sign-in"
+        onRetry={() => void retryDeploy()}
+        busy={retrying}
+        refused={refused}
+      />
     );
   }
 

@@ -38,16 +38,20 @@ const WalletCreationForm = ({
   onCodeProven,
   signupComplete,
   onRetryDeploy,
+  deployRefused,
 }: {
   email: string;
   type: WalletCreationType | null;
   onCodeProven: () => void;
   signupComplete: (walletAddress: `0x${string}`) => void;
   onRetryDeploy: () => void;
+  deployRefused: boolean;
 }): ReactNode => {
   switch (type) {
     case WalletCreationType.DEPLOY_FAILED:
-      return <DeployFailed page="sign-up" onRetry={onRetryDeploy} />;
+      return (
+        <DeployFailed page="sign-up" onRetry={onRetryDeploy} refused={deployRefused} />
+      );
     case WalletCreationType.CODE:
       return (
         <OtpSignup
@@ -113,7 +117,7 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
   };
 
   // A wallet that couldn't be deployed: nothing goes on until a retry.
-  const { caught, retry } = useDeployRetry();
+  const { caught, retry, refused: deployRefused } = useDeployRetry();
 
   const goOn = (email: string, result: SignInResult) => {
     if (result.status !== 'signed-in') return giveUp();
@@ -195,6 +199,7 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       onCodeProven={() => void createAccount(email)}
       signupComplete={signupComplete}
       onRetryDeploy={() => void retryDeploy()}
+      deployRefused={deployRefused}
     />
   );
 };
