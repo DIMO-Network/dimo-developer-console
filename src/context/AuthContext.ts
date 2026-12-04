@@ -1,20 +1,32 @@
 'use client';
 
-import { createContext, Dispatch, SetStateAction } from 'react';
+import { createContext } from 'react';
+import type { SignupPasskey } from '@dimo-network/transactions/accounts';
+
+// How a sign-in or sign-up step ended, for the page to go on:
+// - signed-in: the session is stored. newConsoleUser: the console account was
+//   made just now, so onboarding (build-for) comes next.
+// - wrong-code: accounts refused the code.
+// - no-account: the code was right and the email has no account: sign it up
+//   (the proof stays in the browser, in emailCodeSession).
+// - needs-support: the email has a console account from before global
+//   accounts and no DIMO account: developer support restores it.
+// - unknown-passkey: the passkey isn't a DIMO account's.
+export type SignInResult =
+  | { status: 'signed-in'; newWalletAddress: `0x${string}`; newConsoleUser: boolean }
+  | { status: 'wrong-code' }
+  | { status: 'no-account' }
+  | { status: 'needs-support' }
+  | { status: 'unknown-passkey' };
 
 interface IProps {
-  setUser: Dispatch<SetStateAction<{ email: string; subOrganizationId: string } | null>>;
-  loginWithPasskey: (currentState: {
-    currentWalletValue?: `0x${string}` | null;
-    existOnDevConsole: boolean;
-  }) => Promise<{ success: boolean; newWalletAddress?: `0x${string}` }>;
+  // The email the code screens and sign-up are for.
+  setEmail: (email: string) => void;
+  loginWithPasskey: () => Promise<SignInResult>;
   beginOtpLogin: () => Promise<string>;
-  completeOtpLogin: (otp: {
-    otp: string;
-    otpId: string;
-    currentWalletValue?: `0x${string}` | null;
-    existOnDevConsole: boolean;
-  }) => Promise<{ success: boolean; newWalletAddress?: `0x${string}` }>;
+  completeOtpLogin: (code: { otp: string; otpId: string }) => Promise<SignInResult>;
+  hasProvenCode: () => Promise<boolean>;
+  signUpWithProvenCode: (signUp: { passkey?: SignupPasskey }) => Promise<SignInResult>;
   handleExternalAuth: (provider: string) => void;
   completeExternalAuth: (
     code: string,
@@ -23,14 +35,12 @@ interface IProps {
 }
 
 export const AuthContext = createContext<IProps>({
-  setUser: () => {},
-  loginWithPasskey: async () => {
-    return { success: false };
-  },
+  setEmail: () => {},
+  loginWithPasskey: async () => ({ status: 'unknown-passkey' }),
   beginOtpLogin: async () => '',
-  completeOtpLogin: async () => {
-    return { success: false };
-  },
+  completeOtpLogin: async () => ({ status: 'wrong-code' }),
+  hasProvenCode: async () => false,
+  signUpWithProvenCode: async () => ({ status: 'no-account' }),
   handleExternalAuth: () => {},
   completeExternalAuth: async () => {
     return { success: false, email: '' };

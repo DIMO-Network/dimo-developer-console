@@ -243,6 +243,7 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "Couldn't confirm your passkey. Try again, or use an email code.",
+      "otherAccount": "That passkey belongs to another account. Try again, or use an email code.",
       "codeFailed": "That code didn't work. Check it and try again.",
       "codeCheckFailed": "Couldn't check that code. Try again.",
       "sendFailed": "Couldn't send a code. Try again.",

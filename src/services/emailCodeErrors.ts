@@ -25,8 +25,45 @@ export class EmailCodeUnavailableError extends Error {
   }
 }
 
+// The code was right, and accounts has no account for the email (its 404
+// not_found on /v2/login/email): a new person signs up with that code
+// (signUpWithProvenCode), whose proof emailCodeSession keeps. This error
+// carries nothing of the proof, which holds the session's private key, and no
+// cause, so it is safe to report, log or hand on.
+export class NoAccountForEmailError extends Error {
+  constructor() {
+    super('No account for this email');
+    this.name = 'NoAccountForEmailError';
+  }
+}
+
+// A passkey Turnkey doesn't know (STAMP_LOGIN against the parent org answered
+// 4xx): not a DIMO account's passkey.
+export class UnknownPasskeyError extends Error {
+  constructor() {
+    super('This passkey is not a DIMO account passkey');
+    this.name = 'UnknownPasskeyError';
+  }
+}
+
 // Whole minutes to wait, for the message; null when accounts didn't say.
 export const minutesToWait = (error: TooManyCodeTriesError): number | null =>
   error.retryAfterSeconds && error.retryAfterSeconds > 0
     ? Math.ceil(error.retryAfterSeconds / 60)
     : null;
+
+// An error's name, and accounts' code and HTTP status when it has them, and
+// nothing else: what is reported or logged from a step that held an email
+// code's proof (the session's private key), whose errors are never handed on
+// whole.
+export const errorName = (error: unknown): string => {
+  if (!(error instanceof Error)) return typeof error;
+  const { code, status } = error as { code?: unknown; status?: unknown };
+  return [
+    error.name,
+    typeof code === 'string' ? code : undefined,
+    typeof status === 'number' ? String(status) : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
+};

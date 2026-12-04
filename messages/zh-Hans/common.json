@@ -243,6 +243,7 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "无法确认您的通行密钥。请重试，或使用邮箱验证码。",
+      "otherAccount": "该通行密钥属于另一个账号。请重试，或使用邮箱验证码。",
       "codeFailed": "验证码无效。请检查后重试。",
       "codeCheckFailed": "无法验证该验证码。请重试。",
       "sendFailed": "无法发送验证码。请重试。",

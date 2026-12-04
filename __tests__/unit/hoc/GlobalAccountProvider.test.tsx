@@ -46,8 +46,7 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     account: {
       email: string;
       subOrganizationId: string;
-      did?: string;
-      hasPasskey?: boolean;
+      hasPasskey: boolean;
     };
     onRenewed: () => void;
     onStale: () => void;
@@ -57,7 +56,8 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     return (
       <div role="dialog">
         <p>{`expired: ${account.email} ${account.subOrganizationId}`}</p>
-        {'did' in account && <p>{`moved: ${account.did} ${account.hasPasskey}`}</p>}
+        <p>{`passkey: ${account.hasPasskey}`}</p>
+        {'did' in account && <p>moved</p>}
         <button onClick={onRenewed}>renewed</button>
         <button onClick={onStale}>stale</button>
         <button onClick={onSignOut}>sign out</button>
@@ -98,6 +98,7 @@ const store = (over = {}) => {
     token: 'bundle-1',
     eKey: 'key-1',
     expiry: nowS() + 600,
+    hasPasskey: true,
     ...over,
   };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -246,30 +247,29 @@ describe('withGlobalAccounts across tabs', () => {
     expect(screen.getByText('a@b.co')).not.toBeVisible();
   });
 
-  // The dialog can't ask the v1 lookup about an account that moved to accounts
-  // v2 (it has a DID); the session keeps what its sign-in said.
-  it('hands the dialog what the session of an account that moved keeps', async () => {
-    jest.useFakeTimers({ now: T0 });
-    store({ expiry: nowS() + 60, did: 'did:dimo:moved', hasPasskey: true });
-    render(<Page />);
-    await screen.findByText('a@b.co');
-    act(() => {
-      jest.advanceTimersByTime(61_000);
-    });
-    expect(await screen.findByText(expiredFor())).toBeInTheDocument();
-    expect(screen.getByText('moved: did:dimo:moved true')).toBeInTheDocument();
-  });
+  // What GET /v2/me said at sign-in: the dialog asks no lookup.
+  it.each([true, false])(
+    'hands the dialog whether the account has a passkey (%s), from the session',
+    async (hasPasskey) => {
+      jest.useFakeTimers({ now: T0 });
+      store({ expiry: nowS() + 60, hasPasskey });
+      render(<Page />);
+      await screen.findByText('a@b.co');
+      act(() => {
+        jest.advanceTimersByTime(61_000);
+      });
+      expect(await screen.findByText(expiredFor())).toBeInTheDocument();
+      expect(screen.getByText(`passkey: ${hasPasskey}`)).toBeInTheDocument();
+      expect(screen.queryByText('moved')).toBeNull();
+    },
+  );
 
-  it('hands the dialog a v1 account as before', async () => {
-    jest.useFakeTimers({ now: T0 });
-    store({ expiry: nowS() + 60 });
+  // Its server session has no account session either: one sign-in again.
+  it('signs out a session from before the move to accounts v2', async () => {
+    store({ hasPasskey: undefined });
     render(<Page />);
-    await screen.findByText('a@b.co');
-    act(() => {
-      jest.advanceTimersByTime(61_000);
-    });
-    expect(await screen.findByText(expiredFor())).toBeInTheDocument();
-    expect(screen.queryByText(/^moved:/)).toBeNull();
+    await waitFor(() => expect(endSession).toHaveBeenCalled());
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
   it('renewing in this tab closes the dialog, refetches, and waits for the new expiry', async () => {

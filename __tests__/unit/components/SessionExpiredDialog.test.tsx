@@ -3,13 +3,12 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AxiosError, AxiosHeaders } from 'axios';
 
 jest.mock('@/services/consoleSignIn', () => ({
-  passkeyCredential: jest.fn(),
+  passkeySignIn: jest.fn(),
   sendEmailCode: jest.fn(),
   emailCodeCredential: jest.fn(),
   renewConsoleSession: jest.fn(),
   SignedInElsewhereError: class SignedInElsewhereError extends Error {},
 }));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 jest.mock('@/hooks/usePasskey', () => ({
   usePasskey: jest.fn(() => ({ isPasskeyAvailable: true })),
@@ -18,26 +17,41 @@ jest.mock('@/hooks/usePasskey', () => ({
 import * as Sentry from '@sentry/nextjs';
 import {
   emailCodeCredential,
-  passkeyCredential,
+  passkeySignIn,
   renewConsoleSession,
   sendEmailCode,
   SignedInElsewhereError,
 } from '@/services/consoleSignIn';
-import { getUserSubOrganization } from '@/services/globalAccount';
 import { SessionExpiredDialog } from '@/components/SessionExpiredDialog';
 import { usePasskey } from '@/hooks/usePasskey';
 import {
   EmailCodeUnavailableError,
+  NoAccountForEmailError,
   TooManyCodeTriesError,
+  UnknownPasskeyError,
 } from '@/services/emailCodeErrors';
 
-const ACCOUNT = { email: 'sam@harness.dev', subOrganizationId: 'sub-sam' };
+const ACCOUNT = {
+  email: 'sam@harness.dev',
+  subOrganizationId: 'sub-sam',
+  hasPasskey: true,
+};
 const CREDENTIAL = {
   credentialBundle: 'bundle',
   privateKey: 'key',
   sessionSeconds: 1800,
   expiry: Math.floor(Date.now() / 1000) + 1800,
+  session: 'tk.session.jwt',
 };
+// Whether the account has a passkey: what GET /v2/me said at sign-in, kept in
+// the session (no lookup).
+let accountHasPasskey = true;
+const theAccount = () => ({ ...ACCOUNT, hasPasskey: accountHasPasskey });
+// The passkey prompt picked a passkey; Turnkey found its account.
+const passkeyGives = (
+  credential: typeof CREDENTIAL,
+  account: { email: string; subOrganizationId: string; hasPasskey: boolean } = ACCOUNT,
+) => (passkeySignIn as jest.Mock).mockResolvedValue({ credential, account });
 
 const show = () => {
   const onRenewed = jest.fn();
@@ -45,7 +59,7 @@ const show = () => {
   const onSignOut = jest.fn();
   const view = render(
     <SessionExpiredDialog
-      account={ACCOUNT}
+      account={theAccount()}
       onRenewed={onRenewed}
       onStale={onStale}
       onSignOut={onSignOut}
@@ -62,14 +76,13 @@ const otpAnswered = (status: number) =>
     config: { headers: new AxiosHeaders() },
     data: {},
   });
-const hasPasskey = (value: boolean) =>
-  (getUserSubOrganization as jest.Mock).mockResolvedValue({
-    subOrganizationId: ACCOUNT.subOrganizationId,
-    hasPasskey: value,
-  });
+const hasPasskey = (value: boolean) => {
+  accountHasPasskey = value;
+};
 
 describe('SessionExpiredDialog', () => {
   beforeEach(() => {
+    accountHasPasskey = true;
     (renewConsoleSession as jest.Mock).mockResolvedValue(true);
     (sendEmailCode as jest.Mock).mockResolvedValue('otp-1');
   });
@@ -86,18 +99,18 @@ describe('SessionExpiredDialog', () => {
       await screen.findByRole('button', { name: 'Continue with passkey' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Email me a code instead' })).toBeEnabled();
-    expect(getUserSubOrganization).toHaveBeenCalledWith(ACCOUNT.email, { timeout: 5000 });
   });
 
   it('renews the session with the passkey, for the same account', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     const { onRenewed, onSignOut } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
     await waitFor(() => expect(onRenewed).toHaveBeenCalledTimes(1));
-    expect(passkeyCredential).toHaveBeenCalledWith(ACCOUNT.subOrganizationId);
+    // STAMP_LOGIN against the parent org: no sub-organization to name.
+    expect(passkeySignIn).toHaveBeenCalledWith();
     expect(renewConsoleSession).toHaveBeenCalledWith({
-      account: ACCOUNT,
+      account: theAccount(),
       credential: CREDENTIAL,
       signal: expect.any(AbortSignal),
     });
@@ -106,7 +119,7 @@ describe('SessionExpiredDialog', () => {
 
   it("says a cancelled passkey prompt didn't work, without reporting it", async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockRejectedValue(
+    (passkeySignIn as jest.Mock).mockRejectedValue(
       Object.assign(new Error('cancelled'), { name: 'NotAllowedError' }),
     );
     const { onRenewed } = show();
@@ -127,57 +140,48 @@ describe('SessionExpiredDialog', () => {
     expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
   });
 
-  // accounts' v1 lookup answers "no account" for an account that moved to
-  // accounts v2 (it has a DID): its session keeps what its sign-in said.
-  describe('for an account that moved to accounts v2', () => {
-    const showMoved = (passkey: boolean) => {
-      const account = { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: passkey };
-      const onRenewed = jest.fn();
-      render(
-        <SessionExpiredDialog
-          account={account}
-          onRenewed={onRenewed}
-          onStale={jest.fn()}
-          onSignOut={jest.fn()}
-        />,
-      );
-      return { account, onRenewed };
-    };
-
-    it('offers the passkey its sign-in said it has, without the v1 lookup', async () => {
-      (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
-      const { account, onRenewed } = showMoved(true);
-
-      fireEvent.click(
-        await screen.findByRole('button', { name: 'Continue with passkey' }),
-      );
-
-      await waitFor(() => expect(onRenewed).toHaveBeenCalledTimes(1));
-      expect(getUserSubOrganization).not.toHaveBeenCalled();
-      expect(passkeyCredential).toHaveBeenCalledWith(ACCOUNT.subOrganizationId);
-      // As the account that moved: the new cookie's check needs to know.
-      expect(renewConsoleSession).toHaveBeenCalledWith({
-        account,
-        credential: CREDENTIAL,
-        signal: expect.any(AbortSignal),
-      });
-    });
-
-    it('offers only an email code when its sign-in said it has no passkey', async () => {
-      showMoved(false);
-      expect(
-        await screen.findByRole('button', { name: 'Email me a code' }),
-      ).toBeEnabled();
-      expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
-      expect(getUserSubOrganization).not.toHaveBeenCalled();
-    });
+  // The prompt lists every DIMO passkey on the device: one of another account
+  // must not renew this one's session.
+  it('refuses a passkey of another account, renewing nothing', async () => {
+    hasPasskey(true);
+    passkeyGives(CREDENTIAL, { ...ACCOUNT, subOrganizationId: 'sub-other' });
+    const { onRenewed } = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+    expect(
+      await screen.findByText(
+        'That passkey belongs to another account. Try again, or use an email code.',
+      ),
+    ).toBeInTheDocument();
+    expect(renewConsoleSession).not.toHaveBeenCalled();
+    expect(onRenewed).not.toHaveBeenCalled();
   });
 
-  it('falls back to an email code when the account lookup fails', async () => {
-    (getUserSubOrganization as jest.Mock).mockRejectedValue(new Error('down'));
+  it("says a passkey that isn't a DIMO account's didn't work, without reporting it", async () => {
+    hasPasskey(true);
+    (passkeySignIn as jest.Mock).mockRejectedValue(new UnknownPasskeyError());
     show();
-    expect(await screen.findByRole('button', { name: 'Email me a code' })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+    expect(
+      await screen.findByText(
+        "Couldn't confirm your passkey. Try again, or use an email code.",
+      ),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('says a code could not be checked when the email has no account any more', async () => {
+    hasPasskey(false);
+    (emailCodeCredential as jest.Mock).mockRejectedValue(new NoAccountForEmailError());
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText("Couldn't check that code. Try again."),
+    ).toBeInTheDocument();
+    expect(renewConsoleSession).not.toHaveBeenCalled();
   });
 
   it('sends a code only when asked, then renews the session with it', async () => {
@@ -203,7 +207,7 @@ describe('SessionExpiredDialog', () => {
       otp: '123456',
     });
     expect(renewConsoleSession).toHaveBeenCalledWith({
-      account: ACCOUNT,
+      account: theAccount(),
       credential: CREDENTIAL,
       signal: expect.any(AbortSignal),
     });
@@ -312,7 +316,7 @@ describe('SessionExpiredDialog', () => {
 
   it('reports a renewal that fails after the passkey, and stays open', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockRejectedValue(new Error('dex down'));
     const { onRenewed } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
@@ -325,7 +329,7 @@ describe('SessionExpiredDialog', () => {
 
   it('tries the renewal again with the key already proven, without a second passkey prompt', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock)
       .mockRejectedValueOnce(new Error('dex down'))
       .mockResolvedValueOnce(true);
@@ -333,7 +337,7 @@ describe('SessionExpiredDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(onRenewed).toHaveBeenCalledTimes(1));
-    expect(passkeyCredential).toHaveBeenCalledTimes(1);
+    expect(passkeySignIn).toHaveBeenCalledTimes(1);
     expect(renewConsoleSession).toHaveBeenCalledTimes(2);
   });
 
@@ -357,7 +361,7 @@ describe('SessionExpiredDialog', () => {
 
   it('asks the provider to follow the shared session when it changed during the renewal', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockResolvedValue(false);
     const { onRenewed, onStale } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
@@ -368,7 +372,7 @@ describe('SessionExpiredDialog', () => {
 
   it('says another account holds the session, instead of offering a retry that would meet it again', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockRejectedValue(new SignedInElsewhereError());
     const { onRenewed, onStale } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
@@ -385,7 +389,7 @@ describe('SessionExpiredDialog', () => {
 
   it('tells the provider nothing about a renewal that ends after the dialog closed', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     let finish: (renewed: boolean) => void = () => {};
     (renewConsoleSession as jest.Mock).mockReturnValue(
       new Promise<boolean>((resolve) => {
@@ -403,7 +407,7 @@ describe('SessionExpiredDialog', () => {
 
   it('starts over, rather than renew with a key about to expire', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue({
+    passkeyGives({
       ...CREDENTIAL,
       expiry: Math.floor(Date.now() / 1000) + 30,
     });
@@ -420,7 +424,7 @@ describe('SessionExpiredDialog', () => {
 
   it('stops a renewal in flight when the dialog closes', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockReturnValue(new Promise(() => {}));
     const { view } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
@@ -433,7 +437,7 @@ describe('SessionExpiredDialog', () => {
 
   it('keeps Sign out available while a request hangs', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockReturnValue(new Promise(() => {}));
+    (passkeySignIn as jest.Mock).mockReturnValue(new Promise(() => {}));
     const { onSignOut } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
     const signOut = screen.getByRole('button', { name: 'Sign out' });
@@ -452,7 +456,7 @@ describe('SessionExpiredDialog', () => {
 
   it('stops a renewal in flight when the user signs out', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockReturnValue(new Promise(() => {}));
     const { onSignOut } = show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
@@ -465,7 +469,7 @@ describe('SessionExpiredDialog', () => {
 
   it('can start over after a failed renewal, for a new prompt or code', async () => {
     hasPasskey(true);
-    (passkeyCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    passkeyGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock).mockRejectedValue(new Error('signer refused'));
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));

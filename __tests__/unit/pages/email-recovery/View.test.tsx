@@ -10,13 +10,13 @@ jest.mock('@/hooks/useErrorHandler', () => ({ useErrorHandler: jest.fn() }));
 jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
   codeSignIn: jest.fn(),
+  forgetProvenCode: jest.fn(),
 }));
 const mockGetNewUserPasskey = jest.fn();
 jest.mock('@/hooks/usePasskey', () => ({
   usePasskey: () => ({ getNewUserPasskey: mockGetNewUserPasskey }),
 }));
 jest.mock('@/actions/user', () => ({
-  getUserInformation: jest.fn(),
   saveRecoveredPasskey: jest.fn(),
 }));
 jest.mock('@/services/turnkey', () => ({ getTurnkeyClient: jest.fn() }));
@@ -26,11 +26,12 @@ jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
 
 import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
-import { getUserInformation, saveRecoveredPasskey } from '@/actions/user';
+import { saveRecoveredPasskey } from '@/actions/user';
 import { View } from '@/app/email-recovery/components/View';
-import { codeSignIn, requestCode } from '@/services/emailCodeSession';
+import { codeSignIn, forgetProvenCode, requestCode } from '@/services/emailCodeSession';
 import {
   EmailCodeUnavailableError,
+  NoAccountForEmailError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 import { getTurnkeyClient } from '@/services/turnkey';
@@ -82,8 +83,10 @@ describe('passkey recovery', () => {
   beforeEach(() => {
     params = new URLSearchParams();
     (requestCode as jest.Mock).mockResolvedValue('handle-1');
-    (codeSignIn as jest.Mock).mockResolvedValue({ credential: CREDENTIAL, did: null });
-    (getUserInformation as jest.Mock).mockResolvedValue({ subOrganizationId: 'sub-1' });
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-1',
+    });
     (saveRecoveredPasskey as jest.Mock).mockResolvedValue(true);
     (getTurnkeyClient as jest.Mock).mockReturnValue(client);
     mockGetNewUserPasskey.mockResolvedValue({
@@ -122,7 +125,7 @@ describe('passkey recovery', () => {
     });
     // The session the code opened stamps every request.
     expect(getTurnkeyClient).toHaveBeenCalledWith({ authKey: 'bundle-1', eKey: 'key-1' });
-    expect(getUserInformation).toHaveBeenCalledWith(EMAIL);
+    // The code's sign-in names the sub-organization: no lookup by email.
     expect(client.getWhoami).toHaveBeenCalledWith({ organizationId: 'sub-1' });
     expect(mockGetNewUserPasskey).toHaveBeenCalledWith(EMAIL);
     // The removal of the old passkeys, as before.
@@ -261,50 +264,10 @@ describe('passkey recovery', () => {
     ).toBeInTheDocument();
   });
 
-  // accounts' v1 lookup answers "no account" for an account that moved to
-  // accounts v2 (it has a DID). accounts takes its session-stamped recovery
-  // (spec A7): it goes the same way, as the account its code signed in to.
-  it('recovers an account that moved to accounts v2 the same way, without the v1 lookup', async () => {
-    (codeSignIn as jest.Mock).mockResolvedValue({
-      credential: CREDENTIAL,
-      did: 'did:dimo:abc',
-      account: {
-        subOrganizationId: 'sub-moved',
-        walletAddress: '0x00000000000000000000000000000000000000cc',
-        did: 'did:dimo:abc',
-        hasPasskey: true,
-        credentialIds: ['cred-0'],
-      },
-    });
-    client.getWhoami.mockResolvedValue({
-      organizationId: 'sub-moved',
-      userId: 'user-9',
-      username: EMAIL,
-    });
-    render(<View />);
-    await submitEmail();
-    submitCode();
-
-    await waitFor(() => expect(saveRecoveredPasskey).toHaveBeenCalled());
-    expect(getUserInformation).not.toHaveBeenCalled();
-    expect(getTurnkeyClient).toHaveBeenCalledWith({ authKey: 'bundle-1', eKey: 'key-1' });
-    expect(client.getWhoami).toHaveBeenCalledWith({ organizationId: 'sub-moved' });
-    expect(client.stampCreateAuthenticators).toHaveBeenCalledWith(
-      expect.objectContaining({
-        type: 'ACTIVITY_TYPE_CREATE_AUTHENTICATORS_V2',
-        organizationId: 'sub-moved',
-      }),
-    );
-    expect(saveRecoveredPasskey).toHaveBeenCalledWith({
-      email: EMAIL,
-      signedCreateAuthenticatorsRequest: SIGNED_CREATE,
-      signedAuthenticatorRemoval: SIGNED_DELETE,
-    });
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
-  });
-
+  // A right code for an email with no account: recovery has nothing to
+  // recover, and makes no account either.
   it('stops, before any passkey prompt, when accounts has no account for the email', async () => {
-    (getUserInformation as jest.Mock).mockResolvedValue(null);
+    (codeSignIn as jest.Mock).mockRejectedValue(new NoAccountForEmailError());
     render(<View />);
     await submitEmail();
     submitCode();
@@ -312,9 +275,10 @@ describe('passkey recovery', () => {
     expect(
       await screen.findByText("There's no DIMO account for this email to recover."),
     ).toBeInTheDocument();
+    expect(forgetProvenCode).toHaveBeenCalledWith(EMAIL);
     expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
     expect(saveRecoveredPasskey).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   // accounts refuses an empty DELETE_AUTHENTICATORS.
@@ -390,7 +354,7 @@ describe('passkey recovery', () => {
     (saveRecoveredPasskey as jest.Mock).mockRejectedValue(new Error('refused'));
     (codeSignIn as jest.Mock).mockResolvedValue({
       credential: { ...CREDENTIAL, expiry: Math.floor(Date.now() / 1000) + 60 },
-      did: null,
+      subOrganizationId: 'sub-1',
     });
     render(<View />);
     await submitEmail();
@@ -430,7 +394,7 @@ describe('passkey recovery', () => {
     render(<View />);
 
     expect(screen.getByRole('email-input')).toBeInTheDocument();
-    await waitFor(() => expect(getUserInformation).not.toHaveBeenCalled());
+    await waitFor(() => expect(codeSignIn).not.toHaveBeenCalled());
     expect(getTurnkeyClient).not.toHaveBeenCalled();
   });
 });

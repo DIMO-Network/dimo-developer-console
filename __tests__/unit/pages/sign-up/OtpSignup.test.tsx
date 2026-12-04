@@ -22,8 +22,16 @@ import {
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 
+const onCodeProven = jest.fn();
+const handleSignupComplete = jest.fn();
 const show = () =>
-  render(<OtpSignup email="dev@x.test" handleSignupComplete={jest.fn()} />);
+  render(
+    <OtpSignup
+      email="dev@x.test"
+      onCodeProven={onCodeProven}
+      handleSignupComplete={handleSignupComplete}
+    />,
+  );
 const button = (text: string) => screen.getByText(text).closest('button')!;
 const typeCode = (code = '123456') =>
   screen
@@ -33,9 +41,60 @@ const typeCode = (code = '123456') =>
 describe('OtpSignup', () => {
   beforeEach(() => {
     mockBeginOtpLogin.mockResolvedValue('handle-1');
-    mockCompleteOtpLogin.mockResolvedValue({ success: true });
+    mockCompleteOtpLogin.mockResolvedValue({ status: 'no-account' });
   });
   afterEach(() => jest.useRealTimers());
+
+  const verify = async () => {
+    show();
+    await waitFor(() => expect(mockBeginOtpLogin).toHaveBeenCalled());
+    typeCode();
+    fireEvent.click(button('Sign In'));
+  };
+
+  // The code proved an email with no account: the sign-up goes on with it.
+  it('goes on with the sign-up once the code proves the email', async () => {
+    await verify();
+    await waitFor(() => expect(onCodeProven).toHaveBeenCalledTimes(1));
+    expect(mockCompleteOtpLogin).toHaveBeenCalledWith({
+      otp: '123456',
+      otpId: 'handle-1',
+    });
+    expect(handleSignupComplete).not.toHaveBeenCalled();
+  });
+
+  it('finishes with the console account made for an email that had a DIMO account', async () => {
+    mockCompleteOtpLogin.mockResolvedValue({
+      status: 'signed-in',
+      newWalletAddress: '0xbb',
+      newConsoleUser: true,
+    });
+    await verify();
+    await waitFor(() => expect(handleSignupComplete).toHaveBeenCalledWith('0xbb'));
+    expect(onCodeProven).not.toHaveBeenCalled();
+  });
+
+  it('goes to the app for an email that had both accounts already', async () => {
+    mockCompleteOtpLogin.mockResolvedValue({
+      status: 'signed-in',
+      newWalletAddress: '0xbb',
+      newConsoleUser: false,
+    });
+    await verify();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/app'));
+  });
+
+  it('tells a console account from before global accounts to contact support', async () => {
+    mockCompleteOtpLogin.mockResolvedValue({ status: 'needs-support' });
+    await verify();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'This account needs its wallet restored before you can sign in. Please contact developer support.',
+      ),
+    );
+    expect(replace).toHaveBeenCalledWith('/sign-in');
+    expect(onCodeProven).not.toHaveBeenCalled();
+  });
 
   it("says so when the first code can't be sent", async () => {
     mockBeginOtpLogin.mockRejectedValueOnce(new Error('down'));

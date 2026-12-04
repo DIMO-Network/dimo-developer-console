@@ -21,12 +21,7 @@
       "body": "Your DIMO account is being created. This may take a few seconds."
     },
     "noPasskey": {
-      "title": "Creating account without passkey",
-      "body": "Your DIMO account is being created without a passkey, please check your inbox for a 6-digit OTP."
-    },
-    "accountFound": {
-      "title": "DIMO account found",
-      "body": "You already have a DIMO account. Please validate your identity to continue."
+      "title": "Creating account without passkey"
     }
   },
   "buildFor": {

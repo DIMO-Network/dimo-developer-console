@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 
 const replace = jest.fn();
 let params = new URLSearchParams('email=dev%40x.test');
@@ -6,107 +6,145 @@ jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
   useSearchParams: () => params,
 }));
-const mockLogin = jest.fn();
-const mockSetUser = jest.fn();
+const mockSetEmail = jest.fn();
+const mockHasProvenCode = jest.fn();
+const mockSignUp = jest.fn();
 jest.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ setUser: mockSetUser, loginWithPasskey: mockLogin }),
+  useAuth: () => ({
+    setEmail: mockSetEmail,
+    hasProvenCode: mockHasProvenCode,
+    signUpWithProvenCode: mockSignUp,
+  }),
 }));
 jest.mock('@/hooks/useMixPanel', () => ({
   useMixPanel: () => ({ trackEvent: jest.fn() }),
 }));
+const mockNewPasskey = jest.fn();
+let mockPasskeyAvailable = true;
 jest.mock('@/hooks/usePasskey', () => ({
   usePasskey: () => ({
-    isPasskeyAvailable: true,
-    getNewUserPasskey: async () => ({ encodedChallenge: 'c', attestation: {} }),
+    isPasskeyAvailable: mockPasskeyAvailable,
+    getNewUserPasskey: mockNewPasskey,
   }),
 }));
-jest.mock('@/actions/user', () => ({
-  createUserGlobalAccount: jest.fn(async () => ({ subOrganizationId: 'org-1' })),
-}));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
-jest.mock('@/app/sign-up/components/WalletCreation/PasskeySignup', () => ({
-  PasskeySignup: () => <p>Creating your account</p>,
+jest.mock('@sentry/nextjs', () => ({
+  captureException: jest.fn(),
+  captureMessage: jest.fn(),
 }));
+jest.mock('@/app/sign-up/components/WalletCreation/PasskeySignup', () => ({
+  PasskeySignup: () => <p>Creating your account with a passkey</p>,
+}));
+let proveCode: () => void = () => {};
 jest.mock('@/app/sign-up/components/WalletCreation/OtpSignup', () => ({
-  OtpSignup: ({ email }: { email: string }) => <p>{`code sign-in for ${email}`}</p>,
+  OtpSignup: ({ email, onCodeProven }: { email: string; onCodeProven: () => void }) => {
+    proveCode = onCodeProven;
+    return <p>{`code for ${email}`}</p>;
+  },
 }));
 jest.mock('@/app/sign-up/components/WalletCreation/NoPasskeyAccount', () => ({
-  NoPasskeySignup: () => null,
+  NoPasskeySignup: () => <p>Creating your account without a passkey</p>,
 }));
-jest.mock('@/app/sign-up/components/WalletCreation/AccountFound', () => ({
-  AccountFoundSignup: () => null,
-}));
+import * as Sentry from '@sentry/nextjs';
 import { toast } from 'sonner';
-import { createUserGlobalAccount } from '@/actions/user';
-import { getUserSubOrganization } from '@/services/globalAccount';
 import { WalletCreation } from '@/app/sign-up/components/WalletCreation/WalletCreation';
 
-// accounts' v1 lookup answers "no account" for an account that moved to
-// accounts v2 (it has a DID), so sign-in sends it here; accounts then refuses
-// to create it again. It signs in with an emailed code, as login.dimo.org does.
-describe('WalletCreation for an account that moved to accounts v2', () => {
+const attestation = {
+  credentialId: 'cred-1',
+  clientDataJson: 'client-data',
+  attestationObject: 'attestation',
+  transports: ['AUTHENTICATOR_TRANSPORT_INTERNAL'],
+};
+
+describe('WalletCreation on accounts v2', () => {
   beforeEach(() => {
     params = new URLSearchParams('email=dev%40x.test');
-    mockSetUser.mockClear();
-    replace.mockClear();
-    (toast.error as jest.Mock).mockClear();
-  });
-
-  it('signs it in with an emailed code when accounts refuses to create it', async () => {
-    (createUserGlobalAccount as jest.Mock).mockResolvedValueOnce({ accountMoved: true });
-    const { findByText } = render(<WalletCreation onNext={jest.fn()} />);
-
-    expect(await findByText('code sign-in for dev@x.test')).toBeInTheDocument();
-    // No sub-organization yet: the code's sign-in names it.
-    expect(mockSetUser).toHaveBeenCalledWith({
-      email: 'dev@x.test',
-      subOrganizationId: '',
+    mockPasskeyAvailable = true;
+    mockHasProvenCode.mockResolvedValue(true);
+    mockNewPasskey.mockResolvedValue({ encodedChallenge: 'challenge-1', attestation });
+    mockSignUp.mockResolvedValue({
+      status: 'signed-in',
+      newWalletAddress: '0xbb',
+      newConsoleUser: true,
     });
-    expect(mockLogin).not.toHaveBeenCalled();
-    expect(replace).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
   });
 
-  // The sign-in page found a v1 account a moment ago; it moved since.
-  it('signs in with a code an account the second lookup no longer finds', async () => {
-    params = new URLSearchParams('email=dev%40x.test&hasGlobalAccount=true');
-    (getUserSubOrganization as jest.Mock).mockResolvedValueOnce(null);
-    const { findByText } = render(<WalletCreation onNext={jest.fn()} />);
+  it('signs up with the code proven on the sign-in page and the new passkey', async () => {
+    const onNext = jest.fn();
+    render(<WalletCreation onNext={onNext} />);
 
-    expect(await findByText('code sign-in for dev@x.test')).toBeInTheDocument();
-    expect(mockSetUser).toHaveBeenCalledWith({
-      email: 'dev@x.test',
-      subOrganizationId: '',
+    await waitFor(() =>
+      expect(onNext).toHaveBeenCalledWith('wallet-creation', {
+        email: 'dev@x.test',
+        address: '0xbb',
+      }),
+    );
+    expect(mockSetEmail).toHaveBeenCalledWith('dev@x.test');
+    expect(mockSignUp).toHaveBeenCalledWith({
+      passkey: { challenge: 'challenge-1', attestation },
     });
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(mockSignUp).toHaveBeenCalledTimes(1);
   });
-});
 
-// Each of these left the user on a spinner with no way out.
-describe('WalletCreation', () => {
-  beforeEach(() => {
-    params = new URLSearchParams('email=dev%40x.test');
+  it('signs up without a passkey when the person closes the prompt', async () => {
+    mockNewPasskey.mockRejectedValue(
+      Object.assign(new Error('closed'), { name: 'NotAllowedError' }),
+    );
+    const onNext = jest.fn();
+    const { findByText } = render(<WalletCreation onNext={onNext} />);
+
+    expect(
+      await findByText('Creating your account without a passkey'),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(mockSignUp).toHaveBeenCalledWith({});
+  });
+
+  it('signs up without a passkey where the browser has none', async () => {
+    mockPasskeyAvailable = false;
+    render(<WalletCreation onNext={jest.fn()} />);
+    await waitFor(() => expect(mockSignUp).toHaveBeenCalledWith({}));
+    expect(mockNewPasskey).not.toHaveBeenCalled();
+  });
+
+  // Someone who came straight here: the code comes first, then the sign-up.
+  it('asks for the emailed code first when none was proven', async () => {
+    mockHasProvenCode.mockResolvedValue(false);
+    const onNext = jest.fn();
+    const { findByText } = render(<WalletCreation onNext={onNext} />);
+
+    expect(await findByText('code for dev@x.test')).toBeInTheDocument();
+    expect(mockSignUp).not.toHaveBeenCalled();
+
+    await act(async () => proveCode());
+
+    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(mockSignUp).toHaveBeenCalledTimes(1);
   });
 
   it('sends a visit without an email back to sign-in', async () => {
     params = new URLSearchParams('');
     render(<WalletCreation onNext={jest.fn()} />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
+    expect(mockSignUp).not.toHaveBeenCalled();
   });
 
-  it('leaves the spinner when signing in with the new passkey is refused', async () => {
-    mockLogin.mockResolvedValue({ success: false });
+  // The screen is a spinner: a failure has to leave it, and is reported by
+  // name only (this step held the code's proof).
+  it('leaves the spinner when the sign-up fails, reporting it by name only', async () => {
+    mockSignUp.mockRejectedValue(
+      Object.assign(new Error('accounts said no'), {
+        name: 'AccountsError',
+        code: 'internal',
+        status: 500,
+      }),
+    );
     render(<WalletCreation onNext={jest.fn()} />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
     expect(toast.error).toHaveBeenCalled();
-  });
-
-  it('leaves the spinner when signing in with the new passkey throws', async () => {
-    mockLogin.mockRejectedValue(new Error('NotAllowedError'));
-    render(<WalletCreation onNext={jest.fn()} />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
-    expect(toast.error).toHaveBeenCalled();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('Sign-up failed', {
+      extra: { error: 'AccountsError internal 500' },
+    });
   });
 });

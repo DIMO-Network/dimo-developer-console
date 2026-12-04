@@ -2,35 +2,28 @@
 import {
   AccountsError,
   loginWithEmail,
+  NoAccountError,
   requestEmailCode,
-  type SdkConfig,
+  signUpWithEmail,
+  type EmailCodeProof,
+  type SignupPasskey,
 } from '@dimo-network/transactions/accounts';
-import { jwtDecode } from 'jwt-decode';
 import { EMAIL_CODE_SESSION_SECONDS } from '@/config/sessionLengths';
+import { accountsSdkConfig, sessionTokenEnd } from '@/services/accountsSdk';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import {
   CODE_RESEND_SECONDS,
   EmailCodeUnavailableError,
+  NoAccountForEmailError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 
-// A session from an emailed code, for sign-in and for passkey recovery, on
+// A session from an emailed code, for sign-in, sign-up and passkey recovery, on
 // Turnkey's current OTP flow (INIT_OTP_V3, VERIFY_OTP_V2, OTP_LOGIN_V2) through
 // accounts' v2 routes. The SDK seals the code to Turnkey's enclave in the
 // browser, so the code never leaves it as typed, and the session's API key is
 // a key made here.
-
-// requestEmailCode and loginWithEmail read accountsUrl alone. NEXT_PUBLIC_GA_API
-// is accounts' origin, as for every other accounts call (`${GA_API}/api/...`);
-// the SDK adds /api/v2. The console uses no dauth or directory.
-const sdkConfig = (): SdkConfig => ({
-  accountsUrl: process.env.NEXT_PUBLIC_GA_API!,
-  dauthUrl: '',
-  directoryUrl: '',
-  turnkeyParentOrgId: process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID!,
-  rpcUrls: {},
-});
 
 // What a typed code is checked against: its id, and the target Turnkey's
 // enclave signed for sealing it. The pages hold it as they held an otpId and
@@ -55,14 +48,23 @@ const readHandle = (codeHandle: string): CodeHandle => {
 // Counted up, so the console never thinks the key lives longer than it does.
 const nowInSeconds = () => Math.ceil(Date.now() / 1000);
 
-// When Turnkey's session token says the session ends, in seconds.
-const tokenEnd = (token: string): number | null => {
-  try {
-    const { exp } = jwtDecode(token);
-    return typeof exp === 'number' ? exp : null;
-  } catch {
-    return null;
-  }
+// A code session as the console keeps every session (sessionKeyBundle): it
+// lasts EMAIL_CODE_SESSION_SECONDS, or less when Turnkey's JWT ends sooner.
+const codeCredential = (
+  sessionPrivateKey: string,
+  session: string,
+): TurnkeyCredential => {
+  const now = nowInSeconds();
+  const expiry = Math.min(
+    now + EMAIL_CODE_SESSION_SECONDS,
+    sessionTokenEnd(session) ?? Infinity,
+  );
+  return {
+    ...sessionKeyBundle(sessionPrivateKey),
+    sessionSeconds: expiry - now,
+    expiry,
+    session,
+  };
 };
 
 // accounts' answers that aren't about the code itself: a 429 (too many wrong
@@ -108,7 +110,9 @@ const countWrongTry = (email: string, codeHandle: string) => {
 
 const send = async (email: string): Promise<string> => {
   try {
-    const { codeId, encryptionTarget } = await requestEmailCode(sdkConfig(), { email });
+    const { codeId, encryptionTarget } = await requestEmailCode(accountsSdkConfig(), {
+      email,
+    });
     return JSON.stringify({ codeId, encryptionTarget } satisfies CodeHandle);
   } catch (error) {
     throw explained(error);
@@ -140,45 +144,20 @@ export const requestCode = async (email: string): Promise<string> => {
   return request;
 };
 
-// The account a code signed in to, as accounts' /v2/login/email names it. The
-// v1 lookup (GET /api/account/<email>) answers "no account" for one that moved
-// to accounts v2 (it has a DID), so for that account this is what the console
-// keeps in the lookup's place. did is null for an account that hasn't moved.
-export interface CodeAccount {
-  subOrganizationId: string;
-  walletAddress: `0x${string}`;
-  did: string | null;
-  hasPasskey: boolean;
-  credentialIds: string[];
-}
+// A proven code for an email with no account, for its sign-up: the code's id
+// and the SDK's proof (the session key, the verification token and the login
+// signature). Only this module holds it, in memory, by email: it never goes in
+// a URL, a cookie, storage, a Server Action, a log or a report.
+const provenCodes = new Map<string, { codeId: string; proof: EmailCodeProof }>();
 
-type EmailLogin = Awaited<ReturnType<typeof loginWithEmail>>;
-
-// The SDK's answer is accounts' body as it came: hasPasskey and credentialIds
-// are on it, though its type doesn't name them. Read as "none" when missing.
-const accountOf = (login: EmailLogin): CodeAccount => {
-  const { hasPasskey, credentialIds } = login as EmailLogin & {
-    hasPasskey?: unknown;
-    credentialIds?: unknown;
-  };
-  return {
-    subOrganizationId: login.subOrganizationId,
-    walletAddress: login.walletAddress,
-    did: login.did ?? null,
-    hasPasskey: hasPasskey === true,
-    credentialIds: Array.isArray(credentialIds)
-      ? credentialIds.filter((id): id is string => typeof id === 'string')
-      : [],
-  };
-};
-
-// A code's sign-in: the session (see credentialForCode), the account's DID,
-// null for an account that hasn't moved to accounts v2, and the account (see
-// CodeAccount). null when accounts refuses the code (401: wrong, used or
-// expired). Throws TooManyCodeTriesError and EmailCodeUnavailableError (see
-// explained), and anything else as it came. requestCode hands the code out
-// again only while it can still sign in: not after it signed in, after the
-// third wrong try, or after TooManyCodeTriesError.
+// A code's sign-in: the session (see codeCredential) and the sub-organization
+// the code signed in to. null when accounts refuses the code (401: wrong, used
+// or expired). Throws NoAccountForEmailError for a right code and an email with
+// no account (its proof is kept for signUpWithProvenCode), TooManyCodeTriesError
+// and EmailCodeUnavailableError (see explained), and anything else as it came.
+// requestCode hands the code out again only while it can still sign in: not
+// after it signed in or proved an email with no account, after the third wrong
+// try, or after TooManyCodeTriesError.
 export const codeSignIn = async ({
   email,
   codeHandle,
@@ -187,16 +166,24 @@ export const codeSignIn = async ({
   email: string;
   codeHandle: string;
   code: string;
-}): Promise<{
-  credential: TurnkeyCredential;
-  did: string | null;
-  account: CodeAccount;
-} | null> => {
+}): Promise<{ credential: TurnkeyCredential; subOrganizationId: string } | null> => {
   const { codeId, encryptionTarget } = readHandle(codeHandle);
-  let login: EmailLogin;
+  let login: Awaited<ReturnType<typeof loginWithEmail>>;
   try {
-    login = await loginWithEmail(sdkConfig(), { email, codeId, code, encryptionTarget });
+    login = await loginWithEmail(accountsSdkConfig(), {
+      email,
+      codeId,
+      code,
+      encryptionTarget,
+    });
   } catch (error) {
+    // Before explained: this 404 is no outage. Only the proof is taken from
+    // the SDK's error, which is dropped here and never thrown on.
+    if (error instanceof NoAccountError) {
+      markUsedUp(email, codeHandle);
+      provenCodes.set(keyFor(email), { codeId, proof: error.proof });
+      throw new NoAccountForEmailError();
+    }
     if (error instanceof AccountsError && error.status === 401) {
       countWrongTry(email, codeHandle);
       return null;
@@ -206,20 +193,9 @@ export const codeSignIn = async ({
     throw why;
   }
   markUsedUp(email, codeHandle);
-  const now = nowInSeconds();
-  const expiry = Math.min(
-    now + EMAIL_CODE_SESSION_SECONDS,
-    tokenEnd(login.session) ?? Infinity,
-  );
   return {
-    credential: {
-      ...sessionKeyBundle(login.sessionKey.privateKey),
-      sessionSeconds: expiry - now,
-      expiry,
-      session: login.session,
-    },
-    did: login.did,
-    account: accountOf(login),
+    credential: codeCredential(login.sessionKey.privateKey, login.session),
+    subOrganizationId: login.subOrganizationId,
   };
 };
 
@@ -230,3 +206,54 @@ export const credentialForCode = async (args: {
   codeHandle: string;
   code: string;
 }): Promise<TurnkeyCredential | null> => (await codeSignIn(args))?.credential ?? null;
+
+// Whether a code proved this email has no account, and its sign-up can go on.
+export const hasProvenCode = (email: string): boolean => provenCodes.has(keyFor(email));
+
+// Drops a proven code unused: a console account older than global accounts
+// gets no sign-up.
+export const forgetProvenCode = (email: string): void => {
+  provenCodes.delete(keyFor(email));
+};
+
+// Creates the account with the code that proved the email (POST
+// /api/v2/accounts, with a passkey when one was made), and opens its first
+// session with the proof's key. accounts deploys its smart account on Polygon.
+// The proof is forgotten once accounts answered, whatever it said; it is kept
+// for another try when accounts couldn't be reached. Throws, before sending
+// anything, without a proven code for the email.
+export const signUpWithProvenCode = async ({
+  email,
+  passkey,
+}: {
+  email: string;
+  passkey?: SignupPasskey;
+}): Promise<{
+  credential: TurnkeyCredential;
+  subOrganizationId: string;
+  email: string;
+}> => {
+  const key = keyFor(email);
+  const proven = provenCodes.get(key);
+  if (!proven) throw new Error('No proven code for this email');
+  let created: Awaited<ReturnType<typeof signUpWithEmail>>;
+  try {
+    created = await signUpWithEmail(accountsSdkConfig(), {
+      email,
+      codeId: proven.codeId,
+      proof: proven.proof,
+      ...(passkey && { passkey }),
+      smartAccount: { chain: 'POLYGON' },
+    });
+  } catch (error) {
+    if (error instanceof AccountsError) provenCodes.delete(key);
+    throw error;
+  }
+  provenCodes.delete(key);
+  if (!created.session) throw new Error('The sign-up opened no session');
+  return {
+    credential: codeCredential(proven.proof.sessionKey.privateKey, created.session),
+    subOrganizationId: created.account.subOrganizationId,
+    email: created.account.email,
+  };
+};

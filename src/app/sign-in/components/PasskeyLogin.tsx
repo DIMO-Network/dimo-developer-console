@@ -11,11 +11,14 @@ import { useTranslations } from 'next-intl';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
 
 interface IProps {
-  handlePasskeyRejected: (shouldFallback: boolean) => void;
-  currentWallet: `0x${string}` | null;
+  // Back to the email form.
+  backToStart: () => void;
 }
 
-export const PasskeyLogin: FC<IProps> = ({ handlePasskeyRejected, currentWallet }) => {
+// Passkey sign-in with no email: the browser lists this site's passkeys, and
+// Turnkey finds the chosen one's account. A console account made just now goes
+// on to its onboarding.
+export const PasskeyLogin: FC<IProps> = ({ backToStart }) => {
   const t = useTranslations('sign-in');
   const tSignUp = useTranslations('sign-up');
   const router = useRouter();
@@ -23,29 +26,25 @@ export const PasskeyLogin: FC<IProps> = ({ handlePasskeyRejected, currentWallet 
 
   const handleLoginWithPasskey = async () => {
     try {
-      const { success } = await loginWithPasskey({
-        currentWalletValue: currentWallet,
-        existOnDevConsole: true,
-      });
+      const result = await loginWithPasskey();
 
-      if (!success) {
+      if (result.status === 'unknown-passkey') {
+        toast.error(t('passkey.unknownPasskey'));
+        backToStart();
+        return;
+      }
+      if (result.status !== 'signed-in') {
         toast.error(t('passkey.loginFailed'));
+        backToStart();
         return;
       }
 
-      router.replace('/app');
+      router.replace(result.newConsoleUser ? '/sign-up?flow=build-for' : '/app');
     } catch (error: unknown) {
-      if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) {
-        handlePasskeyRejected(false);
-        return;
-      }
-      if (error instanceof Error) {
-        if (error.name === 'NotAllowedError') {
-          handlePasskeyRejected(true);
-          return;
-        }
-      }
-      handlePasskeyRejected(false);
+      backToStart();
+      if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
+      // NotAllowedError: the person closed the prompt, or it timed out.
+      if (error instanceof Error && error.name === 'NotAllowedError') return;
       captureException(error);
       toast.error(t('passkey.loginFailed'));
     }

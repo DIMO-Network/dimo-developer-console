@@ -10,6 +10,10 @@ jest.mock('@/hooks/useMixPanel', () => ({
 jest.mock('@/actions/user', () => ({
   saveToken: jest.fn(async () => undefined),
   endSession: jest.fn(async () => true),
+  getConsoleUser: jest.fn(async () => ({
+    exists: true,
+    currentWallet: '0x00000000000000000000000000000000000000bb',
+  })),
 }));
 jest.mock('@/config/turnkey', () => ({
   turnkeyClient: { logout: jest.fn(async () => undefined) },
@@ -42,14 +46,25 @@ jest.mock('@/services/emailCodeSession', () => ({
       expiry: Math.floor(Date.now() / 1000) + 900,
       session: 'tk.session.jwt',
     },
-    did: null,
-    account: {
-      subOrganizationId: 'sub-1',
-      walletAddress: '0x00000000000000000000000000000000000000aa',
-      did: null,
-      hasPasskey: true,
-      credentialIds: ['cred-1'],
-    },
+    subOrganizationId: 'sub-1',
+  })),
+  hasProvenCode: jest.fn(() => false),
+  forgetProvenCode: jest.fn(),
+  signUpWithProvenCode: jest.fn(),
+}));
+// Passkey sessions (STAMP_LOGIN against the parent org) and GET /v2/me.
+jest.mock('@/services/accountSession', () => ({
+  passkeySession: jest.fn(async () => ({
+    credentialBundle: 'bundle-1',
+    privateKey: 'key-1',
+    sessionSeconds: 1800,
+    expiry: Math.floor(Date.now() / 1000) + 1800,
+    session: 'tk.passkey.jwt',
+  })),
+  accountForSession: jest.fn(async () => ({
+    email: 'a@b.co',
+    subOrganizationId: 'sub-1',
+    hasPasskey: true,
   })),
 }));
 jest.mock('@/actions/dimoAuth', () => ({
@@ -77,41 +92,38 @@ jest.mock('@/utils/middlewareUtils', () => ({ decodeJwtToken: jest.fn() }));
 jest.mock('@/utils/hardNavigate', () => ({ hardNavigate: jest.fn() }));
 jest.mock('@/hoc/QueryProvider', () => ({ queryClient: { clear: jest.fn() } }));
 
-import { endSession, saveToken } from '@/actions/user';
+import { endSession, getConsoleUser, saveToken } from '@/actions/user';
 import { createNewUser, completeUserData } from '@/app/sign-up/actions';
 import { passkeyClient } from '@/config/turnkey';
-import { AuthContext } from '@/context/AuthContext';
+import { AuthContext, type SignInResult } from '@/context/AuthContext';
 import { withAuth } from '@/hoc/AuthProvider';
-import { codeSignIn } from '@/services/emailCodeSession';
-import { sessionKeyBundle } from '@/services/sessionKeyBundle';
-import { getTurnkeyWalletAddress } from '@/services/turnkey';
+import { accountForSession, passkeySession } from '@/services/accountSession';
+import { NoAccountForEmailError } from '@/services/emailCodeErrors';
+import { codeSignIn, forgetProvenCode } from '@/services/emailCodeSession';
 import { readSession, SESSION_KEY } from '@/utils/globalAccountSession';
 
-const KERNEL = '0x00000000000000000000000000000000000000bb';
 const nowS = () => Math.floor(Date.now() / 1000);
 
-const signInWith = (
-  method: 'otp' | 'passkey',
-  account = { email: 'a@b.co', subOrganizationId: 'sub-1' },
-) => {
+let lastResult: SignInResult | null = null;
+const signInWith = (method: 'otp' | 'passkey', email = 'a@b.co') => {
   const SignIn = () => {
-    const { setUser, completeOtpLogin, loginWithPasskey } = useContext(AuthContext);
-    const [step, setStep] = useState<'start' | 'user set' | 'signed in'>('start');
+    const { setEmail, completeOtpLogin, loginWithPasskey } = useContext(AuthContext);
+    const [step, setStep] = useState<'start' | 'email set' | 'signed in' | 'done'>(
+      'start',
+    );
     useEffect(() => {
       if (step === 'start') {
-        setUser(account);
-        setStep('user set');
-      } else if (step === 'user set') {
+        if (method === 'otp') setEmail(email);
+        setStep('email set');
+      } else if (step === 'email set') {
         const login =
           method === 'otp'
-            ? completeOtpLogin({
-                otp: '123456',
-                otpId: 'otp-1',
-                existOnDevConsole: true,
-                currentWalletValue: KERNEL,
-              })
-            : loginWithPasskey({ existOnDevConsole: true, currentWalletValue: KERNEL });
-        void login.then(({ success }) => success && setStep('signed in'));
+            ? completeOtpLogin({ otp: '123456', otpId: 'otp-1' })
+            : loginWithPasskey();
+        void login.then((result) => {
+          lastResult = result;
+          setStep(result.status === 'signed-in' ? 'signed in' : 'done');
+        });
       }
     }, [step]);
     return <p>{step}</p>;
@@ -132,6 +144,7 @@ const store = (over = {}) =>
       token: 'bundle-0',
       eKey: 'key-0',
       expiry: nowS() + 600,
+      hasPasskey: true,
       ...over,
     }),
   );
@@ -175,7 +188,7 @@ describe('withAuth and the shared session', () => {
     expect(completeUserData).not.toHaveBeenCalled();
   });
 
-  it("signs in with the code through accounts' v2 code flow, for the code's handle", async () => {
+  it('an existing email: code, then signed in, then getMe', async () => {
     render(<SignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
     expect(codeSignIn).toHaveBeenCalledWith({
@@ -183,48 +196,55 @@ describe('withAuth and the shared session', () => {
       codeHandle: 'otp-1',
       code: '123456',
     });
+    expect(accountForSession).toHaveBeenCalledWith('tk.session.jwt');
+    // console-api, by email only, says whether to make the console account.
+    expect(getConsoleUser).toHaveBeenCalledWith('a@b.co');
     // The cookie, and the code session's JWT for the server's check.
     expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
+    expect(readSession()).toMatchObject({ subOrganizationId: 'sub-1', hasPasskey: true });
     expect(readSession()).not.toHaveProperty('did');
+    expect(lastResult).toEqual({
+      status: 'signed-in',
+      newWalletAddress: '0x00000000000000000000000000000000000000bb',
+      newConsoleUser: false,
+    });
   });
 
-  // The v1 lookup answers "no account" for an account that moved to accounts
-  // v2 (it has a DID), so the sign-in page has no sub-organization for it.
-  it('signs in an account the v1 lookup hid as the account its code signed in to', async () => {
-    (codeSignIn as jest.Mock).mockResolvedValueOnce({
-      credential: {
-        credentialBundle: 'bundle-1',
-        privateKey: 'key-1',
-        sessionSeconds: 900,
-        expiry: nowS() + 900,
-        session: 'tk.session.jwt',
-      },
-      did: 'did:dimo:moved',
-      account: {
-        subOrganizationId: 'sub-moved',
-        walletAddress: '0x00000000000000000000000000000000000000cc',
-        did: 'did:dimo:moved',
-        hasPasskey: true,
-        credentialIds: ['cred-1'],
-      },
+  describe('a right code for an email with no DIMO account', () => {
+    beforeEach(() => {
+      (codeSignIn as jest.Mock).mockRejectedValueOnce(new NoAccountForEmailError());
     });
-    const MovedSignInPage = withAuth(
-      signInWith('otp', { email: 'a@b.co', subOrganizationId: '' }),
-    );
 
-    render(<MovedSignInPage />);
-
-    expect(await screen.findByText('signed in')).toBeInTheDocument();
-    expect(getTurnkeyWalletAddress).toHaveBeenCalledWith(
-      expect.objectContaining({ subOrganizationId: 'sub-moved' }),
-    );
-    expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
-    expect(readSession()).toMatchObject({
-      email: 'a@b.co',
-      subOrganizationId: 'sub-moved',
-      did: 'did:dimo:moved',
-      hasPasskey: true,
+    it('is a new person: sign-up comes next, and nothing is stored', async () => {
+      (getConsoleUser as jest.Mock).mockResolvedValueOnce({
+        exists: false,
+        currentWallet: null,
+      });
+      render(<SignInPage />);
+      expect(await screen.findByText('done')).toBeInTheDocument();
+      expect(lastResult).toEqual({ status: 'no-account' });
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(forgetProvenCode).not.toHaveBeenCalled();
     });
+
+    // Ruling 3: a console account from before global accounts gets the
+    // contact-support message, and no sign-up.
+    it('with a console account, needs support, and its proven code is dropped', async () => {
+      render(<SignInPage />);
+      expect(await screen.findByText('done')).toBeInTheDocument();
+      expect(lastResult).toEqual({ status: 'needs-support' });
+      expect(forgetProvenCode).toHaveBeenCalledWith('a@b.co');
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(createNewUser).not.toHaveBeenCalled();
+    });
+  });
+
+  it('says a wrong code is wrong', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValueOnce(null);
+    render(<SignInPage />);
+    expect(await screen.findByText('done')).toBeInTheDocument();
+    expect(lastResult).toEqual({ status: 'wrong-code' });
+    expect(accountForSession).not.toHaveBeenCalled();
   });
 
   it('sends a visitor with a live shared session from the sign-in page to /app', async () => {
@@ -249,23 +269,36 @@ describe('withAuth and the shared session', () => {
     expect(replace).not.toHaveBeenCalledWith('/app');
   });
 
-  // Turnkey reads expirationSeconds as a window, not a point in time.
-  it('asks Turnkey for a passkey session key that lasts 30 minutes', async () => {
+  it("passkey sign-in on a fresh device: no email, the account is GET /v2/me's", async () => {
     render(<PasskeySignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
-    expect(passkeyClient.stampLogin).toHaveBeenCalledWith({
-      organizationId: 'sub-1',
-      publicKey: 'pub-1',
-      expirationSeconds: '1800',
-      invalidateExisting: false,
+    expect(passkeySession).toHaveBeenCalledTimes(1);
+    expect(accountForSession).toHaveBeenCalledWith('tk.passkey.jwt');
+    expect(getConsoleUser).toHaveBeenCalledWith('a@b.co');
+    // Not the old STAMP_LOGIN against the sub-organization a lookup named.
+    expect(passkeyClient.stampLogin).not.toHaveBeenCalled();
+    expect(saveToken).toHaveBeenCalledWith('t', 1800, 'tk.passkey.jwt');
+    expect(readSession()).toMatchObject({
+      token: 'bundle-1',
+      eKey: 'key-1',
+      subOrganizationId: 'sub-1',
+      hasPasskey: true,
     });
   });
 
-  it("stores the passkey session as the console's own key that Turnkey was given", async () => {
+  it('makes the console account for a passkey whose account has none, and says so', async () => {
+    (getConsoleUser as jest.Mock).mockResolvedValueOnce({
+      exists: false,
+      currentWallet: null,
+    });
+    (createNewUser as jest.Mock).mockResolvedValueOnce({ ok: true, data: {} });
     render(<PasskeySignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
-    expect(sessionKeyBundle).toHaveBeenCalledWith('session-key-1');
-    expect(readSession()).toMatchObject({ token: 'bundle-1', eKey: 'key-1' });
+    expect(createNewUser).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'a@b.co' }),
+      't',
+    );
+    expect(lastResult).toMatchObject({ status: 'signed-in', newConsoleUser: true });
   });
 
   describe('a sign-in page with no session', () => {

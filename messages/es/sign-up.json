@@ -21,12 +21,7 @@
       "body": "Se está creando tu cuenta de DIMO. Esto puede tardar unos segundos."
     },
     "noPasskey": {
-      "title": "Creando cuenta sin clave de acceso",
-      "body": "Se está creando tu cuenta de DIMO sin clave de acceso. Revisa tu bandeja de entrada para encontrar un código OTP de 6 dígitos."
-    },
-    "accountFound": {
-      "title": "Se encontró una cuenta de DIMO",
-      "body": "Ya tienes una cuenta de DIMO. Valida tu identidad para continuar."
+      "title": "Creando cuenta sin clave de acceso"
     }
   },
   "buildFor": {

@@ -16,11 +16,17 @@ import { useResendCountdown } from '@/hooks/useResendCountdown';
 
 interface IProps {
   email: string;
+  // The code was right and the email has no account: the sign-up goes on.
+  onCodeProven: () => void;
+  // The email had an account, and the console account was made for it.
   handleSignupComplete: (walletAddress: `0x${string}`) => void;
 }
 
-export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
+// The emailed code that starts a sign-up. An email that already has a DIMO
+// account signs in with it instead.
+export const OtpSignup: FC<IProps> = ({ email, onCodeProven, handleSignupComplete }) => {
   const t = useTranslations('sign-up');
+  const tSignIn = useTranslations('sign-in');
   const tCommon = useTranslations('common');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isRequestingNewOtp, setIsRequestingNewOtp] = useState<boolean>(false);
@@ -106,19 +112,23 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
     const otpString = otp.join('');
     try {
       setIsLoading(true);
-      const { success, newWalletAddress } = await completeOtpLogin({
-        otp: otpString,
-        otpId,
-        currentWalletValue: null,
-        existOnDevConsole: false,
-      });
+      const result = await completeOtpLogin({ otp: otpString, otpId });
 
-      if (!success) {
-        toast.error(tCommon('otp.invalidCode'));
-        return;
+      switch (result.status) {
+        case 'no-account':
+          onCodeProven();
+          return;
+        case 'signed-in':
+          if (result.newConsoleUser) handleSignupComplete(result.newWalletAddress);
+          else router.replace('/app');
+          return;
+        case 'needs-support':
+          toast.error(tSignIn('view.walletRestoreNeeded'));
+          router.replace('/sign-in');
+          return;
+        default:
+          toast.error(tCommon('otp.invalidCode'));
       }
-
-      handleSignupComplete(newWalletAddress!);
     } catch (error: unknown) {
       if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) return;
       toast.error(codeErrorMessage(error) ?? tCommon('errors.somethingWentWrong'));

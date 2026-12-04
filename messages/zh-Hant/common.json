@@ -243,6 +243,7 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "無法確認您的密碼金鑰。請再試一次，或改用電子郵件驗證碼。",
+      "otherAccount": "此密碼金鑰屬於另一個帳號。請再試一次，或改用電子郵件驗證碼。",
       "codeFailed": "該驗證碼無效。請檢查後再試一次。",
       "codeCheckFailed": "無法檢查該驗證碼。請再試一次。",
       "sendFailed": "無法傳送驗證碼。請再試一次。",

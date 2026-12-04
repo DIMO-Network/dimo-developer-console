@@ -1,4 +1,5 @@
 import type { SdkConfig } from '@dimo-network/transactions/accounts';
+import { jwtDecode } from 'jwt-decode';
 
 // The SDK's settings for accounts v2, in the browser and on the server.
 // NEXT_PUBLIC_GA_API is accounts' origin (the SDK adds /api/v2). The console
@@ -18,3 +19,15 @@ export const accountsSdkConfig = ({
       fetch(input, { ...init, signal: AbortSignal.timeout(timeoutMs) }),
   }),
 });
+
+// When a Turnkey session JWT says the session ends, in seconds; null when it
+// doesn't say. Read, not verified: the console only uses it to end its own
+// session no later than Turnkey's.
+export const sessionTokenEnd = (token: string): number | null => {
+  try {
+    const { exp } = jwtDecode(token);
+    return typeof exp === 'number' ? exp : null;
+  } catch {
+    return null;
+  }
+};

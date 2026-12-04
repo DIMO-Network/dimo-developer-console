@@ -1,23 +1,21 @@
 'use client';
 import { IAuth } from '@/types/auth';
-import { FC, ReactNode, useEffect, useState } from 'react';
+import { FC, ReactNode, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useMixPanel } from '@/hooks/useMixPanel';
 import { usePasskey } from '@/hooks/usePasskey';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
+import type { SignupPasskey } from '@dimo-network/transactions/accounts';
 
-import { createUserGlobalAccount } from '@/actions/user';
 import { PasskeySignup } from '@/app/sign-up/components/WalletCreation/PasskeySignup';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { IPasskeyAttestation } from '@/types/wallet';
 import { OtpSignup } from './OtpSignup';
 import { isNull } from 'lodash';
-import { getUserSubOrganization } from '@/services/globalAccount';
 import { NoPasskeySignup } from './NoPasskeyAccount';
-import { AccountFoundSignup } from './AccountFound';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
+import { errorName } from '@/services/emailCodeErrors';
 
 interface IProps {
   auth?: Partial<IAuth>;
@@ -25,220 +23,135 @@ interface IProps {
 }
 
 enum WalletCreationType {
-  OTP = 'otp',
+  CODE = 'code',
   PASSKEY = 'passkey',
   NO_PASSKEY = 'no-passkey',
-  HAS_ACCOUNT = 'has-account',
 }
 
 const WalletCreationForm = ({
   email,
   type,
-  singupComplete,
+  onCodeProven,
+  signupComplete,
 }: {
   email: string;
-  type: WalletCreationType;
-  singupComplete: (walletAddress: `0x${string}`) => void;
+  type: WalletCreationType | null;
+  onCodeProven: () => void;
+  signupComplete: (walletAddress: `0x${string}`) => void;
 }): ReactNode => {
   switch (type) {
+    case WalletCreationType.CODE:
+      return (
+        <OtpSignup
+          email={email}
+          onCodeProven={onCodeProven}
+          handleSignupComplete={signupComplete}
+        />
+      );
     case WalletCreationType.NO_PASSKEY:
       return <NoPasskeySignup />;
-    case WalletCreationType.HAS_ACCOUNT:
-      return <AccountFoundSignup />;
-    case WalletCreationType.OTP:
-      return <OtpSignup handleSignupComplete={singupComplete} email={email} />;
     case WalletCreationType.PASSKEY:
       return <PasskeySignup />;
+    default:
+      return null;
   }
 };
 
+// Sign-up on accounts v2: the emailed code first (already proven when the
+// person came from the sign-in page's code screen), then a passkey where the
+// browser can make one, then the account with that code (POST
+// /api/v2/accounts) and the console account. An email that turns out to have
+// an account signs in instead.
 export const WalletCreation: FC<IProps> = ({ onNext }) => {
   const t = useTranslations('sign-up');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { trackEvent } = useMixPanel();
-  const [email, setEmail] = useState<string>('');
-  const [walletCreationType, setWalletCreationType] = useState<WalletCreationType>(
-    WalletCreationType.PASSKEY,
+  const [email, setEmailState] = useState<string>('');
+  const [walletCreationType, setWalletCreationType] = useState<WalletCreationType | null>(
+    null,
   );
-  const [creationCompleted, setCreationCompleted] = useState<boolean>(false);
-  const { setUser, loginWithPasskey } = useAuth();
+  const { setEmail, hasProvenCode, signUpWithProvenCode } = useAuth();
+  // Once: a second run would ask for a second passkey and a second account.
+  const creating = useRef(false);
 
   const { isPasskeyAvailable, getNewUserPasskey } = usePasskey();
 
   // This screen is a spinner: a failure has to leave it. Sign-in picks up an
-  // account that got as far as a global account.
+  // account that got as far as accounts.
   const giveUp = () => {
     toast.error(t('wallet.createFailed'));
     router.replace('/sign-in');
   };
 
-  const tryCreatePasskey = async (
-    email: string,
-  ): Promise<{
-    success: boolean;
-    encodedChallenge?: string;
-    attestation?: IPasskeyAttestation;
-  }> => {
+  const tryCreatePasskey = async (email: string): Promise<SignupPasskey | undefined> => {
+    if (!isPasskeyAvailable) return undefined;
     try {
-      if (!isPasskeyAvailable) {
-        return {
-          success: false,
-        };
-      }
       const { encodedChallenge, attestation } = await getNewUserPasskey(email);
-      return {
-        success: true,
-        encodedChallenge,
-        attestation,
-      };
+      return { challenge: encodedChallenge, attestation };
     } catch (error) {
-      console.error(error);
-      return {
-        success: false,
-      };
+      // NotAllowedError: the person closed the prompt. The account goes on
+      // without a passkey; it signs in with emailed codes.
+      console.error('No passkey for the new account:', errorName(error));
+      return undefined;
     }
   };
 
-  const globalAccountSignupComplete = (walletAddress: `0x${string}`) => {
+  const signupComplete = (walletAddress: `0x${string}`) => {
     onNext('wallet-creation', {
       email: email,
       address: walletAddress,
     });
   };
 
-  // An account that moved to accounts v2 (it has a DID): the v1 lookup answers
-  // "no account" for it, and accounts refuses to create it again. It signs in
-  // with an emailed code, as login.dimo.org does; the code's sign-in names its
-  // sub-organization (AuthProvider), and the console account is made as for
-  // any sign-up.
-  const signInMovedAccount = (email: string) => {
-    setUser({ email, subOrganizationId: '' });
-    setWalletCreationType(WalletCreationType.OTP);
-  };
-
-  const handleUserAlreadyHasGlobalAccount = async (email: string) => {
+  const createAccount = async (email: string) => {
+    if (creating.current) return;
+    creating.current = true;
+    const passkey = await tryCreatePasskey(email);
+    setWalletCreationType(
+      passkey ? WalletCreationType.PASSKEY : WalletCreationType.NO_PASSKEY,
+    );
+    trackEvent('Account Creation', {
+      distinct_id: email,
+      withPasskey: !!passkey,
+    });
     try {
-      setWalletCreationType(WalletCreationType.HAS_ACCOUNT);
-
-      const userInformation = await getUserSubOrganization(email);
-      // Sign-in found it a moment ago: it moved to accounts v2 since.
-      if (!userInformation) {
-        signInMovedAccount(email);
-        return;
-      }
-      const { subOrganizationId, hasPasskey } = userInformation;
-
-      setUser({
-        email,
-        subOrganizationId,
-      });
-
-      if (hasPasskey && isPasskeyAvailable) {
-        setWalletCreationType(WalletCreationType.PASSKEY);
-      } else {
-        setWalletCreationType(WalletCreationType.NO_PASSKEY);
-      }
-
-      setCreationCompleted(true);
-    } catch (error) {
-      Sentry.captureException(error);
-      console.error('Something went wrong while creating the user wallet', error);
-      giveUp();
-    }
-  };
-
-  const handleWalletCreation = async (email: string) => {
-    try {
-      const {
-        success: withPasskey,
-        encodedChallenge,
-        attestation,
-      } = await tryCreatePasskey(email);
-
-      if (!withPasskey) {
-        setWalletCreationType(WalletCreationType.NO_PASSKEY);
-      }
-
-      trackEvent('Account Creation', {
-        distinct_id: email,
-        withPasskey: withPasskey,
-      });
-
-      const created = await createUserGlobalAccount({
-        email,
-        encodedChallenge,
-        attestation,
-        deployAccount: true,
-      });
-      if ('accountMoved' in created) {
-        signInMovedAccount(email);
-        return;
-      }
-      const { subOrganizationId } = created;
-
-      setUser({
-        email,
-        subOrganizationId,
-      });
-
-      setCreationCompleted(true);
+      const result = await signUpWithProvenCode(passkey ? { passkey } : {});
+      if (result.status !== 'signed-in') return giveUp();
+      onNext('wallet-creation', { email, address: result.newWalletAddress });
     } catch (error: unknown) {
-      Sentry.captureException(error);
-      console.error('Something went wrong while creating the user wallet', error);
-      giveUp();
-    }
-  };
-
-  const continueAfterCreation = async () => {
-    if (walletCreationType === WalletCreationType.NO_PASSKEY) {
-      setWalletCreationType(WalletCreationType.OTP);
-      return;
-    }
-
-    try {
-      const { success, newWalletAddress } = await loginWithPasskey({
-        existOnDevConsole: false,
-      });
-      if (!success) return giveUp();
-      globalAccountSignupComplete(newWalletAddress!);
-    } catch (error) {
       if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) {
         // Told why; still leave the spinner.
         router.replace('/sign-in');
         return;
       }
-      Sentry.captureException(error);
+      // By name only: this step held the email code's proof.
+      Sentry.captureMessage('Sign-up failed', { extra: { error: errorName(error) } });
       giveUp();
     }
   };
 
   useEffect(() => {
-    if (!creationCompleted) return;
-    void continueAfterCreation();
-  }, [creationCompleted]);
-
-  useEffect(() => {
     if (isNull(isPasskeyAvailable)) return;
     const email = searchParams.get('email');
-    const hasGlobalAccount = searchParams.get('hasGlobalAccount');
     if (!email) {
       router.replace('/sign-in');
       return;
     }
+    setEmailState(email);
     setEmail(email);
-    if (hasGlobalAccount === 'true') {
-      void handleUserAlreadyHasGlobalAccount(email);
-      return;
-    }
-    void handleWalletCreation(email);
+    void hasProvenCode().then((proven) => {
+      if (proven) void createAccount(email);
+      else setWalletCreationType(WalletCreationType.CODE);
+    });
   }, [searchParams, isPasskeyAvailable]);
 
   return (
     <WalletCreationForm
       email={email}
       type={walletCreationType}
-      singupComplete={globalAccountSignupComplete}
+      onCodeProven={() => void createAccount(email)}
+      signupComplete={signupComplete}
     />
   );
 };

@@ -3,6 +3,7 @@
   "metadataDescription": "Inicia sesión en DIMO Developer Console. Accede de forma segura a tu panel de desarrollador para administrar aplicaciones y explorar las herramientas avanzadas de DIMO. ¡Empieza hoy!",
   "view": {
     "termsAgreement": "Al iniciar sesión, aceptas nuestros <terms>términos del servicio</terms> y nuestra <privacy>política de privacidad</privacy>",
+    "walletRestoreNeeded": "Esta cuenta necesita que se restaure su wallet antes de que puedas iniciar sesión. Contacta al soporte para desarrolladores.",
     "genericError": "Algo salió mal. Inténtalo de nuevo.",
     "externalLoginFailed": "No se pudo iniciar sesión con el proveedor externo"
   },
@@ -18,6 +19,7 @@
   "passkey": {
     "title": "Continuar con clave de acceso",
     "loginFailed": "No se pudo iniciar sesión con la clave de acceso",
+    "unknownPasskey": "Esta clave de acceso no pertenece a una cuenta de DIMO. Inicia sesión con tu correo.",
     "lostPasskey": "¿Perdiste tu clave de acceso? <recover>Recupérala con tu correo</recover>",
     "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>"
   }

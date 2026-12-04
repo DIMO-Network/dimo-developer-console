@@ -18,10 +18,15 @@ import { useResendCountdown } from '@/hooks/useResendCountdown';
 
 interface IProps {
   currentEmail: string;
-  currentWallet: `0x${string}` | null;
+  // Back to the email form.
+  backToStart: () => void;
 }
 
-export const OtpInputForm: FC<IProps> = ({ currentEmail, currentWallet }) => {
+// The emailed code, for every email: an existing account signs in, a new email
+// goes on to sign up (with the proven code, kept in the browser), and a console
+// account from before global accounts is told to contact support.
+export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
+  const tSignIn = useTranslations('sign-in');
   const tSignUp = useTranslations('sign-up');
   const tCommon = useTranslations('common');
   const router = useRouter();
@@ -108,19 +113,23 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, currentWallet }) => {
     const otpString = otp.join('');
     try {
       setIsLoading(true);
-      const { success } = await completeOtpLogin({
-        otp: otpString,
-        otpId,
-        currentWalletValue: currentWallet,
-        existOnDevConsole: true,
-      });
+      const result = await completeOtpLogin({ otp: otpString, otpId });
 
-      if (!success) {
-        toast.error(tCommon('otp.invalidCode'));
-        return;
+      switch (result.status) {
+        case 'signed-in':
+          router.replace(result.newConsoleUser ? '/sign-up?flow=build-for' : '/app');
+          return;
+        case 'no-account':
+          // The email only: the proven code stays in this browser's memory.
+          router.push(`/sign-up?email=${encodeURIComponent(currentEmail)}`);
+          return;
+        case 'needs-support':
+          toast.error(tSignIn('view.walletRestoreNeeded'));
+          backToStart();
+          return;
+        default:
+          toast.error(tCommon('otp.invalidCode'));
       }
-
-      router.replace('/app');
     } catch (error) {
       if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
       if (isReportableCodeError(error)) captureException(error);

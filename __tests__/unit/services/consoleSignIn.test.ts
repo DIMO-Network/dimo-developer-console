@@ -29,6 +29,13 @@ jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
   credentialForCode: jest.fn(),
   codeSignIn: jest.fn(),
+  signUpWithProvenCode: jest.fn(),
+  hasProvenCode: jest.fn(),
+  forgetProvenCode: jest.fn(),
+}));
+jest.mock('@/services/accountSession', () => ({
+  passkeySession: jest.fn(),
+  accountForSession: jest.fn(),
 }));
 
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
@@ -38,19 +45,33 @@ import { passkeyClient } from '@/config/turnkey';
 import {
   emailCodeCredential,
   emailCodeSignIn,
-  passkeyCredential,
+  emailCodeSignUp,
+  forgetProvenCode as forgetCode,
+  hasProvenCode as hasCode,
+  passkeySignIn,
   renewConsoleSession,
   sendEmailCode,
   SignedInElsewhereError,
   signOutOnServer,
   storeConsoleSession,
 } from '@/services/consoleSignIn';
-import { codeSignIn, credentialForCode, requestCode } from '@/services/emailCodeSession';
+import { accountForSession, passkeySession } from '@/services/accountSession';
+import {
+  codeSignIn,
+  credentialForCode,
+  forgetProvenCode,
+  hasProvenCode,
+  requestCode,
+  signUpWithProvenCode,
+} from '@/services/emailCodeSession';
+import { NoAccountForEmailError, UnknownPasskeyError } from '@/services/emailCodeErrors';
 import { SESSION_KEY } from '@/utils/globalAccountSession';
-import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
-import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
 
-const ACCOUNT = { email: 'sam@harness.dev', subOrganizationId: 'sub-sam' };
+const ACCOUNT = {
+  email: 'sam@harness.dev',
+  subOrganizationId: 'sub-sam',
+  hasPasskey: true,
+};
 const CREDENTIAL = {
   credentialBundle: 'bundle-new',
   privateKey: 'key-new',
@@ -68,6 +89,7 @@ const storeSessionFor = (subOrganizationId: string) =>
       token: 'bundle-old',
       eKey: 'key-old',
       expiry: 1,
+      hasPasskey: true,
     }),
   );
 const stored = () => JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
@@ -86,53 +108,26 @@ const answer = (body: unknown, ok = true) => ({
 const COOKIE = 'f'.repeat(64);
 
 const stampLogin = passkeyClient.stampLogin as jest.Mock;
-const nowS = () => Math.floor(Date.now() / 1000);
-const compressedPublicKey = (privateKey: string) =>
-  uint8ArrayToHexString(getPublicKey(uint8ArrayFromHexString(privateKey), true));
 
-describe('passkeyCredential', () => {
-  it("opens the session with one passkey stamp of STAMP_LOGIN, for a key of the console's own", async () => {
-    stampLogin.mockResolvedValue({ session: 'session-token' });
+describe('passkeySignIn', () => {
+  it('opens a passkey session against the parent org, then reads the account with GET /v2/me', async () => {
+    (passkeySession as jest.Mock).mockResolvedValue(CREDENTIAL);
+    (accountForSession as jest.Mock).mockResolvedValue(ACCOUNT);
 
-    const credential = await passkeyCredential('sub-sam');
-
-    expect(stampLogin).toHaveBeenCalledTimes(1);
-    expect(stampLogin).toHaveBeenCalledWith({
-      organizationId: 'sub-sam',
-      // Compressed: the form the stamper signs with, and Turnkey keeps API keys in.
-      publicKey: expect.stringMatching(/^0[23][0-9a-f]{64}$/),
-      expirationSeconds: '1800',
-      invalidateExisting: false,
+    await expect(passkeySignIn()).resolves.toEqual({
+      credential: CREDENTIAL,
+      account: ACCOUNT,
     });
-    // The stored credential opens to the key Turnkey made the session's API key.
-    const [{ publicKey }] = stampLogin.mock.calls[0];
-    const sessionKey = decryptCredentialBundle(
-      credential!.credentialBundle,
-      credential!.privateKey,
-    );
-    expect(compressedPublicKey(sessionKey)).toBe(publicKey);
-  });
-
-  it('lasts 30 minutes, counted from before the prompt', async () => {
-    const before = nowS();
-    stampLogin.mockResolvedValue({ session: 'session-token' });
-
-    const credential = await passkeyCredential('sub-sam');
-
-    expect(credential!.sessionSeconds).toBe(1800);
-    expect(credential!.expiry).toBeGreaterThanOrEqual(before + 1800);
-    expect(credential!.expiry).toBeLessThanOrEqual(nowS() + 1801);
-  });
-
-  it("never asks for Turnkey's legacy read-write session", async () => {
-    stampLogin.mockResolvedValue({ session: 'session-token' });
-    await passkeyCredential('sub-sam');
+    expect(accountForSession).toHaveBeenCalledWith('tk.session.jwt');
+    // Not the old STAMP_LOGIN against a sub-organization the v1 lookup named.
+    expect(stampLogin).not.toHaveBeenCalled();
     expect(passkeyClient.createReadWriteSession).not.toHaveBeenCalled();
   });
 
-  it('answers null when Turnkey gives no session', async () => {
-    stampLogin.mockResolvedValue({ session: '' });
-    await expect(passkeyCredential('sub-sam')).resolves.toBeNull();
+  it("passes on a passkey that isn't a DIMO account's, reading nothing", async () => {
+    (passkeySession as jest.Mock).mockRejectedValue(new UnknownPasskeyError());
+    await expect(passkeySignIn()).rejects.toBeInstanceOf(UnknownPasskeyError);
+    expect(accountForSession).not.toHaveBeenCalled();
   });
 });
 
@@ -164,37 +159,100 @@ describe('email codes', () => {
     ).resolves.toBeNull();
   });
 
-  // The v1 lookup hides an account that moved to accounts v2: the code's
-  // sign-in names it instead.
-  it('also names the account the code signed in to', async () => {
-    const account = {
-      subOrganizationId: 'sub-moved',
-      walletAddress: '0x00000000000000000000000000000000000000cc',
-      did: 'did:dimo:moved',
-      hasPasskey: true,
-      credentialIds: ['cred-1'],
-    };
+  it('an existing email: code, then signed in, then getMe', async () => {
     (codeSignIn as jest.Mock).mockResolvedValue({
       credential: CREDENTIAL,
-      did: 'did:dimo:moved',
-      account,
+      subOrganizationId: 'sub-sam',
+    });
+    (accountForSession as jest.Mock).mockResolvedValue({
+      email: 'sam@harness.dev',
+      subOrganizationId: 'sub-sam',
+      hasPasskey: false,
     });
 
     await expect(
-      emailCodeSignIn({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '123456' }),
-    ).resolves.toEqual({ credential: CREDENTIAL, account });
+      emailCodeSignIn({ email: 'Sam@Harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).resolves.toEqual({
+      credential: CREDENTIAL,
+      // The email as typed: the console account was made with it.
+      account: {
+        email: 'Sam@Harness.dev',
+        subOrganizationId: 'sub-sam',
+        hasPasskey: false,
+      },
+    });
     expect(codeSignIn).toHaveBeenCalledWith({
-      email: 'sam@harness.dev',
+      email: 'Sam@Harness.dev',
       codeHandle: 'handle-1',
       code: '123456',
     });
+    expect(accountForSession).toHaveBeenCalledWith('tk.session.jwt');
   });
 
-  it('answers null for a code accounts refused, naming no account', async () => {
+  it('answers null for a code accounts refused, reading no account', async () => {
     (codeSignIn as jest.Mock).mockResolvedValue(null);
     await expect(
       emailCodeSignIn({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
     ).resolves.toBeNull();
+    expect(accountForSession).not.toHaveBeenCalled();
+  });
+
+  it('passes on an email with no account', async () => {
+    (codeSignIn as jest.Mock).mockRejectedValue(new NoAccountForEmailError());
+    await expect(
+      emailCodeSignIn({ email: 'new@harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).rejects.toBeInstanceOf(NoAccountForEmailError);
+  });
+
+  it('signs up with the proven code, with the passkey made for it', async () => {
+    (signUpWithProvenCode as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-new',
+      email: 'new@harness.dev',
+    });
+    const passkey = {
+      challenge: 'c',
+      attestation: {
+        credentialId: 'id',
+        clientDataJson: 'cd',
+        attestationObject: 'ao',
+        transports: ['AUTHENTICATOR_TRANSPORT_INTERNAL'],
+      },
+    };
+
+    await expect(emailCodeSignUp({ email: 'New@harness.dev', passkey })).resolves.toEqual(
+      {
+        credential: CREDENTIAL,
+        account: {
+          email: 'New@harness.dev',
+          subOrganizationId: 'sub-new',
+          hasPasskey: true,
+        },
+      },
+    );
+    expect(signUpWithProvenCode).toHaveBeenCalledWith({
+      email: 'New@harness.dev',
+      passkey,
+    });
+  });
+
+  it('signs up without a passkey', async () => {
+    (signUpWithProvenCode as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-new',
+      email: 'new@harness.dev',
+    });
+    await expect(emailCodeSignUp({ email: 'new@harness.dev' })).resolves.toMatchObject({
+      account: { hasPasskey: false },
+    });
+    expect(signUpWithProvenCode).toHaveBeenCalledWith({ email: 'new@harness.dev' });
+  });
+
+  it('says whether a code proved the email, and forgets it', async () => {
+    (hasProvenCode as jest.Mock).mockReturnValue(true);
+    await expect(hasCode('new@harness.dev')).resolves.toBe(true);
+    await forgetCode('new@harness.dev');
+    expect(forgetProvenCode).toHaveBeenCalledWith('new@harness.dev');
   });
 });
 
@@ -210,6 +268,8 @@ describe('storeConsoleSession', () => {
 
     // The sign-in's JWT goes to the server for its session check (GET /v2/me).
     expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
+    // hasPasskey, from GET /v2/me: the session-expired dialog offers the
+    // passkey by it, with no lookup.
     expect(stored()).toEqual({
       email: ACCOUNT.email,
       role: 'owner',
@@ -217,28 +277,22 @@ describe('storeConsoleSession', () => {
       token: 'bundle-new',
       expiry: 1_900_000_000,
       eKey: 'key-new',
+      hasPasskey: true,
     });
   });
 
   // The server's check reads GET /v2/me, which finds every account: no mark.
-  it('sends the server no moved-account mark', async () => {
+  it('keeps no moved-account fields in the session', async () => {
     await storeConsoleSession({
-      account: { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: true },
+      account: { ...ACCOUNT, did: 'did:dimo:moved' } as typeof ACCOUNT,
       credential: CREDENTIAL,
       accessToken: 'dimo-token',
     });
 
     expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
-    expect(stored()).toEqual({
-      email: ACCOUNT.email,
-      role: 'owner',
-      subOrganizationId: ACCOUNT.subOrganizationId,
-      token: 'bundle-new',
-      expiry: 1_900_000_000,
-      eKey: 'key-new',
-      did: 'did:dimo:moved',
-      hasPasskey: true,
-    });
+    expect(stored()).not.toHaveProperty('did');
+    // Never the JWT: the server keeps it, in a cookie page scripts can't read.
+    expect(JSON.stringify(stored())).not.toContain('tk.session.jwt');
   });
 });
 
@@ -284,34 +338,11 @@ describe('renewConsoleSession', () => {
       token: 'bundle-new',
       expiry: 1_900_000_000,
       eKey: 'key-new',
+      hasPasskey: true,
     });
   });
 
   // The server's check reads GET /v2/me, which finds every account: no mark.
-  it('sends no moved-account mark for an account that moved to accounts v2', async () => {
-    const moved = { ...ACCOUNT, did: 'did:dimo:moved', hasPasskey: false };
-    await expect(
-      renewConsoleSession({ account: moved, credential: CREDENTIAL }),
-    ).resolves.toBe(true);
-
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/auth/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        state: 'state-1',
-        signedChallenge: '0xsigned',
-        sessionSeconds: 1800,
-        accountSession: 'tk.session.jwt',
-      }),
-      signal: expect.any(AbortSignal),
-    });
-    expect(stored()).toMatchObject({
-      subOrganizationId: ACCOUNT.subOrganizationId,
-      did: 'did:dimo:moved',
-      hasPasskey: false,
-    });
-  });
-
   it("uses none of the sign-in page's server actions and leaves the account as it is", async () => {
     await renewConsoleSession({ account: ACCOUNT, credential: CREDENTIAL });
     expect(getDimoChallenge).not.toHaveBeenCalled();

@@ -1,0 +1,151 @@
+/**
+ * @jest-environment node
+ */
+// The browser's passkey prompt, as the stamper makes it. Turnkey checks the
+// stamp; here it is a fixed header.
+const mockStamp = jest.fn(async () => ({
+  stampHeaderName: 'X-Stamp-Webauthn',
+  stampHeaderValue: 'passkey-stamp',
+}));
+jest.mock('@turnkey/sdk-browser', () => ({
+  WebauthnStamper: jest.fn().mockImplementation(() => ({ stamp: mockStamp })),
+}));
+jest.mock('@/config/turnkey', () => ({ turnkeyConfig: { rpId: 'console.test' } }));
+
+import { TurnkeyError } from '@dimo-network/transactions/accounts';
+import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
+import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
+import { WebauthnStamper } from '@turnkey/sdk-browser';
+import { accountForSession, passkeySession } from '@/services/accountSession';
+import { UnknownPasskeyError } from '@/services/emailCodeErrors';
+
+const ACCOUNTS = 'https://accounts.test';
+const TURNKEY = 'https://api.turnkey.test';
+const PARENT_ORG = 'parent-org-1';
+
+const nowS = () => Math.floor(Date.now() / 1000);
+const b64url = (value: unknown) =>
+  Buffer.from(JSON.stringify(value)).toString('base64url');
+const sessionJwt = (exp: number) =>
+  `${b64url({ alg: 'ES256' })}.${b64url({ exp, organization_id: 'sub-1' })}.sig`;
+const answer = (status: number, body: unknown) => ({
+  ok: status < 400,
+  status,
+  text: async () => JSON.stringify(body),
+  headers: { get: () => null },
+});
+const stampLoginAnswer = (session: string) =>
+  answer(200, { activity: { result: { stampLoginResult: { session } } } });
+
+const fetchMock = jest.fn();
+const realFetch = global.fetch;
+const env = { ...process.env };
+beforeAll(() => {
+  process.env.NEXT_PUBLIC_GA_API = ACCOUNTS;
+  process.env.NEXT_PUBLIC_TURNKEY_API_BASE_URL = TURNKEY;
+  process.env.NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID = PARENT_ORG;
+  global.fetch = fetchMock as unknown as typeof fetch;
+});
+afterAll(() => {
+  process.env = env;
+  global.fetch = realFetch;
+});
+beforeEach(() => fetchMock.mockReset());
+
+const compressed = (privateKey: string) =>
+  uint8ArrayToHexString(getPublicKey(uint8ArrayFromHexString(privateKey), true));
+
+describe('passkeySession', () => {
+  it("passkey sign-in on a fresh device: one STAMP_LOGIN against the parent org, for a key of the console's own", async () => {
+    const jwt = sessionJwt(nowS() + 1800);
+    fetchMock.mockResolvedValueOnce(stampLoginAnswer(jwt));
+
+    const credential = await passkeySession();
+
+    // No email and no lookup first: the parent org finds the passkey's account.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${TURNKEY}/public/v1/submit/stamp_login`);
+    expect(new Headers(init.headers).get('X-Stamp-Webauthn')).toBe('passkey-stamp');
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({
+      type: 'ACTIVITY_TYPE_STAMP_LOGIN',
+      organizationId: PARENT_ORG,
+      parameters: { invalidateExisting: false },
+    });
+    expect(WebauthnStamper).toHaveBeenCalledWith({ rpId: 'console.test' });
+    // The stored credential opens to the key Turnkey made the session's API key.
+    const sessionKey = decryptCredentialBundle(
+      credential.credentialBundle,
+      credential.privateKey,
+    );
+    expect(compressed(sessionKey)).toBe(body.parameters.publicKey);
+    expect(credential.session).toBe(jwt);
+  });
+
+  it("lasts 30 minutes from before the prompt, or less when Turnkey's JWT ends sooner", async () => {
+    const before = nowS();
+    fetchMock.mockResolvedValueOnce(stampLoginAnswer(sessionJwt(before + 3600)));
+    const full = await passkeySession();
+    expect(full.sessionSeconds).toBeLessThanOrEqual(1800);
+    expect(full.sessionSeconds).toBeGreaterThanOrEqual(1799);
+    expect(full.expiry).toBeLessThanOrEqual(nowS() + 1801);
+
+    fetchMock.mockResolvedValueOnce(stampLoginAnswer(sessionJwt(before + 600)));
+    const short = await passkeySession();
+    expect(short.expiry).toBe(before + 600);
+    expect(short.sessionSeconds).toBeLessThanOrEqual(600);
+  });
+
+  it.each([400, 404])(
+    "says a passkey Turnkey doesn't know is not a DIMO account's (%i)",
+    async (status) => {
+      fetchMock.mockResolvedValueOnce(
+        answer(status, { message: 'no such authenticator' }),
+      );
+      await expect(passkeySession()).rejects.toBeInstanceOf(UnknownPasskeyError);
+    },
+  );
+
+  it('throws an outage as it came (5xx)', async () => {
+    fetchMock.mockResolvedValueOnce(answer(503, { message: 'unavailable' }));
+    const failure = passkeySession();
+    await expect(failure).rejects.toBeInstanceOf(TurnkeyError);
+    await expect(failure).rejects.not.toBeInstanceOf(UnknownPasskeyError);
+  });
+
+  it('throws a closed prompt as it came, sending nothing', async () => {
+    mockStamp.mockRejectedValueOnce(
+      Object.assign(new Error('closed'), { name: 'NotAllowedError' }),
+    );
+    await expect(passkeySession()).rejects.toMatchObject({ name: 'NotAllowedError' });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('accountForSession', () => {
+  it('reads the account with GET /api/v2/me and the session as Bearer', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(200, {
+        did: null,
+        email: 'sam@harness.dev',
+        emailVerified: true,
+        subOrganizationId: 'sub-1',
+        walletAddress: '0x00000000000000000000000000000000000000aa',
+        smartAccount: null,
+        hasPasskey: true,
+        credentialIds: ['cred-1'],
+        hasPhone: false,
+      }),
+    );
+
+    await expect(accountForSession('tk.session.jwt')).resolves.toEqual({
+      email: 'sam@harness.dev',
+      subOrganizationId: 'sub-1',
+      hasPasskey: true,
+    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${ACCOUNTS}/api/v2/me`);
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer tk.session.jwt');
+  });
+});

@@ -63,11 +63,9 @@ export interface IGlobalAccountSession {
   subOrganizationId: string;
   token: string;
   expiry: number;
-  // Only for an account that moved to accounts v2 (it has a DID), from its code
-  // sign-in: the v1 lookup, which answers these for every other account,
-  // answers "no account" for it.
-  did?: string;
-  hasPasskey?: boolean;
+  // From accounts' GET /v2/me at sign-in: the session-expired dialog offers the
+  // passkey by it.
+  hasPasskey: boolean;
 }
 
 export interface Log {

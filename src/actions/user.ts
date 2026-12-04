@@ -1,12 +1,6 @@
 'use server';
 import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
-import {
-  createSubOrganization,
-  getUserSubOrganization,
-  isAccountHasDid,
-  recoverPasskey,
-} from '@/services/globalAccount';
-import { ICreateGlobalAccountRequest, ISubOrganization } from '@/types/wallet';
+import { recoverPasskey } from '@/services/globalAccount';
 import { TSignedRequest } from '@turnkey/http';
 import { cookies } from 'next/headers';
 import { cookieName } from '@/services/dimoDevAPI';
@@ -35,69 +29,15 @@ export const existUserEmailOrAddress = async (address: string | null) => {
   return existUserByEmailOrAddress(address);
 };
 
-export const getUserInformation = async (email: string) => {
-  const { existItem, role, currentWallet } = await existUserByEmailOrAddress(email);
-  const organization = await getUserSubOrganization(email);
-
-  if (!organization && !existItem) {
-    return null;
-  }
-
-  // A console account the v1 lookup doesn't find: one whose account moved to
-  // accounts v2 (it has a DID; the lookup answers "no account" for it), or one
-  // older than global accounts. Signing up can't help either: it would create a
-  // global account, then fail on the email this row already holds.
-  if (!organization) {
-    return {
-      existsOnGlobalAccount: false as const,
-      existsOnDevConsole: true,
-      currentWalletAddress: currentWallet,
-      role,
-      hasPasskey: false,
-      subOrganizationId: undefined,
-    };
-  }
-
-  if (!existItem) {
-    return {
-      existsOnGlobalAccount: true as const,
-      existsOnDevConsole: false,
-      role: role,
-      currentWalletAddress: currentWallet,
-      hasPasskey: organization.hasPasskey,
-      subOrganizationId: organization.subOrganizationId,
-    };
-  }
-
-  const { hasPasskey, subOrganizationId } = organization;
-
-  return {
-    existsOnGlobalAccount: true as const,
-    existsOnDevConsole: existItem,
-    currentWalletAddress: currentWallet,
-    role,
-    hasPasskey,
-    subOrganizationId,
-  };
-};
-
-// The email's account moved to accounts v2 (it has a DID): accounts refuses to
-// create it again (ACCOUNT_HAS_DID), and the v1 lookup answered "no account".
-export interface AccountMoved {
-  accountMoved: true;
-}
-
-// That refusal is answered as a value: what a Server Action throws reaches the
-// browser without its message. Anything else throws, as before.
-export const createUserGlobalAccount = async (
-  request: Partial<ICreateGlobalAccountRequest>,
-): Promise<ISubOrganization | AccountMoved> => {
-  try {
-    return await createSubOrganization(request);
-  } catch (error) {
-    if (isAccountHasDid(error)) return { accountMoved: true };
-    throw error;
-  }
+// Whether the console has an account for this email, and its wallet: what a
+// sign-in needs to make or complete it (signIntoDimo). console-api only. Takes
+// the email and nothing else: an email code's proof never comes here.
+export const getConsoleUser = async (
+  email: string,
+): Promise<{ exists: boolean; currentWallet: `0x${string}` | null }> => {
+  if (typeof email !== 'string' || !email) throw new Error('An email is required');
+  const { existItem, currentWallet } = await existUserByEmailOrAddress(email);
+  return { exists: existItem === true, currentWallet: currentWallet ?? null };
 };
 
 // Passkey recovery's last step (recoverPasskey). What it throws carries no

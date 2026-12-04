@@ -11,7 +11,8 @@ import {
   useEmailCodeErrorMessage,
 } from '@/hooks/useEmailCodeErrorMessage';
 import { useResendCountdown } from '@/hooks/useResendCountdown';
-import { codeSignIn, requestCode } from '@/services/emailCodeSession';
+import { NoAccountForEmailError } from '@/services/emailCodeErrors';
+import { codeSignIn, forgetProvenCode, requestCode } from '@/services/emailCodeSession';
 import { useRecoveryFlow } from './RecoveryFlowContext';
 
 interface IProps {
@@ -47,12 +48,20 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
         setError(t('code.invalid'));
         return;
       }
-      // An account that moved to accounts v2 recovers the same way: accounts
-      // takes its session-stamped new passkey. The account the code signed in
-      // to names its sub-organization, which the v1 lookup hides (RewirePasskey).
-      updateRecovery({ credential: signedIn.credential, account: signedIn.account });
+      // The code's sign-in names the account's sub-organization: no lookup.
+      updateRecovery({
+        credential: signedIn.credential,
+        subOrganizationId: signedIn.subOrganizationId,
+      });
       onNext('enter-code');
     } catch (checkError) {
+      // A right code for an email with no account: nothing to recover, and
+      // recovery makes no account (its proven code is dropped).
+      if (checkError instanceof NoAccountForEmailError) {
+        forgetProvenCode(email);
+        setError(t('rewire.noAccount'));
+        return;
+      }
       // A wrong code comes back as null: this is too many tries, or accounts or
       // Turnkey failing.
       if (isReportableCodeError(checkError)) captureException(checkError);

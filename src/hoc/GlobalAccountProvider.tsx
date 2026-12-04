@@ -45,18 +45,13 @@ type ResolvedAccount = Pick<
   'subOrganizationId' | 'walletAddress' | 'smartContractAddress'
 >;
 
-// The account whose session ran out, for SessionExpiredDialog. One that moved
-// to accounts v2 also brings what its sign-in said (did, hasPasskey): the v1
-// lookup answers "no account" for it.
-const expiredAccount = (session: StoredSession): ConsoleAccount =>
-  session.did
-    ? {
-        email: session.email,
-        subOrganizationId: session.subOrganizationId,
-        did: session.did,
-        hasPasskey: session.hasPasskey === true,
-      }
-    : { email: session.email, subOrganizationId: session.subOrganizationId };
+// The account whose session ran out, for SessionExpiredDialog: whether it has
+// a passkey is what GET /v2/me said at its sign-in.
+const expiredAccount = (session: StoredSession): ConsoleAccount => ({
+  email: session.email,
+  subOrganizationId: session.subOrganizationId,
+  hasPasskey: session.hasPasskey,
+});
 
 // Only for a remount: on the first render after a page load rememberedUser is
 // always null, so the server render and hydration agree.

@@ -6,6 +6,7 @@ jest.mock('@dimo-network/transactions/accounts', () => ({
   loginWithEmail: jest.fn(),
 }));
 
+import { inspect } from 'node:util';
 import {
   AccountsError,
   loginWithEmail,
@@ -14,9 +15,22 @@ import {
 import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
 import {
   EmailCodeUnavailableError,
+  NoAccountForEmailError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
-import { codeSignIn, credentialForCode, requestCode } from '@/services/emailCodeSession';
+import {
+  codeSignIn,
+  credentialForCode,
+  forgetProvenCode,
+  hasProvenCode,
+  requestCode,
+  signUpWithProvenCode,
+} from '@/services/emailCodeSession';
+import {
+  emailCodeProof,
+  noAccountFor,
+  secretsOf,
+} from '@/utils/__fixtures__/emailCodeProof';
 
 const ACCOUNTS = 'https://accounts.test';
 const EMAIL = 'sam@harness.dev';
@@ -251,15 +265,17 @@ describe('credentialForCode', () => {
     expect(login).not.toHaveBeenCalled();
   });
 
-  // Recovery needs to know before it asks for a passkey: accounts refuses the
-  // v1 recovery of an account that has a DID.
-  it('also says, for recovery, whether the account has a DID', async () => {
+  it('hands back the session and the sub-organization the code signed in to', async () => {
     const codeHandle = await requestedHandle();
-    loggedIn(undefined, 'did:dimo:abc');
+    const exp = nowS() + 30 * 60;
+    loggedIn(exp, null);
 
     const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
 
-    expect(signedIn?.did).toBe('did:dimo:abc');
+    expect(Object.keys(signedIn!).sort()).toEqual(['credential', 'subOrganizationId']);
+    expect(signedIn!.subOrganizationId).toBe('sub-1');
+    // Turnkey's session JWT, for accounts' /v2/me routes and the server's check.
+    expect(signedIn!.credential.session).toBe(sessionToken(exp));
     expect(
       decryptCredentialBundle(
         signedIn!.credential.credentialBundle,
@@ -267,47 +283,217 @@ describe('credentialForCode', () => {
       ),
     ).toBe(session.privateKey);
   });
+});
 
-  // The v1 lookup hides an account that moved (it has a DID): the sign-in's
-  // own answer is the account the console keeps in its place.
-  it("hands back the account accounts' login names, in place of the v1 lookup", async () => {
-    const codeHandle = await requestedHandle();
-    login.mockResolvedValueOnce({
-      subOrganizationId: 'sub-moved',
-      walletAddress: '0x00000000000000000000000000000000000000cc',
-      did: 'did:dimo:moved',
-      session: sessionToken(nowS() + 30 * 60),
-      sessionKey: { privateKey: session.privateKey, publicKey: session.publicKey },
-      emailVerified: true,
-      otherCredentials: true,
-      hasPasskey: true,
-      credentialIds: ['cred-1', 'cred-2'],
+// accounts answers a proven code for an email with no account with 404
+// not_found (the SDK's NoAccountError, which carries the proof), and the code
+// stays usable for sign-up. The proof holds the session's private key: it stays
+// in this module, and what leaves it says only that there is no account.
+describe('a code for an email with no account', () => {
+  // The first session's JWT, for the clock of the test that asks.
+  const accountJwt = () => sessionToken(nowS() + 30 * 60);
+  const created = (session: string | null = accountJwt()) =>
+    answer(201, {
+      account: {
+        did: null,
+        email: EMAIL,
+        emailVerified: true,
+        subOrganizationId: 'sub-new',
+        walletAddress: '0x00000000000000000000000000000000000000aa',
+        smartAccount: {
+          address: '0x00000000000000000000000000000000000000bb',
+          chain: 'POLYGON',
+        },
+      },
+      ...(session !== null && { session }),
     });
+  const accountsCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url) === `${ACCOUNTS}/api/v2/accounts`);
 
-    const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
+  const proven = async () => {
+    const proof = emailCodeProof();
+    const codeHandle = await requestedHandle('code-new');
+    login.mockRejectedValueOnce(noAccountFor(proof));
+    const refusal = await codeSignIn({ email: EMAIL, codeHandle, code: '123456' }).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    return { proof, refusal };
+  };
 
-    expect(signedIn?.account).toEqual({
-      subOrganizationId: 'sub-moved',
-      walletAddress: '0x00000000000000000000000000000000000000cc',
-      did: 'did:dimo:moved',
-      hasPasskey: true,
-      credentialIds: ['cred-1', 'cred-2'],
-    });
+  afterEach(() => forgetProvenCode(EMAIL));
+
+  it('says there is no account, and keeps the proof for sign-up', async () => {
+    const { refusal } = await proven();
+
+    expect(refusal).toBeInstanceOf(NoAccountForEmailError);
+    // Not "codes are unavailable", though accounts answered 404.
+    expect(refusal).not.toBeInstanceOf(EmailCodeUnavailableError);
+    expect(hasProvenCode(EMAIL)).toBe(true);
+    expect(hasProvenCode(' Sam@Harness.dev ')).toBe(true);
+    expect(hasProvenCode('other@harness.dev')).toBe(false);
   });
 
-  it('reads an answer without the passkey facts as an account with none', async () => {
-    const codeHandle = await requestedHandle();
-    loggedIn();
+  it('throws an error that carries no key, token or cause', async () => {
+    const { proof, refusal } = await proven();
+    const error = refusal as NoAccountForEmailError;
 
-    const signedIn = await codeSignIn({ email: EMAIL, codeHandle, code: '1' });
+    const surfaces = [
+      String(error),
+      error.stack ?? '',
+      JSON.stringify(error),
+      JSON.stringify({ ...error }),
+      inspect(error, { showHidden: true, depth: 5 }),
+      JSON.stringify(
+        Object.getOwnPropertyNames(error).map((name) => [
+          name,
+          String((error as unknown as Record<string, unknown>)[name]),
+        ]),
+      ),
+    ];
+    for (const secret of secretsOf(proof)) {
+      for (const surface of surfaces) expect(surface).not.toContain(secret);
+    }
+    expect(error.cause).toBeUndefined();
+    expect('proof' in error).toBe(false);
+  });
 
-    expect(signedIn?.account).toEqual({
-      subOrganizationId: 'sub-1',
-      walletAddress: '0x00000000000000000000000000000000000000aa',
-      did: null,
-      hasPasskey: false,
-      credentialIds: [],
+  it('signs up with the kept proof: one POST /api/v2/accounts, with no second code check', async () => {
+    const { proof } = await proven();
+    fetchMock.mockResolvedValueOnce(created());
+
+    const signedUp = await signUpWithProvenCode({ email: EMAIL });
+
+    expect(accountsCalls()).toHaveLength(1);
+    const body = JSON.parse(accountsCalls()[0][1].body);
+    expect(body).toMatchObject({
+      email: EMAIL,
+      proof: { codeId: 'code-new', verificationToken: proof.verificationToken },
+      sessionPublicKey: proof.sessionKey.publicKey,
+      clientSignature: proof.clientSignature,
+      signupSignature: { publicKey: proof.sessionKey.publicKey },
+      smartAccount: { chain: 'POLYGON' },
     });
+    expect(body).not.toHaveProperty('passkey');
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/email-codes/verify')),
+    ).toBe(false);
+    expect(signedUp.subOrganizationId).toBe('sub-new');
+    expect(signedUp.email).toBe(EMAIL);
+  });
+
+  it("opens the account's first session: the proof's key and the JWT accounts answered", async () => {
+    const { proof } = await proven();
+    fetchMock.mockResolvedValueOnce(created());
+
+    const { credential } = await signUpWithProvenCode({ email: EMAIL });
+
+    expect(credential.session).toBe(accountJwt());
+    expect(
+      decryptCredentialBundle(credential.credentialBundle, credential.privateKey),
+    ).toBe(proof.sessionKey.privateKey);
+    expect(credential.sessionSeconds).toBe(15 * 60);
+  });
+
+  it('hands accounts the passkey made for the account', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(created());
+    const passkey = {
+      challenge: 'challenge-1',
+      attestation: {
+        credentialId: 'cred-1',
+        clientDataJson: 'client-data',
+        attestationObject: 'attestation',
+        transports: ['AUTHENTICATOR_TRANSPORT_INTERNAL'],
+      },
+    };
+
+    await signUpWithProvenCode({ email: EMAIL, passkey });
+
+    expect(JSON.parse(accountsCalls()[0][1].body).passkey).toEqual(passkey);
+  });
+
+  it('forgets the proof once accounts took it', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(created());
+    await signUpWithProvenCode({ email: EMAIL });
+
+    expect(hasProvenCode(EMAIL)).toBe(false);
+    await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toThrow();
+    expect(accountsCalls()).toHaveLength(1);
+  });
+
+  it('forgets the proof when accounts refuses the sign-up, and the error carries none of it', async () => {
+    const { proof } = await proven();
+    fetchMock.mockResolvedValueOnce(
+      answer(409, { error: { code: 'conflict', message: 'account exists' } }),
+    );
+
+    const refusal = await signUpWithProvenCode({ email: EMAIL }).catch((e) => e);
+
+    expect(refusal).toBeInstanceOf(AccountsError);
+    expect(hasProvenCode(EMAIL)).toBe(false);
+    for (const secret of secretsOf(proof)) {
+      expect(inspect(refusal, { showHidden: true, depth: 5 })).not.toContain(secret);
+    }
+  });
+
+  it('keeps the proof when accounts could not be reached, for another try', async () => {
+    await proven();
+    fetchMock.mockRejectedValueOnce(new TypeError('offline'));
+
+    await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toBeInstanceOf(
+      NetworkError,
+    );
+    expect(hasProvenCode(EMAIL)).toBe(true);
+  });
+
+  it('refuses a sign-up answer that opened no session', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(created(null));
+
+    await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toThrow(
+      'opened no session',
+    );
+  });
+
+  it('sends nothing without a proven code', async () => {
+    await expect(signUpWithProvenCode({ email: 'nobody@harness.dev' })).rejects.toThrow();
+    expect(accountsCalls()).toHaveLength(0);
+  });
+
+  // A console account older than global accounts gets no sign-up.
+  it('can forget the proof unused', async () => {
+    await proven();
+    forgetProvenCode(' SAM@harness.dev');
+    expect(hasProvenCode(EMAIL)).toBe(false);
+  });
+
+  // The code itself is spent for sign-in: a new request waits out accounts' gap.
+  it('does not hand the code out again', async () => {
+    const codeHandle = JSON.stringify({ codeId: 'code-new', encryptionTarget: TARGET });
+    await proven();
+    clock += 5_000;
+    jest.useFakeTimers({
+      doNotFake: [
+        'Date',
+        'hrtime',
+        'nextTick',
+        'performance',
+        'queueMicrotask',
+        'setImmediate',
+      ],
+    });
+    try {
+      fetchMock.mockResolvedValueOnce(sent('code-2'));
+      const asked = requestCode(EMAIL);
+      await jest.runAllTimersAsync();
+      const again = await asked;
+      expect(again).not.toBe(codeHandle);
+      expect(JSON.parse(again).codeId).toBe('code-2');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

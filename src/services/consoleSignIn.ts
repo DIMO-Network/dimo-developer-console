@@ -1,12 +1,10 @@
 'use client';
+import type { SignupPasskey } from '@dimo-network/transactions/accounts';
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
 import { saveToken } from '@/actions/user';
 import { completeUserData, createNewUser } from '@/app/sign-up/actions';
 import { SignUpRefusedError } from '@/app/sign-up/signUpResult';
-import { passkeyClient } from '@/config/turnkey';
 import config from '@/config';
-import type { CodeAccount } from '@/services/emailCodeSession';
-import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 import { getTurnkeyClient, getTurnkeyWalletAddress } from '@/services/turnkey';
 import { getKernelAccount } from '@/services/zerodev';
 import { readSession, writeSession } from '@/utils/globalAccountSession';
@@ -15,28 +13,22 @@ import {
   PASSKEY_SESSION_SECONDS,
 } from '@/config/sessionLengths';
 import { startConsoleSession } from '@/utils/consoleSession';
-import { generateP256KeyPair } from '@turnkey/crypto';
 import { isEmpty } from 'lodash';
 
-// The steps of a console sign-in, shared by the sign-in page (AuthProvider)
-// and the session-expired dialog (GlobalAccountProvider).
+// The steps of a console sign-in, shared by the sign-in and sign-up pages
+// (AuthProvider) and the session-expired dialog (GlobalAccountProvider). They
+// call accounts v2 only: email codes, sign-up and GET /v2/me, and Turnkey's
+// STAMP_LOGIN for a passkey.
 
 export { EMAIL_CODE_SESSION_SECONDS, PASSKEY_SESSION_SECONDS };
 
-// did and hasPasskey are set only for an account that moved to accounts v2 (it
-// has a DID), from its code sign-in: the v1 lookup, which answers both for
-// every other account, answers "no account" for it.
+// The account a session signs in to. hasPasskey is GET /v2/me's (or, for a
+// sign-up, whether one was made): the session-expired dialog offers it.
 export interface ConsoleAccount {
   email: string;
   subOrganizationId: string;
-  did?: string;
-  hasPasskey?: boolean;
+  hasPasskey: boolean;
 }
-
-// What the session keeps of an account that moved; nothing for any other, so
-// a v1 account's session is as it always was.
-const movedFields = ({ did, hasPasskey }: ConsoleAccount) =>
-  did ? { did, hasPasskey: hasPasskey === true } : {};
 
 // A Turnkey session key: the bundle, the key it was encrypted to, how long it
 // lasts and when the console treats it as expired, and the session's JWT.
@@ -52,39 +44,25 @@ export interface TurnkeyCredential {
   session: string;
 }
 
-const nowInSeconds = () => Math.ceil(Date.now() / 1000);
+export interface SignedInAccount {
+  credential: TurnkeyCredential;
+  account: ConsoleAccount;
+}
 
-// The browser's passkey prompt: one stamp of STAMP_LOGIN makes a key of the
-// console's own the session's API key (the legacy read-write session had
-// Turnkey make one and send it back in a bundle). Counted from before the
-// prompt, so the console never thinks the key lives longer than it does.
-export const passkeyCredential = async (
-  subOrganizationId: string,
-): Promise<TurnkeyCredential | null> => {
-  const key = generateP256KeyPair();
-  const expiry = nowInSeconds() + PASSKEY_SESSION_SECONDS;
-  const { session } = await passkeyClient.stampLogin({
-    organizationId: subOrganizationId,
-    // Compressed: the form the stamper signs with, and Turnkey keeps API keys in.
-    publicKey: key.publicKey,
-    // A window in seconds, not a point in time: the key lasts as long as the
-    // console session.
-    expirationSeconds: String(PASSKEY_SESSION_SECONDS),
-    // As the read-write session did: other sessions of the user stay.
-    invalidateExisting: false,
-  });
-  if (isEmpty(session)) return null;
-  return {
-    ...sessionKeyBundle(key.privateKey),
-    sessionSeconds: PASSKEY_SESSION_SECONDS,
-    expiry,
-    session,
-  };
-};
-
-// The SDK's email-code flow loads when a code is asked for, not with every page
-// that can renew a session.
+// The SDK's flows load when a sign-in needs them, not with every page that can
+// renew a session.
 const emailCodes = () => import('@/services/emailCodeSession');
+const accountSessions = () => import('@/services/accountSession');
+
+// Passkey sign-in: STAMP_LOGIN against the parent org with the browser's
+// passkey prompt (no email, no lookup), then the account its session belongs
+// to (GET /v2/me). Throws UnknownPasskeyError for a passkey that isn't a DIMO
+// account's, and the prompt's NotAllowedError as it came.
+export const passkeySignIn = async (): Promise<SignedInAccount> => {
+  const { accountForSession, passkeySession } = await accountSessions();
+  const credential = await passkeySession();
+  return { credential, account: await accountForSession(credential.session) };
+};
 
 // Emails a 6-digit code; the id goes back with the code. The id is the code's
 // handle (emailCodeSession): accounts' v2 code id, and the target the code is
@@ -108,9 +86,10 @@ export const emailCodeCredential = async ({
   return credentialForCode({ email, codeHandle: otpId, code: otp });
 };
 
-// The code's session and the account it signed in to (CodeAccount), which
-// stands in for the v1 lookup's answer when that hides the account (it moved
-// to accounts v2). null when accounts refuses the code.
+// An existing email: the code's session, then the account it belongs to (GET
+// /v2/me), under the email as typed (the console account was made with it).
+// null when accounts refuses the code. Throws NoAccountForEmailError for a
+// right code and an email with no account: sign it up (emailCodeSignUp).
 export const emailCodeSignIn = async ({
   email,
   otpId,
@@ -119,11 +98,43 @@ export const emailCodeSignIn = async ({
   email: string;
   otpId: string;
   otp: string;
-}): Promise<{ credential: TurnkeyCredential; account: CodeAccount } | null> => {
+}): Promise<SignedInAccount | null> => {
   const { codeSignIn } = await emailCodes();
   const signedIn = await codeSignIn({ email, codeHandle: otpId, code: otp });
-  return signedIn && { credential: signedIn.credential, account: signedIn.account };
+  if (!signedIn) return null;
+  const { accountForSession } = await accountSessions();
+  const { subOrganizationId, hasPasskey } = await accountForSession(
+    signedIn.credential.session,
+  );
+  return {
+    credential: signedIn.credential,
+    account: { email, subOrganizationId, hasPasskey },
+  };
 };
+
+// A new email, after its code proved it has no account: the account and its
+// first session (POST /api/v2/accounts), with the passkey when one was made.
+export const emailCodeSignUp = async ({
+  email,
+  passkey,
+}: {
+  email: string;
+  passkey?: SignupPasskey;
+}): Promise<SignedInAccount> => {
+  const { signUpWithProvenCode } = await emailCodes();
+  const { credential, subOrganizationId } = await signUpWithProvenCode(
+    passkey ? { email, passkey } : { email },
+  );
+  return { credential, account: { email, subOrganizationId, hasPasskey: !!passkey } };
+};
+
+// Whether a code proved this email has no account (its sign-up can go on).
+export const hasProvenCode = async (email: string): Promise<boolean> =>
+  (await emailCodes()).hasProvenCode(email);
+
+// Drops it unused: a console account older than global accounts.
+export const forgetProvenCode = async (email: string): Promise<void> =>
+  (await emailCodes()).forgetProvenCode(email);
 
 // The account's smart wallet, opened with the new session key.
 const smartWallet = async (
@@ -221,7 +232,7 @@ const writeConsoleSession = (account: ConsoleAccount, credential: TurnkeyCredent
     token: credential.credentialBundle,
     expiry: credential.expiry,
     eKey: credential.privateKey,
-    ...movedFields(account),
+    hasPasskey: account.hasPasskey,
   });
 };
 
