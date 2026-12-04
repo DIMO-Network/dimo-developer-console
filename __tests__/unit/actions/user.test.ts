@@ -40,6 +40,11 @@ describe('getConsoleUser', () => {
     expect(userActions).not.toHaveProperty('createUserGlobalAccount');
     expect(userActions).not.toHaveProperty('saveRecoveredPasskey');
   });
+
+  // A Server Action is a public endpoint: one nothing calls only widens it.
+  it('has no lookup by email or address beside getConsoleUser', () => {
+    expect(userActions).not.toHaveProperty('existUserEmailOrAddress');
+  });
 });
 
 describe('getUser', () => {

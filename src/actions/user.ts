@@ -23,10 +23,6 @@ export const getUser = async () => {
   }
 };
 
-export const existUserEmailOrAddress = async (address: string | null) => {
-  return existUserByEmailOrAddress(address);
-};
-
 // Whether the console has an account for this email, and its wallet: what a
 // sign-in needs to make or complete it (signIntoDimo). console-api only. Takes
 // the email and nothing else: an email code's proof never comes here.
