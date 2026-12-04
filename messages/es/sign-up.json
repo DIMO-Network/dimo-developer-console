@@ -22,6 +22,11 @@
     },
     "noPasskey": {
       "title": "Creando cuenta sin clave de acceso"
+    },
+    "deployFailed": {
+      "title": "Tu wallet aún no está lista",
+      "body": "Tu cuenta de DIMO se creó, pero no se pudo configurar su wallet. Inténtalo de nuevo en un momento.",
+      "tryAgain": "Intentar de nuevo"
     }
   },
   "buildFor": {

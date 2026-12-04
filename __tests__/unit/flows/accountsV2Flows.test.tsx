@@ -141,6 +141,7 @@ const accountView = (email: string, subOrganizationId: string) => ({
 });
 let accountsKnow: { email: string; subOrganizationId: string; hasPasskey: boolean };
 let signUpAnswer: () => ReturnType<typeof answer>;
+let deployAnswer: () => ReturnType<typeof answer>;
 const ACCOUNT_JWT = jwtFor('account');
 const PASSKEY_JWT = jwtFor('passkey');
 
@@ -161,6 +162,9 @@ const network = jest.fn(async (input: unknown, init?: RequestInit) => {
   }
   if (url === `${ACCOUNTS}/api/v2/accounts` && init?.method === 'POST') {
     return signUpAnswer();
+  }
+  if (url === `${ACCOUNTS}/api/v2/me/deploy` && init?.method === 'POST') {
+    return deployAnswer();
   }
   if (url === `${TURNKEY}/public/v1/submit/stamp_login`) {
     return answer(200, {
@@ -195,6 +199,13 @@ beforeEach(() => {
     answer(201, {
       account: accountView(accountsKnow.email, accountsKnow.subOrganizationId),
       session: ACCOUNT_JWT,
+    });
+  deployAnswer = () =>
+    answer(200, {
+      ...accountView(accountsKnow.email, accountsKnow.subOrganizationId),
+      hasPasskey: accountsKnow.hasPasskey,
+      credentialIds: [],
+      hasPhone: false,
     });
 });
 // Every request went to accounts v2 or Turnkey: none to a v1 accounts path.
@@ -328,6 +339,56 @@ describe('sign-in and sign-up on accounts v2', () => {
       hasPasskey: true,
     });
     expect(hasProvenCode('new@x.test')).toBe(false);
+  });
+
+  // DIMO auth must not rely on an undeployed kernel's signature.
+  describe('a sign-up that came back without its smart account', () => {
+    const signUpUndeployed = async (email: string, subOrganizationId: string) => {
+      accountsKnow = { email, subOrganizationId, hasPasskey: true };
+      signUpAnswer = () =>
+        answer(201, {
+          account: { ...accountView(email, subOrganizationId), smartAccount: null },
+          session: ACCOUNT_JWT,
+        });
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: false,
+        currentWallet: null,
+      });
+      login.mockRejectedValueOnce(noAccountFor(emailCodeProof()));
+      const signIn = render(<SignInPage />);
+      enterEmail(email);
+      await enterCode();
+      await waitFor(() => expect(mockPush).toHaveBeenCalled());
+      signIn.unmount();
+      mockSearch = `email=${encodeURIComponent(email)}`;
+      render(<SignUpPage />);
+    };
+
+    it('deploys it, once, before going on', async () => {
+      await signUpUndeployed('deploy1@x.test', 'sub-d1');
+
+      expect(await screen.findByText('What are you building?')).toBeInTheDocument();
+      expect(requests()).toEqual([
+        `POST ${ACCOUNTS}/api/v2/email-codes`,
+        `POST ${ACCOUNTS}/api/v2/accounts`,
+        `POST ${ACCOUNTS}/api/v2/me/deploy`,
+      ]);
+      expect(bodyOf('/api/v2/me/deploy')).toEqual({ chain: 'POLYGON' });
+      expect(createNewUser).toHaveBeenCalled();
+    });
+
+    it('stops with a retryable error when the deploy fails, signing nothing', async () => {
+      deployAnswer = () => answer(500, { error: { code: 'internal', message: 'boom' } });
+      await signUpUndeployed('deploy2@x.test', 'sub-d2');
+
+      expect(await screen.findByText("Your wallet isn't ready yet")).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+      expect(getDimoChallenge).not.toHaveBeenCalled();
+      expect(getDimoToken).not.toHaveBeenCalled();
+      expect(createNewUser).not.toHaveBeenCalled();
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(readSession()).toBeNull();
+    });
   });
 
   it('passkey sign-in on a fresh device', async () => {

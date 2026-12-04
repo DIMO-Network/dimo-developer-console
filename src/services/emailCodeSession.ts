@@ -1,19 +1,24 @@
 'use client';
 import {
   AccountsError,
+  deployWallet,
+  getMeWithSession,
   loginWithEmail,
   NoAccountError,
   requestEmailCode,
   signUpWithEmail,
   type EmailCodeProof,
   type SignupPasskey,
+  type SupportedChain,
 } from '@dimo-network/transactions/accounts';
 import { EMAIL_CODE_SESSION_SECONDS } from '@/config/sessionLengths';
 import { accountsSdkConfig, sessionTokenEnd } from '@/services/accountsSdk';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import {
+  AccountNotDeployedError,
   CODE_RESEND_SECONDS,
   EmailCodeUnavailableError,
+  errorName,
   NoAccountForEmailError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
@@ -207,33 +212,99 @@ export const credentialForCode = async (args: {
   code: string;
 }): Promise<TurnkeyCredential | null> => (await codeSignIn(args))?.credential ?? null;
 
-// Whether a code proved this email has no account, and its sign-up can go on.
-export const hasProvenCode = (email: string): boolean => provenCodes.has(keyFor(email));
+// The chain the console's accounts sign up on, and are deployed on.
+const SIGN_UP_CHAIN: SupportedChain = 'POLYGON';
+
+// A new account, as sign-up hands it on: its first session and its ids.
+interface SignedUp {
+  credential: TurnkeyCredential;
+  subOrganizationId: string;
+  email: string;
+}
+
+// Sign-ups whose smart account isn't deployed yet (accounts' deploy at sign-up
+// failed, then so did ours), by email, in memory like the proof: another try
+// deploys with the same first session instead of signing up again.
+const undeployed = new Map<string, SignedUp>();
+
+// How often a deploy already running (409) is waited for before giving up, as
+// the mobile app does.
+const DEPLOY_WAITS = 3;
+// A session with less left than this is not worth deploying with.
+const MIN_SESSION_SECONDS = 60;
+
+// POST /api/v2/me/deploy on the sign-up chain. While another deploy runs (409),
+// waits as long as accounts says (at most 10 s) and reads the account again:
+// that deploy may have finished it.
+const deployAccount = async (session: string): Promise<void> => {
+  for (let wait = 0; ; wait += 1) {
+    try {
+      await deployWallet(accountsSdkConfig(), session, SIGN_UP_CHAIN);
+      return;
+    } catch (error) {
+      if (
+        !(error instanceof AccountsError) ||
+        error.status !== 409 ||
+        wait >= DEPLOY_WAITS
+      ) {
+        throw error;
+      }
+      await pause(Math.min(error.retryAfterSeconds ?? 3, 10) * 1000);
+      const account = await getMeWithSession(accountsSdkConfig(), session);
+      if (account.smartAccount) return;
+    }
+  }
+};
+
+// The sign-up, once its smart account is deployed. Throws AccountNotDeployedError
+// (retryable: the sign-up stays kept) when the deploy fails, and a plain error,
+// forgetting it, when its session is too near its end to deploy with.
+const deployed = async (key: string, signedUp: SignedUp): Promise<SignedUp> => {
+  if (signedUp.credential.expiry - Date.now() / 1000 < MIN_SESSION_SECONDS) {
+    undeployed.delete(key);
+    throw new Error('The sign-up session ended before its account was deployed');
+  }
+  try {
+    await deployAccount(signedUp.credential.session);
+  } catch (error) {
+    throw new AccountNotDeployedError(errorName(error));
+  }
+  undeployed.delete(key);
+  return signedUp;
+};
+
+// Whether a code proved this email has no account, and its sign-up can go on
+// (or a sign-up of it waits for its deploy).
+export const hasProvenCode = (email: string): boolean =>
+  provenCodes.has(keyFor(email)) || undeployed.has(keyFor(email));
 
 // Drops a proven code unused: a console account older than global accounts
-// gets no sign-up.
+// gets no sign-up. A sign-up waiting for its deploy goes too.
 export const forgetProvenCode = (email: string): void => {
   provenCodes.delete(keyFor(email));
+  undeployed.delete(keyFor(email));
 };
 
 // Creates the account with the code that proved the email (POST
 // /api/v2/accounts, with a passkey when one was made), and opens its first
-// session with the proof's key. accounts deploys its smart account on Polygon.
-// The proof is forgotten once accounts answered, whatever it said; it is kept
-// for another try when accounts couldn't be reached. Throws, before sending
-// anything, without a proven code for the email.
+// session with the proof's key. accounts deploys its smart account on Polygon;
+// when that failed (smartAccount null), the deploy is asked for here before the
+// sign-up goes on, since DIMO auth must not rely on an undeployed account's
+// signature. The proof is forgotten once accounts answered, whatever it said;
+// it is kept for another try when accounts couldn't be reached. Throws, before
+// sending anything, without a proven code for the email. Throws
+// AccountNotDeployedError when the deploy fails: called again, it retries the
+// deploy alone.
 export const signUpWithProvenCode = async ({
   email,
   passkey,
 }: {
   email: string;
   passkey?: SignupPasskey;
-}): Promise<{
-  credential: TurnkeyCredential;
-  subOrganizationId: string;
-  email: string;
-}> => {
+}): Promise<SignedUp> => {
   const key = keyFor(email);
+  const waiting = undeployed.get(key);
+  if (waiting) return deployed(key, waiting);
   const proven = provenCodes.get(key);
   if (!proven) throw new Error('No proven code for this email');
   let created: Awaited<ReturnType<typeof signUpWithEmail>>;
@@ -243,7 +314,7 @@ export const signUpWithProvenCode = async ({
       codeId: proven.codeId,
       proof: proven.proof,
       ...(passkey && { passkey }),
-      smartAccount: { chain: 'POLYGON' },
+      smartAccount: { chain: SIGN_UP_CHAIN },
     });
   } catch (error) {
     if (error instanceof AccountsError) provenCodes.delete(key);
@@ -251,9 +322,12 @@ export const signUpWithProvenCode = async ({
   }
   provenCodes.delete(key);
   if (!created.session) throw new Error('The sign-up opened no session');
-  return {
+  const signedUp: SignedUp = {
     credential: codeCredential(proven.proof.sessionKey.privateKey, created.session),
     subOrganizationId: created.account.subOrganizationId,
     email: created.account.email,
   };
+  if (created.account.smartAccount) return signedUp;
+  undeployed.set(key, signedUp);
+  return deployed(key, signedUp);
 };

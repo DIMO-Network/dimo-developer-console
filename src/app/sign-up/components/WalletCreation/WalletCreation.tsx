@@ -15,7 +15,8 @@ import { OtpSignup } from './OtpSignup';
 import { isNull } from 'lodash';
 import { NoPasskeySignup } from './NoPasskeyAccount';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
-import { errorName } from '@/services/emailCodeErrors';
+import { AccountNotDeployedError, errorName } from '@/services/emailCodeErrors';
+import { Button } from '@/components/Button';
 
 interface IProps {
   auth?: Partial<IAuth>;
@@ -26,20 +27,44 @@ enum WalletCreationType {
   CODE = 'code',
   PASSKEY = 'passkey',
   NO_PASSKEY = 'no-passkey',
+  DEPLOY_FAILED = 'deploy-failed',
 }
+
+// The account exists but its wallet isn't deployed: nothing goes on until a
+// retry deploys it.
+const DeployFailed = ({ onRetry }: { onRetry: () => void }) => {
+  const t = useTranslations('sign-up');
+  return (
+    <div className="sign-up__form">
+      <div className="sign-up__header">
+        <p className="text-title text-ink">{t('wallet.deployFailed.title')}</p>
+      </div>
+      <div className="otp-login-text">
+        <p role="alert">{t('wallet.deployFailed.body')}</p>
+      </div>
+      <Button variant="brand" type="button" onClick={onRetry}>
+        {t('wallet.deployFailed.tryAgain')}
+      </Button>
+    </div>
+  );
+};
 
 const WalletCreationForm = ({
   email,
   type,
   onCodeProven,
   signupComplete,
+  onRetryDeploy,
 }: {
   email: string;
   type: WalletCreationType | null;
   onCodeProven: () => void;
   signupComplete: (walletAddress: `0x${string}`) => void;
+  onRetryDeploy: () => void;
 }): ReactNode => {
   switch (type) {
+    case WalletCreationType.DEPLOY_FAILED:
+      return <DeployFailed onRetry={onRetryDeploy} />;
     case WalletCreationType.CODE:
       return (
         <OtpSignup
@@ -104,6 +129,33 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
     });
   };
 
+  // The account with the proven code (or, after a failed deploy, the deploy
+  // alone), then the console account.
+  const finishSignUp = async (email: string, passkey?: SignupPasskey) => {
+    try {
+      const result = await signUpWithProvenCode(passkey ? { passkey } : {});
+      if (result.status !== 'signed-in') return giveUp();
+      onNext('wallet-creation', { email, address: result.newWalletAddress });
+    } catch (error: unknown) {
+      if (error instanceof AccountNotDeployedError) {
+        // Retryable: the account and its first session are kept.
+        Sentry.captureMessage('Sign-up deploy failed', {
+          extra: { error: error.reason },
+        });
+        setWalletCreationType(WalletCreationType.DEPLOY_FAILED);
+        return;
+      }
+      if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) {
+        // Told why; still leave the spinner.
+        router.replace('/sign-in');
+        return;
+      }
+      // By name only: this step held the email code's proof.
+      Sentry.captureMessage('Sign-up failed', { extra: { error: errorName(error) } });
+      giveUp();
+    }
+  };
+
   const createAccount = async (email: string) => {
     if (creating.current) return;
     creating.current = true;
@@ -117,20 +169,13 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       distinct_id: email,
       withPasskey: !!passkey,
     });
-    try {
-      const result = await signUpWithProvenCode(passkey ? { passkey } : {});
-      if (result.status !== 'signed-in') return giveUp();
-      onNext('wallet-creation', { email, address: result.newWalletAddress });
-    } catch (error: unknown) {
-      if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) {
-        // Told why; still leave the spinner.
-        router.replace('/sign-in');
-        return;
-      }
-      // By name only: this step held the email code's proof.
-      Sentry.captureMessage('Sign-up failed', { extra: { error: errorName(error) } });
-      giveUp();
-    }
+    await finishSignUp(email, passkey);
+  };
+
+  // The deploy again, with the account's first session: no second passkey.
+  const retryDeploy = () => {
+    setWalletCreationType(WalletCreationType.NO_PASSKEY);
+    void finishSignUp(email);
   };
 
   useEffect(() => {
@@ -154,6 +199,7 @@ export const WalletCreation: FC<IProps> = ({ onNext }) => {
       type={walletCreationType}
       onCodeProven={() => void createAccount(email)}
       signupComplete={signupComplete}
+      onRetryDeploy={retryDeploy}
     />
   );
 };

@@ -22,6 +22,11 @@
     },
     "noPasskey": {
       "title": "Creating account without passkey"
+    },
+    "deployFailed": {
+      "title": "Your wallet isn't ready yet",
+      "body": "Your DIMO account was created, but its wallet couldn't be set up. Try again in a moment.",
+      "tryAgain": "Try again"
     }
   },
   "buildFor": {

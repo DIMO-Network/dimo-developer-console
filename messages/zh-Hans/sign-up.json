@@ -22,6 +22,11 @@
     },
     "noPasskey": {
       "title": "正在创建账号（不使用通行密钥）"
+    },
+    "deployFailed": {
+      "title": "您的钱包尚未就绪",
+      "body": "您的 DIMO 账号已创建，但其钱包未能设置。请稍后重试。",
+      "tryAgain": "重试"
     }
   },
   "buildFor": {

@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const replace = jest.fn();
 let params = new URLSearchParams('email=dev%40x.test');
@@ -48,6 +48,7 @@ jest.mock('@/app/sign-up/components/WalletCreation/NoPasskeyAccount', () => ({
 import * as Sentry from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { WalletCreation } from '@/app/sign-up/components/WalletCreation/WalletCreation';
+import { AccountNotDeployedError } from '@/services/emailCodeErrors';
 
 const attestation = {
   credentialId: 'cred-1',
@@ -154,5 +155,43 @@ describe('WalletCreation on accounts v2', () => {
     expect(Sentry.captureMessage).toHaveBeenCalledWith('Sign-up failed', {
       extra: { error: 'AccountsError internal 500' },
     });
+  });
+
+  // DIMO auth must not rely on an undeployed kernel: when the deploy after
+  // sign-up fails, nothing goes on until a retry deploys it.
+  it('a deploy failure gives a retryable error with no further steps, and a retry goes on', async () => {
+    mockSignUp
+      .mockRejectedValueOnce(new AccountNotDeployedError('AccountsError internal 500'))
+      .mockResolvedValueOnce({
+        status: 'signed-in',
+        newWalletAddress: '0xbb',
+        newConsoleUser: true,
+      });
+    const onNext = jest.fn();
+    render(<WalletCreation onNext={onNext} />);
+
+    expect(await screen.findByText("Your wallet isn't ready yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Your DIMO account was created, but its wallet couldn't be set up. Try again in a moment.",
+      ),
+    ).toBeInTheDocument();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('Sign-up deploy failed', {
+      extra: { error: 'AccountsError internal 500' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() =>
+      expect(onNext).toHaveBeenCalledWith('wallet-creation', {
+        email: 'dev@x.test',
+        address: '0xbb',
+      }),
+    );
+    // The retry is the deploy alone: no second passkey prompt.
+    expect(mockNewPasskey).toHaveBeenCalledTimes(1);
+    expect(mockSignUp).toHaveBeenLastCalledWith({});
   });
 });

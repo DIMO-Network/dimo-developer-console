@@ -22,6 +22,11 @@
     },
     "noPasskey": {
       "title": "正在建立不使用密碼金鑰的帳號"
+    },
+    "deployFailed": {
+      "title": "您的錢包尚未就緒",
+      "body": "您的 DIMO 帳號已建立，但無法設定其錢包。請稍後再試一次。",
+      "tryAgain": "重試"
     }
   },
   "buildFor": {

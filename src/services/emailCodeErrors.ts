@@ -46,6 +46,18 @@ export class UnknownPasskeyError extends Error {
   }
 }
 
+// The account was made, but its smart account isn't deployed: accounts' deploy
+// at sign-up failed, and so did the deploy after it (POST /v2/me/deploy). The
+// sign-up goes no further, since DIMO auth must not rely on an undeployed
+// account's signature; signUpWithProvenCode again retries the deploy alone.
+// `reason` is the failure's name, code and status (errorName), nothing else.
+export class AccountNotDeployedError extends Error {
+  constructor(readonly reason?: string) {
+    super("The account's smart account could not be deployed");
+    this.name = 'AccountNotDeployedError';
+  }
+}
+
 // Whole minutes to wait, for the message; null when accounts didn't say.
 export const minutesToWait = (error: TooManyCodeTriesError): number | null =>
   error.retryAfterSeconds && error.retryAfterSeconds > 0
