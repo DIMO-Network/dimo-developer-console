@@ -129,6 +129,28 @@ describe('ensureDeployed', () => {
     expect(failure.refused).toBe(false);
   });
 
+  // accounts' 409 with no Retry-After: no kernel on the chain and DIMO's key
+  // has left the root, so nothing can deploy it. Final, not a deploy running.
+  it('stops at a 409 without Retry-After, refused for good', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(409, {
+        error: {
+          code: 'conflict',
+          message: 'smart account cannot be deployed on this chain',
+        },
+      }),
+    );
+
+    const failure = await ensureDeployed(SESSION, false).catch((e) => e);
+
+    expect(failure).toBeInstanceOf(AccountNotDeployedError);
+    expect(failure.reason).toBe('AccountsError conflict 409');
+    expect(failure.status).toBe(409);
+    expect(failure.refused).toBe(true);
+    expect(deployCalls()).toHaveLength(1);
+    expect(meReads()).toHaveLength(0);
+  });
+
   // The status says whether trying again with the same session can help.
   it.each([400, 401, 403, 404, 422])(
     'carries the status of a deploy accounts refused (%i): refused for good',

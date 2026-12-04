@@ -15,14 +15,16 @@ import { AccountNotDeployedError, errorName } from '@/services/emailCodeErrors';
 // The chain the console's accounts sign up on, and are deployed on.
 export const ACCOUNT_CHAIN: SupportedChain = 'POLYGON';
 
-// How often a deploy already running (409) is waited for before giving up.
+// How often a deploy already running (409 with Retry-After) is waited for
+// before giving up.
 const DEPLOY_WAITS = 3;
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-// POST /api/v2/me/deploy on ACCOUNT_CHAIN. While another deploy runs (409),
-// waits as long as accounts says (at most 10 s) and reads the account again:
-// that deploy may have finished it.
+// POST /api/v2/me/deploy on ACCOUNT_CHAIN. While another deploy runs (409 with
+// Retry-After), waits as long as accounts says (at most 10 s) and reads the
+// account again: that deploy may have finished it. A 409 without Retry-After
+// (no kernel on the chain, and DIMO's key has left the root) is final.
 const deployAccount = async (session: string): Promise<void> => {
   for (let wait = 0; ; wait += 1) {
     try {
@@ -32,11 +34,12 @@ const deployAccount = async (session: string): Promise<void> => {
       if (
         !(error instanceof AccountsError) ||
         error.status !== 409 ||
+        error.retryAfterSeconds === undefined ||
         wait >= DEPLOY_WAITS
       ) {
         throw error;
       }
-      await pause(Math.min(error.retryAfterSeconds ?? 3, 10) * 1000);
+      await pause(Math.min(error.retryAfterSeconds, 10) * 1000);
       const account = await getMeWithSession(accountsSdkConfig(), session);
       if (account.smartAccount) return;
     }
@@ -45,9 +48,9 @@ const deployAccount = async (session: string): Promise<void> => {
 
 // Nothing for an account that is deployed (`deployed`: GET /v2/me's or
 // sign-up's smartAccount was set). Otherwise deploys it with the session.
-// Throws AccountNotDeployedError, carrying only the failure's name, code and
-// status, when that fails: the caller stops and offers to try again, or, when
-// accounts refused it for good, developer support.
+// Throws AccountNotDeployedError, carrying only the failure's name, code,
+// status and Retry-After, when that fails: the caller stops and offers to try
+// again, or, when accounts refused it for good, developer support.
 export const ensureDeployed = async (
   session: string,
   deployed: boolean,
@@ -56,9 +59,11 @@ export const ensureDeployed = async (
   try {
     await deployAccount(session);
   } catch (error) {
+    const answered = error instanceof AccountsError ? error : undefined;
     throw new AccountNotDeployedError(
       errorName(error),
-      error instanceof AccountsError ? error.status : undefined,
+      answered?.status,
+      answered?.retryAfterSeconds,
     );
   }
 };
