@@ -191,11 +191,15 @@ export const SessionExpiredDialog: FC<Props> = ({
         const name = (passkeyError as Error)?.name;
         if (
           name !== 'NotAllowedError' &&
-          !(passkeyError instanceof UnknownPasskeyError)
+          !(passkeyError instanceof UnknownPasskeyError) &&
+          isReportableCodeError(passkeyError)
         ) {
           captureException(passkeyError);
         }
-        setError(PASSKEY_FAILED);
+        // Too many requests, or an outage, on the account lookup after the prompt.
+        const problem = codeErrorMessage(passkeyError);
+        if (problem) setCodeProblem(problem);
+        else setError(PASSKEY_FAILED);
         return;
       }
       await renew(credential);

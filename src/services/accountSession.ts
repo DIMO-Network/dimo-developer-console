@@ -1,5 +1,6 @@
 'use client';
 import {
+  AccountsError,
   addPasskeys,
   getMeWithSession,
   loginWithPasskeySession,
@@ -13,6 +14,7 @@ import { PASSKEY_SESSION_SECONDS } from '@/config/sessionLengths';
 import { accountsSdkConfig, sessionTokenEnd } from '@/services/accountsSdk';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { UnknownPasskeyError } from '@/services/emailCodeErrors';
+import { explained } from '@/services/emailCodeSession';
 import { sessionKeyBundle } from '@/services/sessionKeyBundle';
 
 // Sessions on accounts v2 that aren't an emailed code's (the passkey's), what
@@ -63,9 +65,20 @@ export const passkeySession = async (): Promise<TurnkeyCredential> => {
   };
 };
 
+// Asked again after this long when GET /v2/me answers 429 or an outage.
+export const ACCOUNT_RETRY_MS = 500;
+
+// accounts' answers that may pass: too many requests, and an outage.
+const mayPass = (error: unknown): boolean =>
+  error instanceof AccountsError &&
+  (error.status === 429 || (error.status >= 500 && error.status < 600));
+
 // The account a Turnkey session belongs to (GET /api/v2/me, the session as
 // Bearer): its email, its sub-organization, whether it has a passkey, and
-// whether its smart account is deployed.
+// whether its smart account is deployed. The session is live (a code was just
+// used up, a passkey just stamped), so a 429 or a 5xx is asked once more
+// before it is given up on; then it is TooManyCodeTriesError or
+// EmailCodeUnavailableError (see explained), anything else as it came.
 export const accountForSession = async (
   session: string,
 ): Promise<{
@@ -74,10 +87,20 @@ export const accountForSession = async (
   hasPasskey: boolean;
   deployed: boolean;
 }> => {
-  const { email, subOrganizationId, hasPasskey, smartAccount } = await getMeWithSession(
-    accountsSdkConfig(),
-    session,
-  );
+  const read = () => getMeWithSession(accountsSdkConfig(), session);
+  let me: Awaited<ReturnType<typeof read>>;
+  try {
+    try {
+      me = await read();
+    } catch (error) {
+      if (!mayPass(error)) throw error;
+      await new Promise((resolve) => setTimeout(resolve, ACCOUNT_RETRY_MS));
+      me = await read();
+    }
+  } catch (error) {
+    throw mayPass(error) ? explained(error) : error;
+  }
+  const { email, subOrganizationId, hasPasskey, smartAccount } = me;
   return { email, subOrganizationId, hasPasskey, deployed: smartAccount !== null };
 };
 

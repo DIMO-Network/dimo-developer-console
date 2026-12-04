@@ -9,6 +9,10 @@ import { captureException } from '@sentry/nextjs';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
 import { useDeployRetry } from '@/hooks/useDeployRetry';
 import { DeployFailed } from '@/components/DeployFailed';
 import type { SignInResult } from '@/context/AuthContext';
@@ -26,6 +30,7 @@ export const PasskeyLogin: FC<IProps> = ({ backToStart }) => {
   const tSignUp = useTranslations('sign-up');
   const router = useRouter();
   const { loginWithPasskey } = useAuth();
+  const codeErrorMessage = useEmailCodeErrorMessage();
 
   // A signed-in account whose wallet couldn't be deployed: a retry, nothing else.
   const { notDeployed, refused, retrying, caught, retry } = useDeployRetry();
@@ -50,8 +55,9 @@ export const PasskeyLogin: FC<IProps> = ({ backToStart }) => {
     if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
     // NotAllowedError: the person closed the prompt, or it timed out.
     if (error instanceof Error && error.name === 'NotAllowedError') return;
-    captureException(error);
-    toast.error(t('passkey.loginFailed'));
+    // Too many requests, or an outage, on the account lookup after the prompt.
+    if (isReportableCodeError(error)) captureException(error);
+    toast.error(codeErrorMessage(error) ?? t('passkey.loginFailed'));
   };
 
   const handleLoginWithPasskey = async () => {

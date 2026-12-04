@@ -17,7 +17,12 @@ import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
 import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
 import { WebauthnStamper } from '@turnkey/sdk-browser';
 import { accountForSession, passkeySession } from '@/services/accountSession';
-import { UnknownPasskeyError } from '@/services/emailCodeErrors';
+import {
+  EmailCodeUnavailableError,
+  TooManyCodeTriesError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
+import { AccountsError } from '@dimo-network/transactions/accounts';
 
 const ACCOUNTS = 'https://accounts.test';
 const TURNKEY = 'https://api.turnkey.test';
@@ -149,5 +154,61 @@ describe('accountForSession', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`${ACCOUNTS}/api/v2/me`);
     expect(new Headers(init.headers).get('authorization')).toBe('Bearer tk.session.jwt');
+  });
+
+  // A live session was just opened (a code used up, a passkey stamped): a
+  // hiccup of /v2/me must not throw it away.
+  describe('when GET /v2/me fails right after the session opened', () => {
+    const meBody = {
+      did: null,
+      email: 'sam@harness.dev',
+      emailVerified: true,
+      subOrganizationId: 'sub-1',
+      walletAddress: '0x00000000000000000000000000000000000000aa',
+      smartAccount: null,
+      hasPasskey: true,
+      credentialIds: ['cred-1'],
+      hasPhone: false,
+    };
+    const meCalls = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url) === `${ACCOUNTS}/api/v2/me`);
+
+    it.each([429, 503])(
+      'asks once more after a %i, and goes on when that works',
+      async (status) => {
+        fetchMock
+          .mockResolvedValueOnce(answer(status, { error: { code: 'unavailable' } }))
+          .mockResolvedValueOnce(answer(200, meBody));
+
+        await expect(accountForSession('tk.session.jwt')).resolves.toMatchObject({
+          email: 'sam@harness.dev',
+        });
+        expect(meCalls()).toHaveLength(2);
+      },
+    );
+
+    it('says too many requests when the second try is a 429 too', async () => {
+      fetchMock.mockResolvedValue(answer(429, { error: { code: 'rate_limited' } }));
+      await expect(accountForSession('tk.session.jwt')).rejects.toBeInstanceOf(
+        TooManyCodeTriesError,
+      );
+      expect(meCalls()).toHaveLength(2);
+    });
+
+    it('says unavailable when the second try is a 503 too', async () => {
+      fetchMock.mockResolvedValue(answer(503, { error: { code: 'unavailable' } }));
+      await expect(accountForSession('tk.session.jwt')).rejects.toBeInstanceOf(
+        EmailCodeUnavailableError,
+      );
+      expect(meCalls()).toHaveLength(2);
+    });
+
+    it('asks only once for an answer that is final (401)', async () => {
+      fetchMock.mockResolvedValue(answer(401, { error: { code: 'unauthenticated' } }));
+      await expect(accountForSession('tk.session.jwt')).rejects.toBeInstanceOf(
+        AccountsError,
+      );
+      expect(meCalls()).toHaveLength(1);
+    });
   });
 });

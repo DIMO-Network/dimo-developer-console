@@ -103,6 +103,33 @@ describe('SessionExpiredDialog', () => {
     expect(screen.getByRole('button', { name: 'Email me a code instead' })).toBeEnabled();
   });
 
+  it('says too many requests when the account lookup after the passkey is rate limited, reporting nothing', async () => {
+    hasPasskey(true);
+    (passkeySignIn as jest.Mock).mockRejectedValue(new TooManyCodeTriesError(120));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+
+    expect(
+      await screen.findByText('Too many tries. Try again in 2 min.'),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('says codes are unavailable when the lookup after the passkey meets an outage', async () => {
+    hasPasskey(true);
+    const outage = new EmailCodeUnavailableError(503);
+    (passkeySignIn as jest.Mock).mockRejectedValue(outage);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+
+    expect(
+      await screen.findByText(
+        "Email codes aren't available right now. Try again shortly.",
+      ),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).toHaveBeenCalledWith(outage);
+  });
+
   it('renews the session with the passkey, for the same account', async () => {
     hasPasskey(true);
     passkeyGives(CREDENTIAL);

@@ -73,7 +73,7 @@ const codeCredential = (
 // codes for the email, or too many requests) and its Retry-After; and a code
 // route that can't serve now (404 before it is deployed, 502, 503, 504).
 const UNAVAILABLE = new Set([404, 502, 503, 504]);
-const explained = (error: unknown): unknown => {
+export const explained = (error: unknown): unknown => {
   if (!(error instanceof AccountsError)) return error;
   if (error.status === 429) return new TooManyCodeTriesError(error.retryAfterSeconds);
   if (UNAVAILABLE.has(error.status)) return new EmailCodeUnavailableError(error.status);
