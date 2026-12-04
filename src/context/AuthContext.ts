@@ -27,6 +27,9 @@ interface IProps {
   completeOtpLogin: (code: { otp: string; otpId: string }) => Promise<SignInResult>;
   hasProvenCode: () => Promise<boolean>;
   signUpWithProvenCode: (signUp: { passkey?: SignupPasskey }) => Promise<SignInResult>;
+  // After AccountNotDeployedError from a sign-in or sign-up step: the deploy
+  // again, with the same session, then the rest of that step.
+  retryDeploy: () => Promise<SignInResult>;
   handleExternalAuth: (provider: string) => void;
   completeExternalAuth: (
     code: string,
@@ -41,6 +44,7 @@ export const AuthContext = createContext<IProps>({
   completeOtpLogin: async () => ({ status: 'wrong-code' }),
   hasProvenCode: async () => false,
   signUpWithProvenCode: async () => ({ status: 'no-account' }),
+  retryDeploy: async () => ({ status: 'wrong-code' }),
   handleExternalAuth: () => {},
   completeExternalAuth: async () => {
     return { success: false, email: '' };

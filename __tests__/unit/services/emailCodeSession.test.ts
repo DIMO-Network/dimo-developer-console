@@ -14,7 +14,6 @@ import {
 } from '@dimo-network/transactions/accounts';
 import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
 import {
-  AccountNotDeployedError,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
   TooManyCodeTriesError,
@@ -497,10 +496,18 @@ describe('a code for an email with no account', () => {
     }
   });
 
-  // DIMO auth must not rely on an undeployed kernel's signature: a sign-up that
-  // came back without its smart account deploys it before anything goes on.
-  describe('when accounts could not deploy the smart account', () => {
-    const undeployed = () =>
+  // The deploy is the sign-in's (AuthProvider, ensureDeployed): sign-up only
+  // says whether accounts deployed it.
+  it('says whether accounts deployed the smart account, deploying nothing itself', async () => {
+    await proven();
+    fetchMock.mockResolvedValueOnce(created());
+    await expect(signUpWithProvenCode({ email: EMAIL })).resolves.toMatchObject({
+      deployed: true,
+    });
+
+    clock += 30_000;
+    await proven();
+    fetchMock.mockResolvedValueOnce(
       answer(201, {
         account: {
           did: null,
@@ -511,130 +518,14 @@ describe('a code for an email with no account', () => {
           smartAccount: null,
         },
         session: accountJwt(),
-      });
-    const me = (deployed: boolean) =>
-      answer(200, {
-        did: null,
-        email: EMAIL,
-        emailVerified: true,
-        subOrganizationId: 'sub-new',
-        walletAddress: '0x00000000000000000000000000000000000000aa',
-        smartAccount: deployed
-          ? { address: '0x00000000000000000000000000000000000000bb', chain: 'POLYGON' }
-          : null,
-        hasPasskey: false,
-        credentialIds: [],
-        hasPhone: false,
-      });
-    const deployCalls = () =>
-      fetchMock.mock.calls.filter(
-        ([url]) => String(url) === `${ACCOUNTS}/api/v2/me/deploy`,
-      );
-
-    it('a null smartAccount triggers one deploy, with the session and the sign-up chain', async () => {
-      await proven();
-      fetchMock.mockResolvedValueOnce(undeployed()).mockResolvedValueOnce(me(true));
-
-      const signedUp = await signUpWithProvenCode({ email: EMAIL });
-
-      expect(deployCalls()).toHaveLength(1);
-      const [, init] = deployCalls()[0];
-      expect(init.method).toBe('POST');
-      expect(new Headers(init.headers).get('authorization')).toBe(
-        `Bearer ${signedUp.credential.session}`,
-      );
-      expect(JSON.parse(init.body)).toEqual({ chain: 'POLYGON' });
-      expect(signedUp.subOrganizationId).toBe('sub-new');
-      expect(hasProvenCode(EMAIL)).toBe(false);
+      }),
+    );
+    await expect(signUpWithProvenCode({ email: EMAIL })).resolves.toMatchObject({
+      deployed: false,
     });
-
-    it('deploys nothing for a sign-up accounts already deployed', async () => {
-      await proven();
-      fetchMock.mockResolvedValueOnce(created());
-      await signUpWithProvenCode({ email: EMAIL });
-      expect(deployCalls()).toHaveLength(0);
-    });
-
-    it('waits out a deploy already running (409), then reads the account again', async () => {
-      await proven();
-      fetchMock
-        .mockResolvedValueOnce(undeployed())
-        .mockResolvedValueOnce({
-          ...answer(409, { error: { code: 'conflict', message: 'deploy running' } }),
-          headers: {
-            get: (name: string) => (name.toLowerCase() === 'retry-after' ? '2' : null),
-          },
-        })
-        .mockResolvedValueOnce(me(true));
-      jest.useFakeTimers({
-        doNotFake: [
-          'Date',
-          'hrtime',
-          'nextTick',
-          'performance',
-          'queueMicrotask',
-          'setImmediate',
-        ],
-      });
-      try {
-        const signedUp = signUpWithProvenCode({ email: EMAIL });
-        await jest.runAllTimersAsync();
-        await expect(signedUp).resolves.toMatchObject({ subOrganizationId: 'sub-new' });
-      } finally {
-        jest.useRealTimers();
-      }
-      expect(deployCalls()).toHaveLength(1);
-      expect(
-        fetchMock.mock.calls.filter(
-          ([url, init]) =>
-            String(url) === `${ACCOUNTS}/api/v2/me` && init.method === 'GET',
-        ),
-      ).toHaveLength(1);
-    });
-
-    it('a deploy failure is the retryable AccountNotDeployedError; a retry deploys again, signing up once', async () => {
-      await proven();
-      fetchMock
-        .mockResolvedValueOnce(undeployed())
-        .mockResolvedValueOnce(
-          answer(500, { error: { code: 'internal', message: 'no' } }),
-        );
-
-      const failure = await signUpWithProvenCode({ email: EMAIL }).catch((e) => e);
-
-      expect(failure).toBeInstanceOf(AccountNotDeployedError);
-      expect(failure.reason).toBe('AccountsError internal 500');
-      expect(failure.cause).toBeUndefined();
-      // The account exists: a retry is the deploy, not a second sign-up.
-      expect(hasProvenCode(EMAIL)).toBe(true);
-      fetchMock.mockResolvedValueOnce(me(true));
-
-      await expect(signUpWithProvenCode({ email: EMAIL })).resolves.toMatchObject({
-        subOrganizationId: 'sub-new',
-      });
-      expect(accountsCalls()).toHaveLength(1);
-      expect(deployCalls()).toHaveLength(2);
-      expect(hasProvenCode(EMAIL)).toBe(false);
-    });
-
-    it('starts over, deploying nothing, once the first session has ended', async () => {
-      await proven();
-      fetchMock
-        .mockResolvedValueOnce(undeployed())
-        .mockResolvedValueOnce(
-          answer(500, { error: { code: 'internal', message: 'no' } }),
-        );
-      await expect(signUpWithProvenCode({ email: EMAIL })).rejects.toBeInstanceOf(
-        AccountNotDeployedError,
-      );
-      clock += 15 * 60_000;
-
-      const late = await signUpWithProvenCode({ email: EMAIL }).catch((e) => e);
-
-      expect(late).not.toBeInstanceOf(AccountNotDeployedError);
-      expect(deployCalls()).toHaveLength(1);
-      expect(hasProvenCode(EMAIL)).toBe(false);
-    });
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).endsWith('/api/v2/me/deploy')),
+    ).toBe(false);
   });
 });
 

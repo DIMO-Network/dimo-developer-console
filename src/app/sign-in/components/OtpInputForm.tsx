@@ -15,6 +15,9 @@ import {
   useEmailCodeErrorMessage,
 } from '@/hooks/useEmailCodeErrorMessage';
 import { useResendCountdown } from '@/hooks/useResendCountdown';
+import { useDeployRetry } from '@/hooks/useDeployRetry';
+import { DeployFailed } from '@/components/DeployFailed';
+import type { SignInResult } from '@/context/AuthContext';
 
 interface IProps {
   currentEmail: string;
@@ -39,6 +42,8 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
   const codeErrorMessage = useEmailCodeErrorMessage();
   // accounts sends no second code within 30 s of the last (it answers a decoy).
   const { secondsLeft, start: startResendCountdown } = useResendCountdown();
+  // A signed-in account whose wallet couldn't be deployed: a retry, nothing else.
+  const { notDeployed, retrying, caught, retry } = useDeployRetry();
 
   // A code that couldn't be sent: why, when accounts said, else `fallback`.
   const sendFailed = (error: unknown, fallback: string) => {
@@ -109,33 +114,49 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
   /**
    * Combine the 6 digits into a single OTP string and verify
    */
+  const goOn = (result: SignInResult) => {
+    switch (result.status) {
+      case 'signed-in':
+        router.replace(result.newConsoleUser ? '/sign-up?flow=build-for' : '/app');
+        return;
+      case 'no-account':
+        // The email only: the proven code stays in this browser's memory.
+        router.push(`/sign-up?email=${encodeURIComponent(currentEmail)}`);
+        return;
+      case 'needs-support':
+        toast.error(tSignIn('view.walletRestoreNeeded'));
+        backToStart();
+        return;
+      default:
+        toast.error(tCommon('otp.invalidCode'));
+    }
+  };
+
+  const failed = (error: unknown) => {
+    if (caught(error)) return;
+    if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
+    if (isReportableCodeError(error)) captureException(error);
+    toast.error(codeErrorMessage(error) ?? tCommon('otp.loginFailed'));
+  };
+
   const handleVerify = async () => {
     const otpString = otp.join('');
     try {
       setIsLoading(true);
-      const result = await completeOtpLogin({ otp: otpString, otpId });
-
-      switch (result.status) {
-        case 'signed-in':
-          router.replace(result.newConsoleUser ? '/sign-up?flow=build-for' : '/app');
-          return;
-        case 'no-account':
-          // The email only: the proven code stays in this browser's memory.
-          router.push(`/sign-up?email=${encodeURIComponent(currentEmail)}`);
-          return;
-        case 'needs-support':
-          toast.error(tSignIn('view.walletRestoreNeeded'));
-          backToStart();
-          return;
-        default:
-          toast.error(tCommon('otp.invalidCode'));
-      }
+      goOn(await completeOtpLogin({ otp: otpString, otpId }));
     } catch (error) {
-      if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
-      if (isReportableCodeError(error)) captureException(error);
-      toast.error(codeErrorMessage(error) ?? tCommon('otp.loginFailed'));
+      failed(error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const retryDeploy = async () => {
+    try {
+      const result = await retry();
+      if (result) goOn(result);
+    } catch (error) {
+      failed(error);
     }
   };
 
@@ -169,6 +190,12 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
       setIsRequestingNewOtp(false);
     }
   };
+
+  if (notDeployed) {
+    return (
+      <DeployFailed page="sign-in" onRetry={() => void retryDeploy()} busy={retrying} />
+    );
+  }
 
   return (
     <>

@@ -44,15 +44,30 @@ export interface TurnkeyCredential {
   session: string;
 }
 
+// A sign-in's session and account, and whether the account's smart account is
+// deployed (ensureAccountDeployed deploys it before DIMO's challenge).
 export interface SignedInAccount {
   credential: TurnkeyCredential;
   account: ConsoleAccount;
+  deployed: boolean;
 }
 
 // The SDK's flows load when a sign-in needs them, not with every page that can
 // renew a session.
 const emailCodes = () => import('@/services/emailCodeSession');
 const accountSessions = () => import('@/services/accountSession');
+
+// Nothing for a deployed account; otherwise POST /v2/me/deploy with the
+// session, bounded (accountDeploy.ensureDeployed). Throws
+// AccountNotDeployedError when that fails.
+export const ensureAccountDeployed = async (
+  session: string,
+  deployed: boolean,
+): Promise<void> => {
+  if (deployed) return;
+  const { ensureDeployed } = await import('@/services/accountDeploy');
+  await ensureDeployed(session, deployed);
+};
 
 // Passkey sign-in: STAMP_LOGIN against the parent org with the browser's
 // passkey prompt (no email, no lookup), then the account its session belongs
@@ -61,7 +76,8 @@ const accountSessions = () => import('@/services/accountSession');
 export const passkeySignIn = async (): Promise<SignedInAccount> => {
   const { accountForSession, passkeySession } = await accountSessions();
   const credential = await passkeySession();
-  return { credential, account: await accountForSession(credential.session) };
+  const { deployed, ...account } = await accountForSession(credential.session);
+  return { credential, account, deployed };
 };
 
 // Emails a 6-digit code; the id goes back with the code. The id is the code's
@@ -103,12 +119,13 @@ export const emailCodeSignIn = async ({
   const signedIn = await codeSignIn({ email, codeHandle: otpId, code: otp });
   if (!signedIn) return null;
   const { accountForSession } = await accountSessions();
-  const { subOrganizationId, hasPasskey } = await accountForSession(
+  const { subOrganizationId, hasPasskey, deployed } = await accountForSession(
     signedIn.credential.session,
   );
   return {
     credential: signedIn.credential,
     account: { email, subOrganizationId, hasPasskey },
+    deployed,
   };
 };
 
@@ -122,10 +139,14 @@ export const emailCodeSignUp = async ({
   passkey?: SignupPasskey;
 }): Promise<SignedInAccount> => {
   const { signUpWithProvenCode } = await emailCodes();
-  const { credential, subOrganizationId } = await signUpWithProvenCode(
+  const { credential, subOrganizationId, deployed } = await signUpWithProvenCode(
     passkey ? { email, passkey } : { email },
   );
-  return { credential, account: { email, subOrganizationId, hasPasskey: !!passkey } };
+  return {
+    credential,
+    account: { email, subOrganizationId, hasPasskey: !!passkey },
+    deployed,
+  };
 };
 
 // Whether a code proved this email has no account (its sign-up can go on).

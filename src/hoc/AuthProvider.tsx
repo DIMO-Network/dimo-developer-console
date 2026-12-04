@@ -2,7 +2,11 @@ import { exchangeDimoToken } from '@/actions/dimoAuth';
 import { getConsoleUser } from '@/actions/user';
 import { AuthContext, type SignInResult } from '@/context/AuthContext';
 import type { SignedInAccount } from '@/services/consoleSignIn';
-import { NoAccountForEmailError, UnknownPasskeyError } from '@/services/emailCodeErrors';
+import {
+  AccountNotDeployedError,
+  NoAccountForEmailError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
 import { isLive, onSessionChange, readSession } from '@/utils/globalAccountSession';
 import config from '@/config';
 import React, { ComponentType, useEffect, useRef } from 'react';
@@ -18,6 +22,9 @@ import type { SignupPasskey } from '@dimo-network/transactions/accounts';
 // gzipped), which the sign-in and sign-up pages don't need to show themselves.
 // They load once the page is idle; a step asked for sooner waits for them.
 const signInSteps = () => import('@/services/consoleSignIn');
+
+// A session with less left than this is not worth retrying a deploy with.
+const MIN_SESSION_SECONDS = 60;
 
 const preloadWhenIdle = () =>
   whenIdle(() => void signInSteps().catch(() => undefined), {
@@ -43,17 +50,39 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
     // them by following that session to /app.
     const signedInHere = useRef(false);
 
-    // The DIMO token for the account's wallet, the console account made or
-    // completed (console-api, by email only), then the cookies and the shared
-    // session.
+    // A sign-in or sign-up whose account couldn't be deployed, for retryDeploy:
+    // the same session, so no second code, prompt or sign-up. In memory only.
+    const pendingDeploy = useRef<{
+      signedIn: SignedInAccount;
+      method: 'Passkey' | 'OTP';
+      consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null };
+    } | null>(null);
+
+    // Every sign-in and sign-up ends here. The account's smart account is
+    // deployed first when it isn't (DIMO auth must not rely on an undeployed
+    // kernel's signature); a failed deploy throws AccountNotDeployedError and
+    // nothing else runs. Then the DIMO token for the account's wallet, the
+    // console account made or completed (console-api, by email only), the
+    // cookies and the shared session.
     const signIn = async (
-      { credential, account }: SignedInAccount,
+      signedIn: SignedInAccount,
       method: 'Passkey' | 'OTP',
       consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null },
     ): Promise<SignInResult> => {
+      const { credential, account, deployed } = signedIn;
+      const { ensureAccountDeployed, signIntoDimo, storeConsoleSession } =
+        await signInSteps();
+      try {
+        await ensureAccountDeployed(credential.session, deployed);
+      } catch (error) {
+        if (error instanceof AccountNotDeployedError) {
+          pendingDeploy.current = { signedIn, method, consoleUser };
+        }
+        throw error;
+      }
+      pendingDeploy.current = null;
       const { exists, currentWallet } =
         consoleUser ?? (await getConsoleUser(account.email));
-      const { signIntoDimo, storeConsoleSession } = await signInSteps();
       const { token, newWalletAddress } = await signIntoDimo({
         account,
         credential,
@@ -94,6 +123,18 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
         throw error;
       }
       return signIn(signedIn, 'Passkey');
+    };
+
+    // After AccountNotDeployedError: the deploy again, with the same session,
+    // then the rest of the sign-in. A session too near its end starts over.
+    const retryDeploy = async (): Promise<SignInResult> => {
+      const pending = pendingDeploy.current;
+      if (!pending) throw new Error('No sign-in waits for its deploy');
+      if (pending.signedIn.credential.expiry - Date.now() / 1000 < MIN_SESSION_SECONDS) {
+        pendingDeploy.current = null;
+        throw new Error('The session ended before its account was deployed');
+      }
+      return signIn(pending.signedIn, pending.method, pending.consoleUser);
     };
 
     const beginOtpLogin = async () => {
@@ -234,6 +275,7 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
           completeOtpLogin,
           hasProvenCode,
           signUpWithProvenCode,
+          retryDeploy,
           handleExternalAuth,
           completeExternalAuth,
         }}

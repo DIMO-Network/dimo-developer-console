@@ -139,7 +139,13 @@ const accountView = (email: string, subOrganizationId: string) => ({
   walletAddress: '0x00000000000000000000000000000000000000aa',
   smartAccount: { address: KERNEL, chain: 'POLYGON' },
 });
-let accountsKnow: { email: string; subOrganizationId: string; hasPasskey: boolean };
+let accountsKnow: {
+  email: string;
+  subOrganizationId: string;
+  hasPasskey: boolean;
+  // false: GET /v2/me answers smartAccount null until a deploy.
+  deployed?: boolean;
+};
 let signUpAnswer: () => ReturnType<typeof answer>;
 let deployAnswer: () => ReturnType<typeof answer>;
 const ACCOUNT_JWT = jwtFor('account');
@@ -155,6 +161,7 @@ const network = jest.fn(async (input: unknown, init?: RequestInit) => {
   if (url === `${ACCOUNTS}/api/v2/me` && init?.method === 'GET') {
     return answer(200, {
       ...accountView(accountsKnow.email, accountsKnow.subOrganizationId),
+      ...(accountsKnow.deployed === false && { smartAccount: null }),
       hasPasskey: accountsKnow.hasPasskey,
       credentialIds: [],
       hasPhone: false,
@@ -388,6 +395,143 @@ describe('sign-in and sign-up on accounts v2', () => {
       expect(createNewUser).not.toHaveBeenCalled();
       expect(saveToken).not.toHaveBeenCalled();
       expect(readSession()).toBeNull();
+    });
+  });
+
+  // DIMO auth must not rely on an undeployed kernel's signature: every sign-in
+  // deploys an account GET /v2/me says isn't, before DIMO's challenge.
+  describe('a sign-in of an account that is not deployed', () => {
+    const deployRequest = `POST ${ACCOUNTS}/api/v2/me/deploy`;
+    const deployedBeforeChallenge = () => {
+      const deploy = network.mock.calls.findIndex(
+        ([url]) => String(url) === `${ACCOUNTS}/api/v2/me/deploy`,
+      );
+      expect(network.mock.invocationCallOrder[deploy]).toBeLessThan(
+        (getDimoChallenge as jest.Mock).mock.invocationCallOrder[0],
+      );
+    };
+
+    it('a code sign-in whose /me has a null smartAccount triggers one deploy, then continues', async () => {
+      accountsKnow = {
+        email: 'undeployed1@x.test',
+        subOrganizationId: 'sub-u1',
+        hasPasskey: false,
+        deployed: false,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      loggedIn('sub-u1');
+      render(<SignInPage />);
+
+      enterEmail('undeployed1@x.test');
+      await enterCode();
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      expect(requests()).toEqual([
+        `POST ${ACCOUNTS}/api/v2/email-codes`,
+        `GET ${ACCOUNTS}/api/v2/me`,
+        deployRequest,
+      ]);
+      expect(bodyOf('/api/v2/me/deploy')).toEqual({ chain: 'POLYGON' });
+      deployedBeforeChallenge();
+      expect(saveToken).toHaveBeenCalledWith(
+        'dimo-token',
+        expect.any(Number),
+        ACCOUNT_JWT,
+      );
+    });
+
+    it('a passkey sign-in of an account that is not deployed deploys it once, then continues', async () => {
+      accountsKnow = {
+        email: 'undeployed2@x.test',
+        subOrganizationId: 'sub-u2',
+        hasPasskey: true,
+        deployed: false,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      render(<SignInPage />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Continue with passkey' }));
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      expect(requests()).toEqual([
+        `POST ${TURNKEY}/public/v1/submit/stamp_login`,
+        `GET ${ACCOUNTS}/api/v2/me`,
+        deployRequest,
+      ]);
+      deployedBeforeChallenge();
+    });
+
+    it('a deployed account triggers no deploy call', async () => {
+      accountsKnow = {
+        email: 'deployed@x.test',
+        subOrganizationId: 'sub-dp',
+        hasPasskey: true,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      loggedIn('sub-dp');
+      const view = render(<SignInPage />);
+      enterEmail('deployed@x.test');
+      await enterCode();
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      view.unmount();
+      // A fresh browser for the passkey sign-in: no stored session to follow.
+      localStorage.clear();
+      mockReplace.mockClear();
+
+      render(<SignInPage />);
+      fireEvent.click(screen.getByRole('button', { name: 'Continue with passkey' }));
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      expect(requests()).toContain(`POST ${TURNKEY}/public/v1/submit/stamp_login`);
+
+      expect(requests()).not.toContain(deployRequest);
+    });
+
+    it('a failed deploy stops with the retryable error, and Try again deploys and goes on', async () => {
+      accountsKnow = {
+        email: 'undeployed3@x.test',
+        subOrganizationId: 'sub-u3',
+        hasPasskey: false,
+        deployed: false,
+      };
+      (getConsoleUser as jest.Mock).mockResolvedValue({
+        exists: true,
+        currentWallet: KERNEL,
+      });
+      deployAnswer = () => answer(500, { error: { code: 'internal', message: 'boom' } });
+      loggedIn('sub-u3');
+      render(<SignInPage />);
+
+      enterEmail('undeployed3@x.test');
+      await enterCode();
+
+      expect(await screen.findByText("Your wallet isn't ready yet")).toBeInTheDocument();
+      expect(getDimoChallenge).not.toHaveBeenCalled();
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(readSession()).toBeNull();
+
+      deployAnswer = () =>
+        answer(200, {
+          ...accountView(accountsKnow.email, accountsKnow.subOrganizationId),
+          hasPasskey: false,
+          credentialIds: [],
+          hasPhone: false,
+        });
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/app'));
+      // The same session: no second code.
+      expect(login).toHaveBeenCalledTimes(1);
+      expect(requests().filter((r) => r === deployRequest)).toHaveLength(2);
+      expect(readSession()).toMatchObject({ subOrganizationId: 'sub-u3' });
     });
   });
 

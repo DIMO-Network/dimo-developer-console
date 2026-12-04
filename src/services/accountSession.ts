@@ -64,15 +64,21 @@ export const passkeySession = async (): Promise<TurnkeyCredential> => {
 };
 
 // The account a Turnkey session belongs to (GET /api/v2/me, the session as
-// Bearer): its email, its sub-organization, and whether it has a passkey.
+// Bearer): its email, its sub-organization, whether it has a passkey, and
+// whether its smart account is deployed.
 export const accountForSession = async (
   session: string,
-): Promise<{ email: string; subOrganizationId: string; hasPasskey: boolean }> => {
-  const { email, subOrganizationId, hasPasskey } = await getMeWithSession(
+): Promise<{
+  email: string;
+  subOrganizationId: string;
+  hasPasskey: boolean;
+  deployed: boolean;
+}> => {
+  const { email, subOrganizationId, hasPasskey, smartAccount } = await getMeWithSession(
     accountsSdkConfig(),
     session,
   );
-  return { email, subOrganizationId, hasPasskey };
+  return { email, subOrganizationId, hasPasskey, deployed: smartAccount !== null };
 };
 
 // Passkey recovery's last step: the new passkey (CREATE_AUTHENTICATORS_V2) and,

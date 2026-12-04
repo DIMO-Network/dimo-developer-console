@@ -139,10 +139,12 @@ describe('accountForSession', () => {
       }),
     );
 
+    // smartAccount null: not deployed (the sign-in deploys it first).
     await expect(accountForSession('tk.session.jwt')).resolves.toEqual({
       email: 'sam@harness.dev',
       subOrganizationId: 'sub-1',
       hasPasskey: true,
+      deployed: false,
     });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe(`${ACCOUNTS}/api/v2/me`);

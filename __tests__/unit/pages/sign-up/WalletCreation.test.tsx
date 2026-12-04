@@ -9,11 +9,13 @@ jest.mock('next/navigation', () => ({
 const mockSetEmail = jest.fn();
 const mockHasProvenCode = jest.fn();
 const mockSignUp = jest.fn();
+const mockRetryDeploy = jest.fn();
 jest.mock('@/hooks/useAuth', () => ({
   useAuth: () => ({
     setEmail: mockSetEmail,
     hasProvenCode: mockHasProvenCode,
     signUpWithProvenCode: mockSignUp,
+    retryDeploy: mockRetryDeploy,
   }),
 }));
 jest.mock('@/hooks/useMixPanel', () => ({
@@ -160,13 +162,14 @@ describe('WalletCreation on accounts v2', () => {
   // DIMO auth must not rely on an undeployed kernel: when the deploy after
   // sign-up fails, nothing goes on until a retry deploys it.
   it('a deploy failure gives a retryable error with no further steps, and a retry goes on', async () => {
-    mockSignUp
-      .mockRejectedValueOnce(new AccountNotDeployedError('AccountsError internal 500'))
-      .mockResolvedValueOnce({
-        status: 'signed-in',
-        newWalletAddress: '0xbb',
-        newConsoleUser: true,
-      });
+    mockSignUp.mockRejectedValueOnce(
+      new AccountNotDeployedError('AccountsError internal 500'),
+    );
+    mockRetryDeploy.mockResolvedValueOnce({
+      status: 'signed-in',
+      newWalletAddress: '0xbb',
+      newConsoleUser: true,
+    });
     const onNext = jest.fn();
     render(<WalletCreation onNext={onNext} />);
 
@@ -178,7 +181,7 @@ describe('WalletCreation on accounts v2', () => {
     ).toBeInTheDocument();
     expect(onNext).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
-    expect(Sentry.captureMessage).toHaveBeenCalledWith('Sign-up deploy failed', {
+    expect(Sentry.captureMessage).toHaveBeenCalledWith('Account deploy failed', {
       extra: { error: 'AccountsError internal 500' },
     });
 
@@ -190,8 +193,24 @@ describe('WalletCreation on accounts v2', () => {
         address: '0xbb',
       }),
     );
-    // The retry is the deploy alone: no second passkey prompt.
+    // The retry is the deploy alone, with the same session: no second sign-up
+    // and no second passkey prompt.
+    expect(mockRetryDeploy).toHaveBeenCalledTimes(1);
+    expect(mockSignUp).toHaveBeenCalledTimes(1);
     expect(mockNewPasskey).toHaveBeenCalledTimes(1);
-    expect(mockSignUp).toHaveBeenLastCalledWith({});
+  });
+
+  it('stays on the retry when the deploy fails again', async () => {
+    mockSignUp.mockRejectedValueOnce(new AccountNotDeployedError('a'));
+    mockRetryDeploy.mockRejectedValueOnce(new AccountNotDeployedError('b'));
+    const onNext = jest.fn();
+    render(<WalletCreation onNext={onNext} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(mockRetryDeploy).toHaveBeenCalled());
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(onNext).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 });

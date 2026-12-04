@@ -46,11 +46,12 @@ export class UnknownPasskeyError extends Error {
   }
 }
 
-// The account was made, but its smart account isn't deployed: accounts' deploy
-// at sign-up failed, and so did the deploy after it (POST /v2/me/deploy). The
-// sign-up goes no further, since DIMO auth must not rely on an undeployed
-// account's signature; signUpWithProvenCode again retries the deploy alone.
-// `reason` is the failure's name, code and status (errorName), nothing else.
+// A signed-in or signed-up account whose smart account isn't deployed, and
+// whose deploy (POST /v2/me/deploy, accountDeploy.ensureDeployed) failed. The
+// sign-in goes no further, since DIMO auth must not rely on an undeployed
+// account's signature; AuthProvider's retryDeploy tries the deploy again with
+// the same session. `reason` is the failure's name, code and status
+// (errorName), nothing else.
 export class AccountNotDeployedError extends Error {
   constructor(readonly reason?: string) {
     super("The account's smart account could not be deployed");

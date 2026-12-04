@@ -65,8 +65,11 @@ jest.mock('@/services/accountSession', () => ({
     email: 'a@b.co',
     subOrganizationId: 'sub-1',
     hasPasskey: true,
+    deployed: true,
   })),
 }));
+// The one deploy step of every sign-in (POST /v2/me/deploy, bounded).
+jest.mock('@/services/accountDeploy', () => ({ ensureDeployed: jest.fn() }));
 jest.mock('@/actions/dimoAuth', () => ({
   exchangeDimoToken: jest.fn(),
   getDimoChallenge: jest.fn(async () => ({ challenge: 'challenge', state: 'state' })),
@@ -98,7 +101,11 @@ import { passkeyClient } from '@/config/turnkey';
 import { AuthContext, type SignInResult } from '@/context/AuthContext';
 import { withAuth } from '@/hoc/AuthProvider';
 import { accountForSession, passkeySession } from '@/services/accountSession';
-import { NoAccountForEmailError } from '@/services/emailCodeErrors';
+import { ensureDeployed } from '@/services/accountDeploy';
+import {
+  AccountNotDeployedError,
+  NoAccountForEmailError,
+} from '@/services/emailCodeErrors';
 import { codeSignIn, forgetProvenCode } from '@/services/emailCodeSession';
 import { readSession, SESSION_KEY } from '@/utils/globalAccountSession';
 
@@ -236,6 +243,64 @@ describe('withAuth and the shared session', () => {
       expect(forgetProvenCode).toHaveBeenCalledWith('a@b.co');
       expect(saveToken).not.toHaveBeenCalled();
       expect(createNewUser).not.toHaveBeenCalled();
+    });
+  });
+
+  // DIMO auth must not rely on an undeployed kernel's signature.
+  describe('an account whose smart account is not deployed', () => {
+    beforeEach(() => {
+      (accountForSession as jest.Mock).mockResolvedValueOnce({
+        email: 'a@b.co',
+        subOrganizationId: 'sub-1',
+        hasPasskey: false,
+        deployed: false,
+      });
+    });
+
+    it('is deployed with the session before DIMO is asked', async () => {
+      render(<SignInPage />);
+      expect(await screen.findByText('signed in')).toBeInTheDocument();
+      expect(ensureDeployed).toHaveBeenCalledTimes(1);
+      expect(ensureDeployed).toHaveBeenCalledWith('tk.session.jwt', false);
+      expect((ensureDeployed as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
+        (getConsoleUser as jest.Mock).mock.invocationCallOrder[0],
+      );
+    });
+
+    it('stops when the deploy fails, and retryDeploy goes on with the same session', async () => {
+      (ensureDeployed as jest.Mock).mockRejectedValueOnce(
+        new AccountNotDeployedError('x'),
+      );
+      let retry: () => Promise<SignInResult> = async () => ({ status: 'wrong-code' });
+      const Page = withAuth(() => {
+        const { setEmail, completeOtpLogin, retryDeploy } = useContext(AuthContext);
+        const [step, setStep] = useState('start');
+        useEffect(() => {
+          retry = retryDeploy;
+          if (step !== 'start') return;
+          setEmail('a@b.co');
+          setStep('asked');
+          completeOtpLogin({ otp: '123456', otpId: 'otp-1' }).catch((e) =>
+            setStep(e instanceof AccountNotDeployedError ? 'not deployed' : 'failed'),
+          );
+        });
+        return <p>{step}</p>;
+      });
+      render(<Page />);
+
+      expect(await screen.findByText('not deployed')).toBeInTheDocument();
+      expect(getConsoleUser).not.toHaveBeenCalled();
+      expect(saveToken).not.toHaveBeenCalled();
+      expect(readSession()).toBeNull();
+
+      await act(async () => {
+        lastResult = await retry();
+      });
+
+      expect(lastResult).toMatchObject({ status: 'signed-in' });
+      expect(codeSignIn).toHaveBeenCalledTimes(1);
+      expect(ensureDeployed).toHaveBeenCalledTimes(2);
+      expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
     });
   });
 
