@@ -42,6 +42,7 @@ export const RENEW_FAILED = 'sessionExpired.errors.renewFailed';
 export const START_AGAIN = 'sessionExpired.errors.startAgain';
 export const SIGNED_IN_ELSEWHERE = 'sessionExpired.errors.signedInElsewhere';
 export const OTHER_ACCOUNT = 'sessionExpired.errors.otherAccount';
+export const CODE_OTHER_ACCOUNT = 'sessionExpired.errors.codeOtherAccount';
 
 // A proven key with less left than this is not worth renewing with: the new
 // session keeps the key's expiry.
@@ -224,9 +225,9 @@ export const SessionExpiredDialog: FC<Props> = ({
   const withCode = () =>
     run(async () => {
       if (!otpId) return;
-      let credential: TurnkeyCredential | null;
+      let signedIn: Awaited<ReturnType<typeof emailCodeCredential>>;
       try {
-        credential = await emailCodeCredential({
+        signedIn = await emailCodeCredential({
           email: account.email,
           otpId,
           otp: code,
@@ -255,13 +256,19 @@ export const SessionExpiredDialog: FC<Props> = ({
           setError(CODE_CHECK_FAILED);
           return;
         }
-        credential = null;
+        signedIn = null;
       }
-      if (!credential) {
+      if (!signedIn) {
         setError(CODE_FAILED);
         return;
       }
-      await renew(credential);
+      // As with the passkey: the code went to this account's email, but the
+      // session it opened must be this account's too.
+      if (signedIn.subOrganizationId !== account.subOrganizationId) {
+        setError(CODE_OTHER_ACCOUNT);
+        return;
+      }
+      await renew(signedIn.credential);
     });
 
   const resendIn = Math.max(0, RESEND_AFTER_SECONDS - Math.floor((now - sentAt) / 1000));

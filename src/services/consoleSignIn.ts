@@ -88,7 +88,9 @@ export const sendEmailCode = async (email: string): Promise<string> => {
   return requestCode(email);
 };
 
-// null when accounts refuses the code.
+// The code's session and the sub-organization it signed in to, which the
+// session-expired dialog checks is its account's. null when accounts refuses
+// the code.
 export const emailCodeCredential = async ({
   email,
   otpId,
@@ -97,9 +99,9 @@ export const emailCodeCredential = async ({
   email: string;
   otpId: string;
   otp: string;
-}): Promise<TurnkeyCredential | null> => {
-  const { credentialForCode } = await emailCodes();
-  return credentialForCode({ email, codeHandle: otpId, code: otp });
+}): Promise<{ credential: TurnkeyCredential; subOrganizationId: string } | null> => {
+  const { codeSignIn } = await emailCodes();
+  return codeSignIn({ email, codeHandle: otpId, code: otp });
 };
 
 // An existing email: the code's session, then the account it belongs to (GET

@@ -244,6 +244,7 @@
     "errors": {
       "passkeyFailed": "No se pudo confirmar tu clave de acceso. Inténtalo de nuevo o usa un código por correo.",
       "otherAccount": "Esa clave de acceso pertenece a otra cuenta. Inténtalo de nuevo o usa un código por correo.",
+      "codeOtherAccount": "Ese código inició sesión en otra cuenta. Cierra sesión y vuelve a iniciarla.",
       "codeFailed": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
       "codeCheckFailed": "No se pudo verificar ese código. Inténtalo de nuevo.",
       "sendFailed": "No se pudo enviar un código. Inténtalo de nuevo.",

@@ -58,6 +58,12 @@ const passkeyGives = (
   credential: typeof CREDENTIAL,
   account: { email: string; subOrganizationId: string; hasPasskey: boolean } = ACCOUNT,
 ) => (passkeySignIn as jest.Mock).mockResolvedValue({ credential, account });
+// The emailed code was right; accounts opened a session in this sub-org.
+const codeGives = (
+  credential: typeof CREDENTIAL,
+  subOrganizationId: string = ACCOUNT.subOrganizationId,
+) =>
+  (emailCodeCredential as jest.Mock).mockResolvedValue({ credential, subOrganizationId });
 
 const show = () => {
   const onRenewed = jest.fn();
@@ -267,7 +273,7 @@ describe('SessionExpiredDialog', () => {
 
   it('sends a code only when asked, then renews the session with it', async () => {
     hasPasskey(false);
-    (emailCodeCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    codeGives(CREDENTIAL);
     const { onRenewed } = show();
     const ask = await screen.findByRole('button', { name: 'Email me a code' });
     expect(sendEmailCode).not.toHaveBeenCalled();
@@ -292,6 +298,26 @@ describe('SessionExpiredDialog', () => {
       credential: CREDENTIAL,
       signal: expect.any(AbortSignal),
     });
+  });
+
+  // As with the passkey: the code is for this account's email, but the session
+  // it opened must be this account's too.
+  it('refuses a code that opened another account, renewing nothing', async () => {
+    hasPasskey(false);
+    codeGives(CREDENTIAL, 'sub-other');
+    const { onRenewed } = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText(
+        'That code signed in to another account. Sign out, then sign in again.',
+      ),
+    ).toBeInTheDocument();
+    expect(renewConsoleSession).not.toHaveBeenCalled();
+    expect(onRenewed).not.toHaveBeenCalled();
   });
 
   it('says when a code is wrong and stays open', async () => {
@@ -424,7 +450,7 @@ describe('SessionExpiredDialog', () => {
 
   it('tries the renewal again without reusing a spent email code', async () => {
     hasPasskey(false);
-    (emailCodeCredential as jest.Mock).mockResolvedValue(CREDENTIAL);
+    codeGives(CREDENTIAL);
     (renewConsoleSession as jest.Mock)
       .mockRejectedValueOnce(new Error('dex down'))
       .mockResolvedValueOnce(true);

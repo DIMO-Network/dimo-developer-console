@@ -27,7 +27,6 @@ jest.mock('@/config/turnkey', () => ({
 }));
 jest.mock('@/services/emailCodeSession', () => ({
   requestCode: jest.fn(),
-  credentialForCode: jest.fn(),
   codeSignIn: jest.fn(),
   signUpWithProvenCode: jest.fn(),
   hasProvenCode: jest.fn(),
@@ -58,7 +57,6 @@ import {
 import { accountForSession, passkeySession } from '@/services/accountSession';
 import {
   codeSignIn,
-  credentialForCode,
   forgetProvenCode,
   hasProvenCode,
   requestCode,
@@ -139,13 +137,17 @@ describe('email codes', () => {
     expect(requestCode).toHaveBeenCalledWith('sam@harness.dev');
   });
 
-  it('opens the session the code for that handle opens', async () => {
-    (credentialForCode as jest.Mock).mockResolvedValue(CREDENTIAL);
+  // The sub-org too: the session-expired dialog checks the code opened its account.
+  it('opens the session the code for that handle opens, with its sub-organization', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-sam',
+    });
 
     await expect(
       emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '123456' }),
-    ).resolves.toBe(CREDENTIAL);
-    expect(credentialForCode).toHaveBeenCalledWith({
+    ).resolves.toEqual({ credential: CREDENTIAL, subOrganizationId: 'sub-sam' });
+    expect(codeSignIn).toHaveBeenCalledWith({
       email: 'sam@harness.dev',
       codeHandle: 'handle-1',
       code: '123456',
@@ -153,7 +155,7 @@ describe('email codes', () => {
   });
 
   it('answers null for a code accounts refused', async () => {
-    (credentialForCode as jest.Mock).mockResolvedValue(null);
+    (codeSignIn as jest.Mock).mockResolvedValue(null);
     await expect(
       emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
     ).resolves.toBeNull();
