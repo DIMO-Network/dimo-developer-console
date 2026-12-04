@@ -4,8 +4,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join, relative } from 'path';
 
-// The console calls accounts v2 only (spec 2026-12-03, section 5): v1 is
-// frozen for app builds that can't update. The flows suite checks the requests
+// The console calls accounts v2 only (/api/v2): v1 is deprecated, kept for
+// installed mobile builds that can't update. The flows suite checks the requests
 // a sign-in makes; this checks that nothing in the source can make another.
 
 const ROOT = join(__dirname, '..', '..', '..');
