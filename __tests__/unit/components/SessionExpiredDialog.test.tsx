@@ -7,6 +7,7 @@ jest.mock('@/services/consoleSignIn', () => ({
   sendEmailCode: jest.fn(),
   emailCodeCredential: jest.fn(),
   renewConsoleSession: jest.fn(),
+  forgetProvenCode: jest.fn(async () => undefined),
   SignedInElsewhereError: class SignedInElsewhereError extends Error {},
 }));
 jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
@@ -17,6 +18,7 @@ jest.mock('@/hooks/usePasskey', () => ({
 import * as Sentry from '@sentry/nextjs';
 import {
   emailCodeCredential,
+  forgetProvenCode,
   passkeySignIn,
   renewConsoleSession,
   sendEmailCode,
@@ -182,6 +184,22 @@ describe('SessionExpiredDialog', () => {
       await screen.findByText("Couldn't check that code. Try again."),
     ).toBeInTheDocument();
     expect(renewConsoleSession).not.toHaveBeenCalled();
+  });
+
+  // The code proved the email has no account, so emailCodeSession kept its
+  // proof (the session's private key) for a sign-up this dialog never makes.
+  it('forgets the proof a code with no account left in memory', async () => {
+    hasPasskey(false);
+    (emailCodeCredential as jest.Mock).mockRejectedValue(new NoAccountForEmailError());
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByText("Couldn't check that code. Try again.");
+    expect(forgetProvenCode).toHaveBeenCalledTimes(1);
+    expect(forgetProvenCode).toHaveBeenCalledWith(ACCOUNT.email);
   });
 
   it('sends a code only when asked, then renews the session with it', async () => {

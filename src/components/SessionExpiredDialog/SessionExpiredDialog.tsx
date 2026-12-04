@@ -9,6 +9,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import {
   emailCodeCredential,
+  forgetProvenCode,
   passkeySignIn,
   renewConsoleSession,
   sendEmailCode,
@@ -230,7 +231,10 @@ export const SessionExpiredDialog: FC<Props> = ({
         // (no answer, a 5xx) is not the code's fault: say so, and report it.
         // Too many tries, or codes unavailable: not the code's fault either.
         // No account for the email any more: say the code couldn't be checked.
+        // Its proof (the session's private key) stays in memory for a sign-up
+        // this dialog never makes: forget it.
         if (codeError instanceof NoAccountForEmailError) {
+          await forgetProvenCode(account.email);
           reportUnexpected(new Error(`Session renewal: ${errorName(codeError)}`));
           setError(CODE_CHECK_FAILED);
           return;
