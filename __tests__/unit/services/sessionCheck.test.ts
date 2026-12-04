@@ -125,7 +125,7 @@ describe('checkSession', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it.each([401, 403, 404])(
+  it.each([401, 403])(
     'ends a session whose account session accounts refuses (%i)',
     async (status) => {
       fetchMock.mockResolvedValue(
@@ -174,11 +174,15 @@ describe('checkSession', () => {
     });
   });
 
-  // Too many requests, or accounts down: not a verdict on the session.
-  it.each([429, 500, 502, 503])("leaves %i to the proxy's error path", async (status) => {
-    fetchMock.mockResolvedValue(answer(status, { error: { code: 'unavailable' } }));
-    await expect(checkSession('jwt', ACCOUNT_SESSION)).rejects.toThrow();
-  });
+  // Too many requests, or accounts down (a 404 is no answer of /v2/me's: a
+  // rollback or a deploy out of order): not a verdict on the session.
+  it.each([404, 429, 500, 502, 503])(
+    "leaves %i to the proxy's error path",
+    async (status) => {
+      fetchMock.mockResolvedValue(answer(status, { error: { code: 'unavailable' } }));
+      await expect(checkSession('jwt', ACCOUNT_SESSION)).rejects.toThrow();
+    },
+  );
 
   it("ends a session whose account session is another person's account", async () => {
     fetchMock.mockResolvedValue(answer(200, me({ email: 'someone@else.test' })));

@@ -24,14 +24,17 @@ export type SessionCheck =
 
 // Answers that say the account session is no good, not that accounts failed:
 // every 4xx from accounts (a bad, expired or malformed session, no account for
-// it) but 429, too many requests; and the SDK's UsageError, refusing to send
+// it) but 429, too many requests, and 404: /v2/me never answers it, so it is
+// accounts missing (a rollback, or a deploy out of order), an outage that must
+// not sign everyone out; and the SDK's UsageError, refusing to send
 // it. Anything else goes to the proxy's error path.
 const refusesSession = (error: unknown): boolean =>
   error instanceof UsageError ||
   (error instanceof AccountsError &&
     error.status >= 400 &&
     error.status < 500 &&
-    error.status !== 429);
+    error.status !== 429 &&
+    error.status !== 404);
 
 const sameEmail = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
