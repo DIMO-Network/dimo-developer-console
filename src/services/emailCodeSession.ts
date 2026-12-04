@@ -201,14 +201,6 @@ export const codeSignIn = async ({
   };
 };
 
-// The session the code opens, kept as the console keeps every session (see
-// sessionKeyBundle). null when accounts refuses the code; see codeSignIn.
-export const credentialForCode = async (args: {
-  email: string;
-  codeHandle: string;
-  code: string;
-}): Promise<TurnkeyCredential | null> => (await codeSignIn(args))?.credential ?? null;
-
 // A new account, as sign-up hands it on: its first session, its ids, and
 // whether accounts deployed its smart account (the sign-in deploys it when not:
 // ensureDeployed).

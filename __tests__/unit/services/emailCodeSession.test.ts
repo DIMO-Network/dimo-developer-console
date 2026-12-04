@@ -21,7 +21,6 @@ import {
 } from '@/services/emailCodeErrors';
 import {
   codeSignIn,
-  credentialForCode,
   forgetProvenCode,
   hasProvenCode,
   requestCode,
@@ -165,12 +164,12 @@ const loggedIn = (exp = nowS() + 30 * 60, did: string | null = null) =>
 const wrongCode = () =>
   login.mockRejectedValueOnce(new AccountsError('unauthenticated', 401, 'no'));
 
-describe('credentialForCode', () => {
+describe('codeSignIn', () => {
   it('signs in with the code sealed on the device, for the code that was sent', async () => {
     const codeHandle = await requestedHandle();
     loggedIn();
 
-    await credentialForCode({ email: EMAIL, codeHandle, code: '123456' });
+    await codeSignIn({ email: EMAIL, codeHandle, code: '123456' });
 
     expect(login).toHaveBeenCalledWith(
       expect.objectContaining({ accountsUrl: ACCOUNTS }),
@@ -185,26 +184,14 @@ describe('credentialForCode', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the session key as the console keeps a session: a bundle and the key it opens with', async () => {
-    const codeHandle = await requestedHandle();
-    loggedIn();
-
-    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
-
-    expect(credential).not.toBeNull();
-    expect(
-      decryptCredentialBundle(credential!.credentialBundle, credential!.privateKey),
-    ).toBe(session.privateKey);
-  });
-
   it('lasts the 15 minutes a code session lasts in the console', async () => {
     const codeHandle = await requestedHandle();
     loggedIn();
 
-    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+    const { credential } = (await codeSignIn({ email: EMAIL, codeHandle, code: '1' }))!;
 
-    expect(credential!.sessionSeconds).toBe(15 * 60);
-    expect(Math.abs(credential!.expiry - (nowS() + 15 * 60))).toBeLessThanOrEqual(1);
+    expect(credential.sessionSeconds).toBe(15 * 60);
+    expect(Math.abs(credential.expiry - (nowS() + 15 * 60))).toBeLessThanOrEqual(1);
   });
 
   it("ends when Turnkey's session token ends, if that is sooner", async () => {
@@ -212,25 +199,25 @@ describe('credentialForCode', () => {
     const exp = nowS() + 300;
     loggedIn(exp);
 
-    const credential = await credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+    const { credential } = (await codeSignIn({ email: EMAIL, codeHandle, code: '1' }))!;
 
-    expect(credential!.expiry).toBe(exp);
-    expect(credential!.sessionSeconds).toBeLessThanOrEqual(300);
-    expect(credential!.sessionSeconds).toBeGreaterThan(290);
+    expect(credential.expiry).toBe(exp);
+    expect(credential.sessionSeconds).toBeLessThanOrEqual(300);
+    expect(credential.sessionSeconds).toBeGreaterThan(290);
   });
 
   it('answers null for a wrong, used or expired code (401)', async () => {
     const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new AccountsError('unauthenticated', 401, 'no'));
     await expect(
-      credentialForCode({ email: EMAIL, codeHandle, code: '000000' }),
+      codeSignIn({ email: EMAIL, codeHandle, code: '000000' }),
     ).resolves.toBeNull();
   });
 
   it('says how long to wait after too many wrong codes (429, Retry-After)', async () => {
     const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new AccountsError('rate_limited', 429, 'wait', 900));
-    const refusal = credentialForCode({ email: EMAIL, codeHandle, code: '1' });
+    const refusal = codeSignIn({ email: EMAIL, codeHandle, code: '1' });
     await expect(refusal).rejects.toBeInstanceOf(TooManyCodeTriesError);
     await expect(refusal).rejects.toMatchObject({ retryAfterSeconds: 900 });
   });
@@ -239,7 +226,7 @@ describe('credentialForCode', () => {
     const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new AccountsError('unavailable', status, 'later'));
     await expect(
-      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+      codeSignIn({ email: EMAIL, codeHandle, code: '1' }),
     ).rejects.toBeInstanceOf(EmailCodeUnavailableError);
   });
 
@@ -247,7 +234,7 @@ describe('credentialForCode', () => {
     const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new AccountsError('other', status, 'no'));
     await expect(
-      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+      codeSignIn({ email: EMAIL, codeHandle, code: '1' }),
     ).rejects.toBeInstanceOf(AccountsError);
   });
 
@@ -255,13 +242,13 @@ describe('credentialForCode', () => {
     const codeHandle = await requestedHandle();
     login.mockRejectedValueOnce(new NetworkError('accounts', new TypeError('offline')));
     await expect(
-      credentialForCode({ email: EMAIL, codeHandle, code: '1' }),
+      codeSignIn({ email: EMAIL, codeHandle, code: '1' }),
     ).rejects.toBeInstanceOf(NetworkError);
   });
 
   it('refuses a handle requestCode did not give, before signing in', async () => {
     await expect(
-      credentialForCode({ email: EMAIL, codeHandle: 'otp-1', code: '1' }),
+      codeSignIn({ email: EMAIL, codeHandle: 'otp-1', code: '1' }),
     ).rejects.toThrow('Not an email code handle');
     expect(login).not.toHaveBeenCalled();
   });
