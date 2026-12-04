@@ -201,6 +201,12 @@ describe('POST /api/auth/session', () => {
     ['an empty account session', { ...body, accountSession: '' }],
     ['an account session that is not a string', { ...body, accountSession: 42 }],
     ['an oversized account session', { ...body, accountSession: 'x'.repeat(4097) }],
+    ['an account session that is not a JWT', { ...body, accountSession: 'not-a-jwt' }],
+    ['an account session with a newline', { ...body, accountSession: 'tk.session\njwt' }],
+    [
+      'an account session outside Latin-1',
+      { ...body, accountSession: 'tk.session.jwt\u20ac' },
+    ],
   ])('refuses %s', async (_name, payload) => {
     const res = await session(post('/api/auth/session', payload));
     expect(res.status).toBe(400);

@@ -453,6 +453,26 @@ describe('proxy never lets an unverified token through', () => {
     expect(api.status).toBe(401);
   });
 
+  // The account-session cookie is the browser's to write. One no header can
+  // carry (a newline, a character outside Latin-1) must end the session, not
+  // fail the lookup into the ?error= pass below.
+  it.each([
+    ['a newline', 'tk.session%0Ajwt'],
+    ['a character outside Latin-1', 'tk.session.jwt%E2%82%AC'],
+  ])(
+    'ends a session whose account-session cookie has %s, even on an ?error= page',
+    async (_name, cookie) => {
+      const res = await run(
+        request('/app?error=true', signedIn({ [ACCOUNT_COOKIE]: cookie })),
+      );
+      expect(isPassThrough(res)).toBe(false);
+      expect(res.headers.get('location')).toBe('https://console.test/sign-in');
+      expect(cleared(res, ACCOUNT_COOKIE)).toBe(true);
+      expect(cleared(res, 'session-token')).toBe(true);
+      expect(meCalls()).toHaveLength(0);
+    },
+  );
+
   it('still lets a verified session past a failed lookup on an ?error= page', async () => {
     (getUserByToken as jest.Mock).mockRejectedValue(new AxiosError('Network Error'));
     const res = await run(request('/app?error=true', signedIn()));

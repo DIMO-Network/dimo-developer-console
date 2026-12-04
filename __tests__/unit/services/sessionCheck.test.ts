@@ -4,6 +4,12 @@
 jest.mock('@/services/user', () => ({ getUserByToken: jest.fn() }));
 // middlewareUtils (read below for its exports) imports jose (ESM) at load time.
 jest.mock('jose', () => ({ createRemoteJWKSet: jest.fn(), jwtVerify: jest.fn() }));
+// The real SDK, which a test can make throw what it throws before sending.
+jest.mock('@dimo-network/transactions/accounts', () => {
+  const actual = jest.requireActual('@dimo-network/transactions/accounts');
+  return { ...actual, getMeWithSession: jest.fn(actual.getMeWithSession) };
+});
+import { getMeWithSession, UsageError } from '@dimo-network/transactions/accounts';
 import { getUserByToken } from '@/services/user';
 import { ACCOUNT_LOOKUP_TIMEOUT_MS, checkSession } from '@/services/sessionCheck';
 
@@ -130,6 +136,49 @@ describe('checkSession', () => {
       });
     },
   );
+
+  // The cookie is the browser's to write: one that isn't a JWT (a newline, a
+  // character outside Latin-1, which no header can carry) is no session, and
+  // must not reach the proxy's error path, which lets ?error= pages through.
+  it.each([
+    ['a newline', 'tk.session\njwt'],
+    ['a character outside Latin-1', 'tk.session.jwt\u20ac'],
+    ['a non-Latin-1 part', 'tk.\u4e2d.jwt'],
+    ['no JWT shape', 'not-a-jwt'],
+    ['an extra part', 'tk.session.jwt.extra'],
+  ])(
+    'ends a session whose account session has %s, asking no one',
+    async (_name, cookie) => {
+      await expect(checkSession('jwt', cookie)).resolves.toEqual({ status: 'ended' });
+      expect(getUserByToken).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([400, 422])(
+    'ends a session whose account session accounts refuses as malformed (%i)',
+    async (status) => {
+      fetchMock.mockResolvedValue(answer(status, { error: { code: 'bad_request' } }));
+      await expect(checkSession('jwt', ACCOUNT_SESSION)).resolves.toEqual({
+        status: 'ended',
+      });
+    },
+  );
+
+  it("ends a session the SDK won't send (UsageError)", async () => {
+    (getMeWithSession as jest.Mock).mockRejectedValueOnce(
+      new UsageError('session_required', 'a session is required'),
+    );
+    await expect(checkSession('jwt', ACCOUNT_SESSION)).resolves.toEqual({
+      status: 'ended',
+    });
+  });
+
+  // Too many requests, or accounts down: not a verdict on the session.
+  it.each([429, 500, 502, 503])("leaves %i to the proxy's error path", async (status) => {
+    fetchMock.mockResolvedValue(answer(status, { error: { code: 'unavailable' } }));
+    await expect(checkSession('jwt', ACCOUNT_SESSION)).rejects.toThrow();
+  });
 
   it("ends a session whose account session is another person's account", async () => {
     fetchMock.mockResolvedValue(answer(200, me({ email: 'someone@else.test' })));

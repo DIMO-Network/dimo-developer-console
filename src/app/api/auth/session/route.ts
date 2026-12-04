@@ -9,6 +9,7 @@ import { saveToken } from '@/actions/user';
 import { PASSKEY_SESSION_SECONDS } from '@/config/sessionLengths';
 import { cookieName } from '@/services/dimoDevAPI';
 import { ACCOUNT_SESSION_COOKIE, SESSION_VERDICT_COOKIE } from '@/utils/middlewareUtils';
+import { isJwtShaped } from '@/utils/jwtShape';
 import {
   authFailed,
   badRequest,
@@ -61,7 +62,9 @@ export const POST = async (request: NextRequest) => {
     sessionSeconds > PASSKEY_SESSION_SECONDS ||
     typeof accountSession !== 'string' ||
     !accountSession ||
-    accountSession.length > MAX_ACCOUNT_SESSION_LENGTH
+    accountSession.length > MAX_ACCOUNT_SESSION_LENGTH ||
+    // As the proxy's check: anything but a JWT is no account session.
+    !isJwtShaped(accountSession)
   ) {
     return badRequest(
       'A signed challenge, a session length and an account session are required',

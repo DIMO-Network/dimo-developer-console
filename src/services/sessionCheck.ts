@@ -1,11 +1,13 @@
 import {
   AccountsError,
   getMeWithSession,
+  UsageError,
   type MeResponse,
 } from '@dimo-network/transactions/accounts';
 import { accountsSdkConfig } from '@/services/accountsSdk';
 import { getUserByToken } from '@/services/user';
 import { LoggedUser } from '@/utils/loggedUser';
+import { isJwtShaped } from '@/utils/jwtShape';
 
 // Navigations without a fresh session verdict wait on this lookup. Edge stopped the
 // middleware at about 25 seconds; a Node function would wait out the client's minutes.
@@ -14,14 +16,22 @@ export const ACCOUNT_LOOKUP_TIMEOUT_MS = 25_000;
 export type SessionCheck =
   | { status: 'ok' }
   // The session can't be used: it has no account session (one from before the
-  // console moved to accounts v2), accounts refuses it (expired, or no account
-  // any more), or it is another person's account. The person signs in again.
+  // console moved to accounts v2) or one that isn't a JWT, accounts refuses it
+  // (expired, malformed, or no account any more), or it is another person's
+  // account. The person signs in again.
   | { status: 'ended' }
   | { status: 'unfinished'; missingFlow: string };
 
-// accounts' answers that say the account session is no good, not that accounts
-// failed: 401 (a bad or expired session), 403, 404 (no account for it).
-const REFUSED = new Set([401, 403, 404]);
+// Answers that say the account session is no good, not that accounts failed:
+// every 4xx from accounts (a bad, expired or malformed session, no account for
+// it) but 429, too many requests; and the SDK's UsageError, refusing to send
+// it. Anything else goes to the proxy's error path.
+const refusesSession = (error: unknown): boolean =>
+  error instanceof UsageError ||
+  (error instanceof AccountsError &&
+    error.status >= 400 &&
+    error.status < 500 &&
+    error.status !== 429);
 
 const sameEmail = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -38,7 +48,7 @@ export const checkSession = async (
   accountSession: string | undefined,
   budgetMs?: number,
 ): Promise<SessionCheck> => {
-  if (!accountSession) return { status: 'ended' };
+  if (!accountSession || !isJwtShaped(accountSession)) return { status: 'ended' };
   const deadline = budgetMs === undefined ? undefined : Date.now() + budgetMs;
   // Past the deadline nothing more is sent: a request bound to fail at once
   // is only load on the service.
@@ -56,9 +66,7 @@ export const checkSession = async (
       accountSession,
     );
   } catch (error) {
-    if (error instanceof AccountsError && REFUSED.has(error.status)) {
-      return { status: 'ended' };
-    }
+    if (refusesSession(error)) return { status: 'ended' };
     throw error;
   }
   if (!sameEmail(account.email, user.email)) return { status: 'ended' };
