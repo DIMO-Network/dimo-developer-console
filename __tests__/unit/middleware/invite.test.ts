@@ -20,7 +20,6 @@ jest.mock('@/services/user', () => ({
     throw new Error('console-api is down');
   }),
 }));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 import { proxy } from '@/proxy';
 
 const TOKEN = 'Qm9vdHN0cmFwX3Rva2VuX2Zvcl90ZXN0aW5nXzEyMzQ1Ng';

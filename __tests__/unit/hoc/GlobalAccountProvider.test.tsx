@@ -43,7 +43,11 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     onStale,
     onSignOut,
   }: {
-    account: { email: string; subOrganizationId: string };
+    account: {
+      email: string;
+      subOrganizationId: string;
+      hasPasskey: boolean;
+    };
     onRenewed: () => void;
     onStale: () => void;
     onSignOut: () => void;
@@ -52,6 +56,8 @@ jest.mock('@/components/SessionExpiredDialog', () => ({
     return (
       <div role="dialog">
         <p>{`expired: ${account.email} ${account.subOrganizationId}`}</p>
+        <p>{`passkey: ${account.hasPasskey}`}</p>
+        {'did' in account && <p>moved</p>}
         <button onClick={onRenewed}>renewed</button>
         <button onClick={onStale}>stale</button>
         <button onClick={onSignOut}>sign out</button>
@@ -92,6 +98,7 @@ const store = (over = {}) => {
     token: 'bundle-1',
     eKey: 'key-1',
     expiry: nowS() + 600,
+    hasPasskey: true,
     ...over,
   };
   localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -238,6 +245,31 @@ describe('withGlobalAccounts across tabs', () => {
     stillSignedIn(other);
     // The page stays mounted but shows no account data behind the dialog.
     expect(screen.getByText('a@b.co')).not.toBeVisible();
+  });
+
+  // What GET /v2/me said at sign-in: the dialog asks no lookup.
+  it.each([true, false])(
+    'hands the dialog whether the account has a passkey (%s), from the session',
+    async (hasPasskey) => {
+      jest.useFakeTimers({ now: T0 });
+      store({ expiry: nowS() + 60, hasPasskey });
+      render(<Page />);
+      await screen.findByText('a@b.co');
+      act(() => {
+        jest.advanceTimersByTime(61_000);
+      });
+      expect(await screen.findByText(expiredFor())).toBeInTheDocument();
+      expect(screen.getByText(`passkey: ${hasPasskey}`)).toBeInTheDocument();
+      expect(screen.queryByText('moved')).toBeNull();
+    },
+  );
+
+  // Its server session has no account session either: one sign-in again.
+  it('signs out a session from before the move to accounts v2', async () => {
+    store({ hasPasskey: undefined });
+    render(<Page />);
+    await waitFor(() => expect(endSession).toHaveBeenCalled());
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
   it('renewing in this tab closes the dialog, refetches, and waits for the new expiry', async () => {

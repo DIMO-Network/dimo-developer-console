@@ -12,13 +12,15 @@ import { useTranslations } from 'next-intl';
 
 interface IProps {
   handleLogin: (email: string) => Promise<void>;
+  // Passkey sign-in, with no email; absent where this browser can't use one.
+  handlePasskeyLogin?: () => void;
 }
 
 interface EmailLoginFormInputs {
   email: string;
 }
 
-export const SignInMethodForm: FC<IProps> = ({ handleLogin }) => {
+export const SignInMethodForm: FC<IProps> = ({ handleLogin, handlePasskeyLogin }) => {
   const t = useTranslations('sign-in');
   const tCommon = useTranslations('common');
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -87,6 +89,16 @@ export const SignInMethodForm: FC<IProps> = ({ handleLogin }) => {
           <div className="divider"></div>
         </div>
         <div className="sign-in__buttons">
+          {handlePasskeyLogin && (
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={handlePasskeyLogin}
+              disabled={isLoading}
+            >
+              {t('passkey.title')}
+            </Button>
+          )}
           <SignInButtons disabled={false} onCTA={handleExternalAuth} />
         </div>
         <div className="sign-in__extra-links">

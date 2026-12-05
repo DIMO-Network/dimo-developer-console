@@ -8,17 +8,29 @@
     "emailPlaceholder": "email@address.com",
     "sendFailed": "Something went wrong while sending the email"
   },
-  "checkEmail": {
-    "title": "Click the link in your email",
-    "hint": "Not seeing an email? Check your spam folder or resend code.",
-    "resend": "Resend code",
-    "resent": "Recovery code successfully resent.",
-    "resendFailed": "Something went wrong while sending the recovery code."
+  "code": {
+    "title": "Enter the code from your email",
+    "sent": "We sent a 6-digit code to {email}.",
+    "label": "Code",
+    "hint": "Not seeing an email? Check your spam folder or send a new code.",
+    "resend": "Send a new code",
+    "resent": "We sent a new code.",
+    "resendFailed": "Couldn't send a new code. Try again.",
+    "invalid": "That code didn't work. Check it and try again.",
+    "checkFailed": "Couldn't check that code. Try again.",
+    "resendIn": "Send a new code in {seconds}s"
   },
   "rewire": {
     "title": "Let's get you back in",
     "body": "A passkey is the fastest and most secure way to sign in to DIMO.",
     "progress": "Rewriting your passkey...",
-    "success": "Passkey rewired successfully"
+    "success": "Passkey rewired successfully",
+    "failed": "Couldn't set up your new passkey. Try again, or start over.",
+    "saveFailed": "Couldn't save your new passkey. Your device may keep one that doesn't sign you in; you can delete it. Try again, or start over.",
+    "needsSupport": "Couldn't save your new passkey. Your device may keep one that doesn't sign you in; you can delete it. Please contact developer support.",
+    "noAccount": "There's no DIMO account for this email to recover.",
+    "expired": "That took too long. Start over for a new code.",
+    "tryAgain": "Try again",
+    "startOver": "Start over"
   }
 }

@@ -9,20 +9,29 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import {
   emailCodeCredential,
-  passkeyCredential,
+  forgetProvenCode,
+  passkeySignIn,
   renewConsoleSession,
   sendEmailCode,
   SignedInElsewhereError,
   type ConsoleAccount,
   type TurnkeyCredential,
 } from '@/services/consoleSignIn';
-import { getUserSubOrganization } from '@/services/globalAccount';
+import {
+  AccountNeedsSupportError,
+  errorName,
+  NoAccountForEmailError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
+import { passkeySignInConfigured } from '@/services/accountsSdk';
 import { usePasskey } from '@/hooks/usePasskey';
 import { isUnexpectedFailure, reportUnexpected } from '@/utils/upstreamErrors';
 
 const RESEND_AFTER_SECONDS = 30;
-// Past this, the dialog offers the email code without waiting for the lookup.
-const LOOKUP_TIMEOUT_MS = 5_000;
 
 // Message keys in the common namespace; the error state holds one and the
 // dialog translates it.
@@ -33,6 +42,8 @@ export const SEND_FAILED = 'sessionExpired.errors.sendFailed';
 export const RENEW_FAILED = 'sessionExpired.errors.renewFailed';
 export const START_AGAIN = 'sessionExpired.errors.startAgain';
 export const SIGNED_IN_ELSEWHERE = 'sessionExpired.errors.signedInElsewhere';
+export const OTHER_ACCOUNT = 'sessionExpired.errors.otherAccount';
+export const CODE_OTHER_ACCOUNT = 'sessionExpired.errors.codeOtherAccount';
 
 // A proven key with less left than this is not worth renewing with: the new
 // session keeps the key's expiry.
@@ -63,7 +74,8 @@ export const SessionExpiredDialog: FC<Props> = ({
   onSignOut,
 }) => {
   const t = useTranslations('common');
-  const [hasPasskey, setHasPasskey] = useState<boolean | null>(null);
+  // What GET /v2/me said at the sign-in: no lookup by email.
+  const { hasPasskey } = account;
   // Like the sign-in page: a passkey only where this browser can use one.
   const { isPasskeyAvailable } = usePasskey();
   const [otpId, setOtpId] = useState<string | null>(null);
@@ -73,6 +85,13 @@ export const SessionExpiredDialog: FC<Props> = ({
   // no passkey prompt opens for an account on its way out.
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Why a code couldn't be sent or checked, already translated, when accounts
+  // said (too many tries, or codes unavailable). Shown in place of `error`.
+  const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  // accounts won't sign this account in until developer support sorts it out
+  // (AccountNeedsSupportError): the message stays, and only sign-out is left.
+  const [needsSupport, setNeedsSupport] = useState(false);
+  const codeErrorMessage = useEmailCodeErrorMessage();
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   // A key the user already proved (passkey or code) whose renewal failed
@@ -88,17 +107,6 @@ export const SessionExpiredDialog: FC<Props> = ({
     closing.current = controller;
     return () => controller.abort();
   }, []);
-
-  useEffect(() => {
-    let current = true;
-    getUserSubOrganization(account.email, { timeout: LOOKUP_TIMEOUT_MS })
-      .then((found) => current && setHasPasskey(!!found?.hasPasskey))
-      // An email code works for every account.
-      .catch(() => current && setHasPasskey(false));
-    return () => {
-      current = false;
-    };
-  }, [account.email]);
 
   // The resend countdown, until it reaches zero.
   const waiting = !!otpId && now - sentAt < RESEND_AFTER_SECONDS * 1000;
@@ -137,6 +145,7 @@ export const SessionExpiredDialog: FC<Props> = ({
   const run = async (step: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setCodeProblem(null);
     try {
       await step();
     } finally {
@@ -156,6 +165,7 @@ export const SessionExpiredDialog: FC<Props> = ({
     setOtpId(null);
     setCode('');
     setError(null);
+    setCodeProblem(null);
   };
 
   const tryAgain = () =>
@@ -168,20 +178,36 @@ export const SessionExpiredDialog: FC<Props> = ({
       setError(START_AGAIN);
     });
 
+  // The passkey prompt lists every DIMO passkey on the device: Turnkey finds
+  // the chosen one's account (STAMP_LOGIN against the parent org), which must
+  // be this one.
   const withPasskey = () =>
     run(async () => {
-      let credential: TurnkeyCredential | null;
+      let credential: TurnkeyCredential;
       try {
-        credential = await passkeyCredential(account.subOrganizationId);
+        const signedIn = await passkeySignIn();
+        if (signedIn.account.subOrganizationId !== account.subOrganizationId) {
+          setError(OTHER_ACCOUNT);
+          return;
+        }
+        credential = signedIn.credential;
       } catch (passkeyError) {
         // NotAllowedError: the user closed the prompt or it timed out.
-        if ((passkeyError as Error)?.name !== 'NotAllowedError') {
+        // UnknownPasskeyError: not a DIMO account's passkey.
+        const name = (passkeyError as Error)?.name;
+        if (
+          name !== 'NotAllowedError' &&
+          !(passkeyError instanceof UnknownPasskeyError) &&
+          isReportableCodeError(passkeyError)
+        ) {
           captureException(passkeyError);
         }
-        credential = null;
-      }
-      if (!credential) {
-        setError(PASSKEY_FAILED);
+        // Too many requests, an outage, or an account only developer support
+        // can sign in, on the account lookup after the prompt.
+        const problem = codeErrorMessage(passkeyError);
+        if (problem) setCodeProblem(problem);
+        else setError(PASSKEY_FAILED);
+        if (passkeyError instanceof AccountNeedsSupportError) setNeedsSupport(true);
         return;
       }
       await renew(credential);
@@ -195,17 +221,19 @@ export const SessionExpiredDialog: FC<Props> = ({
         setSentAt(Date.now());
         setNow(Date.now());
       } catch (sendError) {
-        captureException(sendError);
-        setError(SEND_FAILED);
+        if (isReportableCodeError(sendError)) captureException(sendError);
+        const problem = codeErrorMessage(sendError);
+        if (problem) setCodeProblem(problem);
+        else setError(SEND_FAILED);
       }
     });
 
   const withCode = () =>
     run(async () => {
       if (!otpId) return;
-      let credential: TurnkeyCredential | null;
+      let signedIn: Awaited<ReturnType<typeof emailCodeCredential>>;
       try {
-        credential = await emailCodeCredential({
+        signedIn = await emailCodeCredential({
           email: account.email,
           otpId,
           otp: code,
@@ -213,23 +241,47 @@ export const SessionExpiredDialog: FC<Props> = ({
       } catch (codeError) {
         // A refusal is a wrong or used code, nothing to report. Anything else
         // (no answer, a 5xx) is not the code's fault: say so, and report it.
+        // Too many tries, or codes unavailable: not the code's fault either.
+        // No account for the email any more: say the code couldn't be checked.
+        // Its proof (the session's private key) stays in memory for a sign-up
+        // this dialog never makes: forget it.
+        if (codeError instanceof NoAccountForEmailError) {
+          await forgetProvenCode(account.email);
+          reportUnexpected(new Error(`Session renewal: ${errorName(codeError)}`));
+          setError(CODE_CHECK_FAILED);
+          return;
+        }
+        const problem = codeErrorMessage(codeError);
+        if (problem) {
+          if (isReportableCodeError(codeError)) reportUnexpected(codeError);
+          setCodeProblem(problem);
+          if (codeError instanceof AccountNeedsSupportError) setNeedsSupport(true);
+          return;
+        }
         if (isUnexpectedFailure(codeError)) {
           reportUnexpected(codeError);
           setError(CODE_CHECK_FAILED);
           return;
         }
-        credential = null;
+        signedIn = null;
       }
-      if (!credential) {
+      if (!signedIn) {
         setError(CODE_FAILED);
         return;
       }
-      await renew(credential);
+      // As with the passkey: the code went to this account's email, but the
+      // session it opened must be this account's too.
+      if (signedIn.subOrganizationId !== account.subOrganizationId) {
+        setError(CODE_OTHER_ACCOUNT);
+        return;
+      }
+      await renew(signedIn.credential);
     });
 
   const resendIn = Math.max(0, RESEND_AFTER_SECONDS - Math.floor((now - sentAt) / 1000));
 
   const choices = () => {
+    if (needsSupport) return null;
     if (proven) {
       return (
         <>
@@ -284,8 +336,8 @@ export const SessionExpiredDialog: FC<Props> = ({
         </form>
       );
     }
-    if (hasPasskey === null || isPasskeyAvailable === null) return null;
-    if (hasPasskey && isPasskeyAvailable) {
+    if (isPasskeyAvailable === null) return null;
+    if (hasPasskey && isPasskeyAvailable && passkeySignInConfigured()) {
       return (
         <>
           <Button loading={busy} disabled={signingOut} onClick={() => void withPasskey()}>
@@ -326,9 +378,9 @@ export const SessionExpiredDialog: FC<Props> = ({
           </p>
         )}
         {choices()}
-        {error && (
+        {(codeProblem || error) && (
           <p role="alert" className="text-body-sm text-negative">
-            {t(error)}
+            {codeProblem ?? t(error!)}
           </p>
         )}
         {/* Always available: a hung request must not trap the user here. */}

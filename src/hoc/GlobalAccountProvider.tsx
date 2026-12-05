@@ -22,6 +22,7 @@ import {
   onSessionChange,
   readSession,
   RESOLVED_ACCOUNT_KEY,
+  type StoredSession,
 } from '@/utils/globalAccountSession';
 import { SessionExpiredDialog } from '@/components/SessionExpiredDialog';
 import { signOutOnServer, type ConsoleAccount } from '@/services/consoleSignIn';
@@ -43,6 +44,14 @@ type ResolvedAccount = Pick<
   IUserSession,
   'subOrganizationId' | 'walletAddress' | 'smartContractAddress'
 >;
+
+// The account whose session ran out, for SessionExpiredDialog: whether it has
+// a passkey is what GET /v2/me said at its sign-in.
+const expiredAccount = (session: StoredSession): ConsoleAccount => ({
+  email: session.email,
+  subOrganizationId: session.subOrganizationId,
+  hasPasskey: session.hasPasskey,
+});
 
 // Only for a remount: on the first render after a page load rememberedUser is
 // always null, so the server render and hydration agree.
@@ -96,7 +105,7 @@ export const withGlobalAccounts = <P extends object>(
       setExpired((open) =>
         open?.subOrganizationId === session.subOrganizationId
           ? open
-          : { email: session.email, subOrganizationId: session.subOrganizationId },
+          : expiredAccount(session),
       );
     };
 

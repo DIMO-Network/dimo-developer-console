@@ -8,7 +8,8 @@ import { getDimoToken } from '@/actions/dimoAuth';
 import { saveToken } from '@/actions/user';
 import { PASSKEY_SESSION_SECONDS } from '@/config/sessionLengths';
 import { cookieName } from '@/services/dimoDevAPI';
-import { SESSION_VERDICT_COOKIE } from '@/utils/middlewareUtils';
+import { ACCOUNT_SESSION_COOKIE, SESSION_VERDICT_COOKIE } from '@/utils/middlewareUtils';
+import { isJwtShaped } from '@/utils/jwtShape';
 import {
   authFailed,
   badRequest,
@@ -18,6 +19,8 @@ import {
 } from '../sameOrigin';
 
 const FINGERPRINT = /^[0-9a-f]{64}$/;
+// A Turnkey session JWT is well under this; a cookie holds 4 KB at most.
+const MAX_ACCOUNT_SESSION_LENGTH = 4096;
 
 // Names one exact session token without giving it to the browser: the renewal
 // that set a cookie can later take back that cookie, and no other.
@@ -39,12 +42,15 @@ const walletOf = (token: string | undefined): string | null => {
 // cookie, the second half of signing in again from a session-expired dialog.
 // The token never reaches the browser, only its fingerprint, for taking the
 // cookie back. The cookie lasts `sessionSeconds`, the time the session key has
-// left (at most a passkey session). A cookie another wallet holds is not
-// replaced (409): that account signed in meanwhile.
+// left (at most a passkey session). `accountSession` is the new sign-in's
+// Turnkey session JWT, kept beside it for the proxy's check (saveToken). A
+// cookie another wallet holds is not replaced (409): that account signed in
+// meanwhile.
 export const POST = async (request: NextRequest) => {
   const refused = refuseCrossSite(request);
   if (refused) return refused;
-  const { state, signedChallenge, sessionSeconds } = await readJson(request);
+  const { state, signedChallenge, sessionSeconds, accountSession } =
+    await readJson(request);
   if (
     typeof state !== 'string' ||
     !state ||
@@ -53,9 +59,16 @@ export const POST = async (request: NextRequest) => {
     typeof sessionSeconds !== 'number' ||
     !Number.isInteger(sessionSeconds) ||
     sessionSeconds < 1 ||
-    sessionSeconds > PASSKEY_SESSION_SECONDS
+    sessionSeconds > PASSKEY_SESSION_SECONDS ||
+    typeof accountSession !== 'string' ||
+    !accountSession ||
+    accountSession.length > MAX_ACCOUNT_SESSION_LENGTH ||
+    // As the proxy's check: anything but a JWT is no account session.
+    !isJwtShaped(accountSession)
   ) {
-    return badRequest('A signed challenge and a session length are required');
+    return badRequest(
+      'A signed challenge, a session length and an account session are required',
+    );
   }
   let accessToken: string;
   try {
@@ -78,7 +91,7 @@ export const POST = async (request: NextRequest) => {
       409,
     );
   }
-  await saveToken(accessToken, sessionSeconds);
+  await saveToken(accessToken, sessionSeconds, accountSession);
   return respond({ ok: true, cookie: fingerprintOf(accessToken) });
 };
 
@@ -99,6 +112,7 @@ export const DELETE = async (request: NextRequest) => {
     return respond({ cleared: false });
   }
   jar.delete(cookieName);
+  jar.delete(ACCOUNT_SESSION_COOKIE);
   jar.delete(SESSION_VERDICT_COOKIE);
   return respond({ cleared: true });
 };

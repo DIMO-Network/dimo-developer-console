@@ -219,6 +219,7 @@ describe('Menu Logout', () => {
         token: 'bundle-1',
         eKey: 'key-1',
         expiry: Math.floor(Date.now() / 1000) + 600,
+        hasPasskey: true,
       }),
     );
     other = fake.otherTab();

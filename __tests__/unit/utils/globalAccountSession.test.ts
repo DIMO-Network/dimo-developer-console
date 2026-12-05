@@ -10,6 +10,7 @@ const session = (over = {}) => ({
   token: 'tok',
   eKey: 'key-1',
   expiry: future(),
+  hasPasskey: true,
   ...over,
 });
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -45,6 +46,17 @@ describe('globalAccountSession', () => {
       ['a string expiry', JSON.stringify(session({ expiry: '9' }))],
     ])('returns null for a malformed entry (%s)', (_n, raw) => {
       localStorage.setItem(mod.SESSION_KEY, raw);
+      expect(mod.readSession()).toBeNull();
+    });
+
+    // Before the console moved to accounts v2, a session had no hasPasskey (from
+    // GET /v2/me), and the server keeps no account session for it either: it is
+    // no session, and the person signs in again once.
+    it('returns null for a session from before the move to accounts v2', () => {
+      localStorage.setItem(
+        mod.SESSION_KEY,
+        JSON.stringify({ ...session(), hasPasskey: undefined }),
+      );
       expect(mod.readSession()).toBeNull();
     });
 

@@ -2,21 +2,25 @@
 import './View.css';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import {
-  CheckEmail,
   EmailRecoveryForm,
+  RecoveryCode,
   RewirePasskey,
 } from '@/app/email-recovery/components';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import { IPasskeyRecoveryState } from '@/types/auth';
+import {
+  EMPTY_RECOVERY,
+  RecoveryFlowContext,
+  type RecoveryFlow,
+} from '@/app/email-recovery/components/RecoveryFlowContext';
+import { useRouter } from 'next/navigation';
+import { useCallback, useMemo, useState } from 'react';
 
 const emailRecoveryFlows = {
   'email-form': {
     Component: EmailRecoveryForm,
     order: 1,
   },
-  'check-email': {
-    Component: CheckEmail,
+  'enter-code': {
+    Component: RecoveryCode,
     order: 2,
   },
   'rewire-passkey': {
@@ -27,20 +31,29 @@ const emailRecoveryFlows = {
 
 export const View = () => {
   useErrorHandler();
-  const searchParams = useSearchParams();
   const router = useRouter();
-  const [currentState, setCurrentState] = useState<Partial<IPasskeyRecoveryState>>({});
-  const currentFlow = searchParams.get('flow') ?? 'email-form';
-  const [flow, setFlow] = useState(currentFlow);
+  // Always from the email: recovery emails a code now, and the links older
+  // emails carry (?flow=rewire-passkey&token=...) open nothing.
+  const [flow, setFlow] = useState('email-form');
+  const [recovery, setRecovery] = useState<RecoveryFlow>(EMPTY_RECOVERY);
+  const updateRecovery = useCallback(
+    (next: Partial<RecoveryFlow>) => setRecovery((current) => ({ ...current, ...next })),
+    [],
+  );
+  const restart = useCallback(() => {
+    setRecovery(EMPTY_RECOVERY);
+    setFlow('email-form');
+  }, []);
+  const recoveryFlow = useMemo(
+    () => ({ recovery, updateRecovery, restart }),
+    [recovery, updateRecovery, restart],
+  );
   const { Component: EmailRecoveryFlow } =
     emailRecoveryFlows[flow as keyof typeof emailRecoveryFlows] ??
     emailRecoveryFlows['email-form'];
 
-  const handleNext = (actualFlow: string, state?: Partial<IPasskeyRecoveryState>) => {
-    setCurrentState({
-      ...currentState,
-      ...state,
-    });
+  // The steps hand on what they found through RecoveryFlowContext.
+  const handleNext = (actualFlow: string) => {
     const currentProcess =
       emailRecoveryFlows[actualFlow as keyof typeof emailRecoveryFlows];
     const processes = Object.keys(emailRecoveryFlows).reduce(
@@ -58,13 +71,13 @@ export const View = () => {
   };
 
   return (
-    <div className="email-recovery">
-      <div className="email-recovery__content">
-        {EmailRecoveryFlow && (
-          <EmailRecoveryFlow onNext={handleNext} state={currentState} />
-        )}
+    <RecoveryFlowContext.Provider value={recoveryFlow}>
+      <div className="email-recovery">
+        <div className="email-recovery__content">
+          {EmailRecoveryFlow && <EmailRecoveryFlow onNext={handleNext} />}
+        </div>
       </div>
-    </div>
+    </RecoveryFlowContext.Provider>
   );
 };
 

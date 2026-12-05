@@ -6,11 +6,11 @@ import { Anchor } from '@/components/Anchor';
 import { useAuth } from '@/hooks/useAuth';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { useMixPanel } from '@/hooks/useMixPanel';
+import { passkeySignInConfigured } from '@/services/accountsSdk';
 import { usePasskeyAvailability } from '@/hooks/usePasskeyAvailability';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { OtpInputForm, PasskeyLogin, SignInMethodForm } from '@/app/sign-in/components';
-import { getUserInformation } from '@/actions/user';
 import { isEmpty, isNull } from 'lodash';
 
 import './View.css';
@@ -24,35 +24,35 @@ enum SignInType {
 const SignInForm = ({
   type,
   handleLogin,
-  handlePasskeyRejected,
+  handlePasskeyLogin,
+  backToStart,
   currentEmail,
-  currentWallet,
 }: {
   type: SignInType;
   handleLogin: (email: string) => Promise<void>;
-  handlePasskeyRejected: (shouldFallback: boolean) => void;
+  handlePasskeyLogin?: () => void;
+  backToStart: () => void;
   currentEmail: string;
-  currentWallet: `0x${string}` | null;
 }): ReactNode => {
   switch (type) {
     case SignInType.OTP:
-      return <OtpInputForm currentEmail={currentEmail} currentWallet={currentWallet} />;
+      return <OtpInputForm currentEmail={currentEmail} backToStart={backToStart} />;
     case SignInType.PASSKEY:
+      return <PasskeyLogin backToStart={backToStart} />;
+    default:
       return (
-        <PasskeyLogin
-          handlePasskeyRejected={handlePasskeyRejected}
-          currentWallet={currentWallet}
+        <SignInMethodForm
+          handleLogin={handleLogin}
+          handlePasskeyLogin={handlePasskeyLogin}
         />
       );
-    default:
-      return <SignInMethodForm handleLogin={handleLogin} />;
   }
 };
 
 export const View = () => {
   const t = useTranslations('sign-in');
   useErrorHandler();
-  const { setUser, completeExternalAuth } = useAuth();
+  const { setEmail, completeExternalAuth } = useAuth();
   const { trackEvent } = useMixPanel();
   const { isPasskeyAvailable } = usePasskeyAvailability();
   const searchParams = useSearchParams();
@@ -62,71 +62,30 @@ export const View = () => {
   const [signInProcess, setSignInProcess] = useState<{
     email: string;
     signInType: SignInType;
-    currentWallet: `0x${string}` | null;
   }>({
     email: '',
     signInType: SignInType.NONE,
-    currentWallet: null,
   });
 
+  // Every email gets a code first, with nothing looked up: a new email signs
+  // up after it (OtpInputForm), and the code screen is the same for everyone.
   const handleLogin = async (email: string) => {
-    try {
-      const userInformation = await getUserInformation(email);
-
-      if (!userInformation) {
-        router.push(`/sign-up?email=${encodeURIComponent(email)}`);
-        return;
-      }
-
-      const { existsOnDevConsole, existsOnGlobalAccount } = userInformation;
-
-      if (!existsOnDevConsole && existsOnGlobalAccount) {
-        router.push(`/sign-up?email=${encodeURIComponent(email)}&hasGlobalAccount=true`);
-        return;
-      }
-
-      if (!existsOnGlobalAccount) {
-        toast.error(t('view.walletRestoreNeeded'));
-        return;
-      }
-
-      trackEvent('Sign In Attempt', {
-        'type': 'Internal Auth',
-        'distinct_id': email,
-        'Sign In Method': 'Email',
-      });
-
-      const { subOrganizationId, hasPasskey, currentWalletAddress } = userInformation;
-
-      setUser({
-        subOrganizationId: subOrganizationId,
-        email: email,
-      });
-
-      if (hasPasskey && isPasskeyAvailable) {
-        setSignInProcess({
-          email: email,
-          signInType: SignInType.PASSKEY,
-          currentWallet: currentWalletAddress,
-        });
-      } else {
-        setSignInProcess({
-          email: email,
-          signInType: SignInType.OTP,
-          currentWallet: currentWalletAddress,
-        });
-      }
-    } catch (error) {
-      Sentry.captureException(error);
-      toast.error(t('view.genericError'));
-    }
+    setEmail(email);
+    trackEvent('Sign In Attempt', {
+      'type': 'Internal Auth',
+      'distinct_id': email,
+      'Sign In Method': 'Email',
+    });
+    setSignInProcess({ email, signInType: SignInType.OTP });
   };
 
-  const handlePasskeyRejected = (shouldFallback: boolean) => {
-    setSignInProcess((signInProcess) => ({
-      ...signInProcess,
-      signInType: shouldFallback ? SignInType.OTP : SignInType.NONE,
-    }));
+  // A passkey needs no email: Turnkey finds its account.
+  const handlePasskeyLogin = () => {
+    setSignInProcess({ email: '', signInType: SignInType.PASSKEY });
+  };
+
+  const backToStart = () => {
+    setSignInProcess({ email: '', signInType: SignInType.NONE });
   };
 
   const handleExternalAuth = async (code: string) => {
@@ -165,8 +124,12 @@ export const View = () => {
           currentEmail={signInProcess.email}
           type={signInProcess.signInType}
           handleLogin={handleLogin}
-          handlePasskeyRejected={handlePasskeyRejected}
-          currentWallet={signInProcess.currentWallet}
+          handlePasskeyLogin={
+            isPasskeyAvailable && passkeySignInConfigured()
+              ? handlePasskeyLogin
+              : undefined
+          }
+          backToStart={backToStart}
         />
         <div className="sign-in__extra-links mt-6">
           <div className="flex flex-row">

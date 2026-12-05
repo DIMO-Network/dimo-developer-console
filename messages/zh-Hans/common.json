@@ -243,6 +243,8 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "无法确认您的通行密钥。请重试，或使用邮箱验证码。",
+      "otherAccount": "该通行密钥属于另一个账号。请重试，或使用邮箱验证码。",
+      "codeOtherAccount": "该验证码登录的是另一个账号。请退出登录，然后重新登录。",
       "codeFailed": "验证码无效。请检查后重试。",
       "codeCheckFailed": "无法验证该验证码。请重试。",
       "sendFailed": "无法发送验证码。请重试。",
@@ -742,6 +744,12 @@
     "loginFailed": "使用验证码登录失败",
     "resent": "新验证码已发送至您的邮箱",
     "resendFailed": "重新发送验证码失败",
-    "troubleLoggingIn": "登录遇到问题？<support>获取支持</support>"
+    "troubleLoggingIn": "登录遇到问题？<support>获取支持</support>",
+    "tooManyTries": "尝试次数过多。请等待几分钟后重试。",
+    "tooManyTriesFor": "尝试次数过多。请在{minutes}分钟后重试。",
+    "needsSupport": "我们无法登录此邮箱的账号。请联系开发者支持。",
+    "unavailable": "邮件验证码暂时不可用。请稍后重试。",
+    "sendFailed": "无法发送验证码。请重试。",
+    "resendIn": "{seconds}秒后可重新发送验证码"
   }
 }

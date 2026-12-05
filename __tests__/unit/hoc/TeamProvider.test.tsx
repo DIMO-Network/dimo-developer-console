@@ -85,6 +85,7 @@ const storeSession = (subOrganizationId: string) =>
       token: 'bundle-1',
       eKey: 'key-1',
       expiry: Math.floor(Date.now() / 1000) + 600,
+      hasPasskey: true,
     }),
   );
 const renderProvider = (child: React.ReactNode = <Probe />, client = new QueryClient()) =>

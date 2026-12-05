@@ -19,6 +19,7 @@
   "passkey": {
     "title": "Continuar con clave de acceso",
     "loginFailed": "No se pudo iniciar sesión con la clave de acceso",
+    "unknownPasskey": "Esta clave de acceso no pertenece a una cuenta de DIMO. Inicia sesión con tu correo.",
     "lostPasskey": "¿Perdiste tu clave de acceso? <recover>Recupérala con tu correo</recover>",
     "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>"
   }

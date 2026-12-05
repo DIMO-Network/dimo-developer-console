@@ -19,6 +19,7 @@
   "passkey": {
     "title": "使用通行密钥继续",
     "loginFailed": "使用通行密钥登录失败",
+    "unknownPasskey": "此通行密钥不属于任何 DIMO 账号。请使用邮箱登录。",
     "lostPasskey": "丢失了通行密钥？<recover>通过邮箱恢复</recover>",
     "troubleLoggingIn": "登录遇到问题？<support>获取支持</support>"
   }

@@ -22,28 +22,65 @@ jest.mock('@/app/sign-up/actions', () => ({
   createNewUser: jest.fn(),
   completeUserData: jest.fn(),
 }));
-jest.mock('@/config/turnkey', () => ({ passkeyClient: {} }));
-jest.mock('@/services/globalAccount', () => ({
-  initOtpLogin: jest.fn(),
-  otpLogin: jest.fn(),
+jest.mock('@/config/turnkey', () => ({
+  passkeyClient: { stampLogin: jest.fn(), createReadWriteSession: jest.fn() },
+}));
+jest.mock('@/services/emailCodeSession', () => ({
+  requestCode: jest.fn(),
+  codeSignIn: jest.fn(),
+  signUpWithProvenCode: jest.fn(),
+  hasProvenCode: jest.fn(),
+  forgetProvenCode: jest.fn(),
+}));
+jest.mock('@/services/accountSession', () => ({
+  passkeySession: jest.fn(),
+  accountForSession: jest.fn(),
+  accountForPasskeySession: jest.fn(),
 }));
 
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
 import { saveToken } from '@/actions/user';
 import { completeUserData, createNewUser } from '@/app/sign-up/actions';
+import { passkeyClient } from '@/config/turnkey';
 import {
+  emailCodeCredential,
+  emailCodeSignIn,
+  emailCodeSignUp,
+  forgetProvenCode as forgetCode,
+  hasProvenCode as hasCode,
+  passkeySignIn,
   renewConsoleSession,
+  sendEmailCode,
   SignedInElsewhereError,
   signOutOnServer,
+  storeConsoleSession,
 } from '@/services/consoleSignIn';
+import {
+  accountForPasskeySession,
+  accountForSession,
+  passkeySession,
+} from '@/services/accountSession';
+import {
+  codeSignIn,
+  forgetProvenCode,
+  hasProvenCode,
+  requestCode,
+  signUpWithProvenCode,
+} from '@/services/emailCodeSession';
+import { NoAccountForEmailError, UnknownPasskeyError } from '@/services/emailCodeErrors';
 import { SESSION_KEY } from '@/utils/globalAccountSession';
 
-const ACCOUNT = { email: 'sam@harness.dev', subOrganizationId: 'sub-sam' };
+const ACCOUNT = {
+  email: 'sam@harness.dev',
+  subOrganizationId: 'sub-sam',
+  hasPasskey: true,
+};
 const CREDENTIAL = {
   credentialBundle: 'bundle-new',
   privateKey: 'key-new',
   sessionSeconds: 1800,
   expiry: 1_900_000_000,
+  session: 'tk.session.jwt',
 };
 const storeSessionFor = (subOrganizationId: string) =>
   localStorage.setItem(
@@ -55,6 +92,7 @@ const storeSessionFor = (subOrganizationId: string) =>
       token: 'bundle-old',
       eKey: 'key-old',
       expiry: 1,
+      hasPasskey: true,
     }),
   );
 const stored = () => JSON.parse(localStorage.getItem(SESSION_KEY) ?? 'null');
@@ -71,6 +109,202 @@ const answer = (body: unknown, ok = true) => ({
 });
 // POST /api/auth/session names the cookie it set, for taking it back.
 const COOKIE = 'f'.repeat(64);
+
+const stampLogin = passkeyClient.stampLogin as jest.Mock;
+
+describe('passkeySignIn', () => {
+  // GET /v2/me as for a session just minted: a 401 there is no account for
+  // the passkey (accountForPasskeySession), not a session that ended.
+  it('opens a passkey session against the parent org, then reads the account with GET /v2/me', async () => {
+    (passkeySession as jest.Mock).mockResolvedValue(CREDENTIAL);
+    (accountForPasskeySession as jest.Mock).mockResolvedValue(ACCOUNT);
+
+    await expect(passkeySignIn()).resolves.toEqual({
+      credential: CREDENTIAL,
+      account: ACCOUNT,
+    });
+    expect(accountForPasskeySession).toHaveBeenCalledWith('tk.session.jwt');
+    expect(accountForSession).not.toHaveBeenCalled();
+    // Not the old STAMP_LOGIN against a sub-organization the v1 lookup named.
+    expect(stampLogin).not.toHaveBeenCalled();
+    expect(passkeyClient.createReadWriteSession).not.toHaveBeenCalled();
+  });
+
+  it("passes on a passkey that isn't a DIMO account's, reading nothing", async () => {
+    (passkeySession as jest.Mock).mockRejectedValue(new UnknownPasskeyError());
+    await expect(passkeySignIn()).rejects.toBeInstanceOf(UnknownPasskeyError);
+    expect(accountForPasskeySession).not.toHaveBeenCalled();
+  });
+});
+
+describe('email codes', () => {
+  it("sends the code through accounts' v2 route and hands back its handle", async () => {
+    (requestCode as jest.Mock).mockResolvedValue('handle-1');
+
+    await expect(sendEmailCode('sam@harness.dev')).resolves.toBe('handle-1');
+    expect(requestCode).toHaveBeenCalledWith('sam@harness.dev');
+  });
+
+  // The sub-org too: the session-expired dialog checks the code opened its account.
+  it('opens the session the code for that handle opens, with its sub-organization', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-sam',
+    });
+
+    await expect(
+      emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).resolves.toEqual({ credential: CREDENTIAL, subOrganizationId: 'sub-sam' });
+    expect(codeSignIn).toHaveBeenCalledWith({
+      email: 'sam@harness.dev',
+      codeHandle: 'handle-1',
+      code: '123456',
+    });
+  });
+
+  it('answers null for a code accounts refused', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue(null);
+    await expect(
+      emailCodeCredential({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
+    ).resolves.toBeNull();
+  });
+
+  it('an existing email: code, then signed in, then getMe', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-sam',
+    });
+    (accountForSession as jest.Mock).mockResolvedValue({
+      email: 'sam@harness.dev',
+      subOrganizationId: 'sub-sam',
+      hasPasskey: false,
+    });
+
+    await expect(
+      emailCodeSignIn({ email: 'Sam@Harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).resolves.toEqual({
+      credential: CREDENTIAL,
+      // The email as typed: the console account was made with it.
+      account: {
+        email: 'Sam@Harness.dev',
+        subOrganizationId: 'sub-sam',
+        hasPasskey: false,
+      },
+    });
+    expect(codeSignIn).toHaveBeenCalledWith({
+      email: 'Sam@Harness.dev',
+      codeHandle: 'handle-1',
+      code: '123456',
+    });
+    expect(accountForSession).toHaveBeenCalledWith('tk.session.jwt');
+  });
+
+  it('answers null for a code accounts refused, reading no account', async () => {
+    (codeSignIn as jest.Mock).mockResolvedValue(null);
+    await expect(
+      emailCodeSignIn({ email: 'sam@harness.dev', otpId: 'handle-1', otp: '000000' }),
+    ).resolves.toBeNull();
+    expect(accountForSession).not.toHaveBeenCalled();
+  });
+
+  it('passes on an email with no account', async () => {
+    (codeSignIn as jest.Mock).mockRejectedValue(new NoAccountForEmailError());
+    await expect(
+      emailCodeSignIn({ email: 'new@harness.dev', otpId: 'handle-1', otp: '123456' }),
+    ).rejects.toBeInstanceOf(NoAccountForEmailError);
+  });
+
+  it('signs up with the proven code, with the passkey made for it', async () => {
+    (signUpWithProvenCode as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-new',
+      email: 'new@harness.dev',
+    });
+    const passkey = {
+      challenge: 'c',
+      attestation: {
+        credentialId: 'id',
+        clientDataJson: 'cd',
+        attestationObject: 'ao',
+        transports: ['AUTHENTICATOR_TRANSPORT_INTERNAL'],
+      },
+    };
+
+    await expect(emailCodeSignUp({ email: 'New@harness.dev', passkey })).resolves.toEqual(
+      {
+        credential: CREDENTIAL,
+        account: {
+          email: 'New@harness.dev',
+          subOrganizationId: 'sub-new',
+          hasPasskey: true,
+        },
+      },
+    );
+    expect(signUpWithProvenCode).toHaveBeenCalledWith({
+      email: 'New@harness.dev',
+      passkey,
+    });
+  });
+
+  it('signs up without a passkey', async () => {
+    (signUpWithProvenCode as jest.Mock).mockResolvedValue({
+      credential: CREDENTIAL,
+      subOrganizationId: 'sub-new',
+      email: 'new@harness.dev',
+    });
+    await expect(emailCodeSignUp({ email: 'new@harness.dev' })).resolves.toMatchObject({
+      account: { hasPasskey: false },
+    });
+    expect(signUpWithProvenCode).toHaveBeenCalledWith({ email: 'new@harness.dev' });
+  });
+
+  it('says whether a code proved the email, and forgets it', async () => {
+    (hasProvenCode as jest.Mock).mockReturnValue(true);
+    await expect(hasCode('new@harness.dev')).resolves.toBe(true);
+    await forgetCode('new@harness.dev');
+    expect(forgetProvenCode).toHaveBeenCalledWith('new@harness.dev');
+  });
+});
+
+describe('storeConsoleSession', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('stores a v1 account as before: the cookie, then the session', async () => {
+    await storeConsoleSession({
+      account: ACCOUNT,
+      credential: CREDENTIAL,
+      accessToken: 'dimo-token',
+    });
+
+    // The sign-in's JWT goes to the server for its session check (GET /v2/me).
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
+    // hasPasskey, from GET /v2/me: the session-expired dialog offers the
+    // passkey by it, with no lookup.
+    expect(stored()).toEqual({
+      email: ACCOUNT.email,
+      role: 'owner',
+      subOrganizationId: ACCOUNT.subOrganizationId,
+      token: 'bundle-new',
+      expiry: 1_900_000_000,
+      eKey: 'key-new',
+      hasPasskey: true,
+    });
+  });
+
+  // The server's check reads GET /v2/me, which finds every account: no mark.
+  it('keeps no moved-account fields in the session', async () => {
+    await storeConsoleSession({
+      account: { ...ACCOUNT, did: 'did:dimo:moved' } as typeof ACCOUNT,
+      credential: CREDENTIAL,
+      accessToken: 'dimo-token',
+    });
+
+    expect(saveToken).toHaveBeenCalledWith('dimo-token', 1800, 'tk.session.jwt');
+    expect(stored()).not.toHaveProperty('did');
+    // Never the JWT: the server keeps it, in a cookie page scripts can't read.
+    expect(JSON.stringify(stored())).not.toContain('tk.session.jwt');
+  });
+});
 
 describe('renewConsoleSession', () => {
   beforeEach(() => {
@@ -103,6 +337,7 @@ describe('renewConsoleSession', () => {
         state: 'state-1',
         signedChallenge: '0xsigned',
         sessionSeconds: 1800,
+        accountSession: 'tk.session.jwt',
       }),
       signal: expect.any(AbortSignal),
     });
@@ -113,9 +348,11 @@ describe('renewConsoleSession', () => {
       token: 'bundle-new',
       expiry: 1_900_000_000,
       eKey: 'key-new',
+      hasPasskey: true,
     });
   });
 
+  // The server's check reads GET /v2/me, which finds every account: no mark.
   it("uses none of the sign-in page's server actions and leaves the account as it is", async () => {
     await renewConsoleSession({ account: ACCOUNT, credential: CREDENTIAL });
     expect(getDimoChallenge).not.toHaveBeenCalled();

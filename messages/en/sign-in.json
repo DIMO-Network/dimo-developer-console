@@ -19,6 +19,7 @@
   "passkey": {
     "title": "Continue with passkey",
     "loginFailed": "Failed to login with passkey",
+    "unknownPasskey": "This passkey isn't one for a DIMO account. Sign in with your email instead.",
     "lostPasskey": "Lost your passkey? <recover>Recover with your email</recover>",
     "troubleLoggingIn": "Trouble logging in? <support>Get support</support>"
   }

@@ -4,44 +4,46 @@ jest.mock('@/services/user', () => ({
   existUserByEmailOrAddress: jest.fn(),
   getUserByToken: jest.fn(),
 }));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
-import { getUser, getUserInformation } from '@/actions/user';
-import { getUserSubOrganization } from '@/services/globalAccount';
+import { getConsoleUser, getUser } from '@/actions/user';
+import * as userActions from '@/actions/user';
 import { existUserByEmailOrAddress, getUserByToken } from '@/services/user';
 
 const onConsole = { existItem: true, role: 'owner', currentWallet: '0x1' };
 
-describe('getUserInformation', () => {
-  // Older than global accounts. Destructuring the missing organization threw, so
-  // sign-in could only ever answer "Something went wrong".
-  it('says a console account has no global account', async () => {
+// The sign-in asks console-api alone; accounts is asked in the browser, on v2.
+describe('getConsoleUser', () => {
+  it('says whether the console has an account for the email, and its wallet', async () => {
     (existUserByEmailOrAddress as jest.Mock).mockResolvedValue(onConsole);
-    (getUserSubOrganization as jest.Mock).mockResolvedValue(null);
-
-    await expect(getUserInformation('dev@x.test')).resolves.toMatchObject({
-      existsOnGlobalAccount: false,
-      existsOnDevConsole: true,
+    await expect(getConsoleUser('dev@x.test')).resolves.toEqual({
+      exists: true,
+      currentWallet: '0x1',
     });
+    expect(existUserByEmailOrAddress).toHaveBeenCalledWith('dev@x.test');
   });
 
-  it('answers null for someone unknown to both', async () => {
+  it('answers no account for someone the console does not know', async () => {
     (existUserByEmailOrAddress as jest.Mock).mockResolvedValue({ existItem: false });
-    (getUserSubOrganization as jest.Mock).mockResolvedValue(null);
-
-    await expect(getUserInformation('new@x.test')).resolves.toBeNull();
+    await expect(getConsoleUser('new@x.test')).resolves.toEqual({
+      exists: false,
+      currentWallet: null,
+    });
   });
 
-  it('returns the account when both exist', async () => {
-    (existUserByEmailOrAddress as jest.Mock).mockResolvedValue(onConsole);
-    (getUserSubOrganization as jest.Mock).mockResolvedValue({
-      hasPasskey: true,
-      subOrganizationId: 'org-1',
-    });
+  it('takes an email and nothing else', async () => {
+    expect(getConsoleUser.length).toBe(1);
+    await expect(getConsoleUser({} as unknown as string)).rejects.toThrow();
+    expect(existUserByEmailOrAddress).not.toHaveBeenCalled();
+  });
 
-    await expect(getUserInformation('dev@x.test')).resolves.toMatchObject({
-      existsOnDevConsole: true,
-      subOrganizationId: 'org-1',
-    });
+  it("no longer has the v1 lookup's or recovery's actions", () => {
+    expect(userActions).not.toHaveProperty('getUserInformation');
+    expect(userActions).not.toHaveProperty('createUserGlobalAccount');
+    expect(userActions).not.toHaveProperty('saveRecoveredPasskey');
+  });
+
+  // A Server Action is a public endpoint: one nothing calls only widens it.
+  it('has no lookup by email or address beside getConsoleUser', () => {
+    expect(userActions).not.toHaveProperty('existUserEmailOrAddress');
   });
 });
 

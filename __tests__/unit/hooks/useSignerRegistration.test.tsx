@@ -38,6 +38,7 @@ const signIn = (expiry = EXPIRY) =>
       token: 'bundle',
       eKey: 'embedded-key',
       expiry,
+      hasPasskey: true,
     }),
   );
 const mark = () => JSON.parse(localStorage.getItem(SIGNER_PROOF_KEY) ?? 'null');
