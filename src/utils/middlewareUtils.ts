@@ -56,7 +56,7 @@ export const isKeySetFailure = (error: unknown): boolean => {
 };
 
 // The middleware checks that a signed-in user has finished onboarding by asking
-// console-api (/api/me) and the accounts API who they are. That costs two
+// console-api (/api/me) and accounts (GET /api/v2/me) who they are. That costs two
 // sequential round trips -- 300-450ms warm, seconds cold -- and it ran on every
 // navigation, prefetch, server action and API call. Once a session passes, the
 // answer is remembered in this cookie for a while, and requests carrying it
@@ -68,6 +68,13 @@ export const isKeySetFailure = (error: unknown): boolean => {
 // is still authorised by console-api against the session token itself.
 export const SESSION_VERDICT_COOKIE = 'session-verdict';
 export const SESSION_VERDICT_MAX_AGE = 15 * 60;
+
+// The Turnkey session JWT of the sign-in that started this session, for the
+// session check's GET /api/v2/me (checkSession). Set with the session cookie
+// (saveToken), for as long as it lasts, and cleared with it. httpOnly: page
+// scripts never read it. It is not the session key: it reads the account, and
+// every write to the account needs a request that key stamped.
+export const ACCOUNT_SESSION_COOKIE = 'account-session';
 
 export const sessionVerdictFor = async (token: string): Promise<string> => {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));

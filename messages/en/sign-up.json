@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "Something went wrong while creating the user wallet",
+    "accountExists": "This email already has a DIMO account. Enter the new code we sent to sign in.",
+    "needsSupport": "We couldn't create or sign in to an account for this email. Please contact developer support.",
     "lostPasskey": "Lost your passkey? <recover>Recover with your email</recover>",
     "troubleLoggingIn": "Trouble logging in? <support>Get support</support>",
     "passkey": {
@@ -21,12 +23,13 @@
       "body": "Your DIMO account is being created. This may take a few seconds."
     },
     "noPasskey": {
-      "title": "Creating account without passkey",
-      "body": "Your DIMO account is being created without a passkey, please check your inbox for a 6-digit OTP."
+      "title": "Creating account without passkey"
     },
-    "accountFound": {
-      "title": "DIMO account found",
-      "body": "You already have a DIMO account. Please validate your identity to continue."
+    "deployFailed": {
+      "title": "Your wallet isn't ready yet",
+      "body": "Your DIMO account was created, but its wallet couldn't be set up. Try again in a moment.",
+      "tryAgain": "Try again",
+      "refused": "Your DIMO account was created, but its wallet couldn't be set up. <support>Contact developer support</support>."
     }
   },
   "buildFor": {

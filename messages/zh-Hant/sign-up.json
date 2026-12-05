@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "建立使用者錢包時發生錯誤",
+    "accountExists": "此電子郵件已有 DIMO 帳號。請輸入我們傳送的新驗證碼以登入。",
+    "needsSupport": "我們無法為此電子郵件建立或登入帳號。請聯絡開發者支援團隊。",
     "lostPasskey": "遺失密碼金鑰了嗎？<recover>使用電子郵件復原</recover>",
     "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>",
     "passkey": {
@@ -21,12 +23,13 @@
       "body": "正在建立您的DIMO帳號，這可能需要幾秒鐘。"
     },
     "noPasskey": {
-      "title": "正在建立不使用密碼金鑰的帳號",
-      "body": "正在建立不使用密碼金鑰的DIMO帳號，請到收件匣查看6位數的一次性驗證碼。"
+      "title": "正在建立不使用密碼金鑰的帳號"
     },
-    "accountFound": {
-      "title": "已找到DIMO帳號",
-      "body": "您已經有DIMO帳號。請驗證您的身分以繼續。"
+    "deployFailed": {
+      "title": "您的錢包尚未就緒",
+      "body": "您的 DIMO 帳號已建立，但無法設定其錢包。請稍後再試一次。",
+      "tryAgain": "重試",
+      "refused": "您的 DIMO 帳號已建立，但無法設定其錢包。<support>請聯絡開發者支援團隊</support>。"
     }
   },
   "buildFor": {

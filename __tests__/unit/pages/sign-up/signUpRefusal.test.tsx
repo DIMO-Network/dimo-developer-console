@@ -8,7 +8,11 @@ jest.mock('next/navigation', () => ({
 }));
 const mockLogin = jest.fn();
 jest.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ setUser: jest.fn(), loginWithPasskey: mockLogin }),
+  useAuth: () => ({
+    setEmail: jest.fn(),
+    hasProvenCode: async () => true,
+    signUpWithProvenCode: mockLogin,
+  }),
 }));
 jest.mock('@/hooks/useMixPanel', () => ({
   useMixPanel: () => ({ trackEvent: jest.fn() }),
@@ -19,12 +23,11 @@ jest.mock('@/hooks/usePasskey', () => ({
     getNewUserPasskey: async () => ({ encodedChallenge: 'c', attestation: {} }),
   }),
 }));
-jest.mock('@/actions/user', () => ({
-  createUserGlobalAccount: jest.fn(async () => ({ subOrganizationId: 'org-1' })),
-}));
-jest.mock('@/services/globalAccount', () => ({ getUserSubOrganization: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { error: jest.fn() } }));
-jest.mock('@sentry/nextjs', () => ({ captureException: jest.fn() }));
+jest.mock('@sentry/nextjs', () => ({
+  captureException: jest.fn(),
+  captureMessage: jest.fn(),
+}));
 jest.mock('@/app/sign-up/components/WalletCreation/PasskeySignup', () => ({
   PasskeySignup: () => <p>Creating your account</p>,
 }));
@@ -33,9 +36,6 @@ jest.mock('@/app/sign-up/components/WalletCreation/OtpSignup', () => ({
 }));
 jest.mock('@/app/sign-up/components/WalletCreation/NoPasskeyAccount', () => ({
   NoPasskeySignup: () => null,
-}));
-jest.mock('@/app/sign-up/components/WalletCreation/AccountFound', () => ({
-  AccountFoundSignup: () => null,
 }));
 
 import * as Sentry from '@sentry/nextjs';
@@ -102,6 +102,7 @@ describe('WalletCreation', () => {
       ),
     );
     expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
     // The screen is a spinner: a refusal has to leave it too.
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
   });
@@ -117,5 +118,6 @@ describe('WalletCreation', () => {
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith(message);
     expect(Sentry.captureException).not.toHaveBeenCalled();
+    expect(Sentry.captureMessage).not.toHaveBeenCalled();
   });
 });

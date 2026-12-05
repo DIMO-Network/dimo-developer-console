@@ -1,3 +1,3 @@
 export * from './EmailRecoveryForm';
-export * from './CheckEmail';
+export * from './RecoveryCode';
 export * from './RewirePasskey';

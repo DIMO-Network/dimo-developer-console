@@ -19,6 +19,7 @@
   "passkey": {
     "title": "パスキーで続行",
     "loginFailed": "パスキーでのログインに失敗しました",
+    "unknownPasskey": "このパスキーはDIMOアカウントのものではありません。メールでログインしてください。",
     "lostPasskey": "パスキーを紛失しましたか？<recover>メールで復旧</recover>",
     "troubleLoggingIn": "ログインでお困りですか？<support>サポートに問い合わせる</support>"
   }

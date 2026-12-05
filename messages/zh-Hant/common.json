@@ -243,6 +243,8 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "無法確認您的密碼金鑰。請再試一次，或改用電子郵件驗證碼。",
+      "otherAccount": "此密碼金鑰屬於另一個帳號。請再試一次，或改用電子郵件驗證碼。",
+      "codeOtherAccount": "此驗證碼登入的是另一個帳號。請登出，然後重新登入。",
       "codeFailed": "該驗證碼無效。請檢查後再試一次。",
       "codeCheckFailed": "無法檢查該驗證碼。請再試一次。",
       "sendFailed": "無法傳送驗證碼。請再試一次。",
@@ -742,6 +744,12 @@
     "loginFailed": "無法使用OTP登入",
     "resent": "新的OTP驗證碼已傳送至您的電子郵件",
     "resendFailed": "無法重新傳送OTP驗證碼",
-    "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>"
+    "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>",
+    "tooManyTries": "嘗試次數過多。請等待幾分鐘後再試一次。",
+    "tooManyTriesFor": "嘗試次數過多。請在{minutes}分鐘後再試一次。",
+    "needsSupport": "我們無法登入此電子郵件的帳號。請聯絡開發者支援團隊。",
+    "unavailable": "電子郵件驗證碼暫時無法使用。請稍後再試一次。",
+    "sendFailed": "無法傳送驗證碼。請再試一次。",
+    "resendIn": "{seconds}秒後可重新傳送驗證碼"
   }
 }

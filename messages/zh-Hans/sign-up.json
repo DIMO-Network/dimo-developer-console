@@ -14,6 +14,8 @@
   },
   "wallet": {
     "createFailed": "创建用户钱包时出了点问题",
+    "accountExists": "此邮箱已有 DIMO 账号。请输入我们发送的新验证码以登录。",
+    "needsSupport": "我们无法为此邮箱创建或登录账号。请联系开发者支持。",
     "lostPasskey": "丢失了通行密钥？<recover>通过邮箱恢复</recover>",
     "troubleLoggingIn": "登录遇到问题？<support>获取支持</support>",
     "passkey": {
@@ -21,12 +23,13 @@
       "body": "正在创建您的DIMO账号，这可能需要几秒钟。"
     },
     "noPasskey": {
-      "title": "正在创建账号（不使用通行密钥）",
-      "body": "正在创建您的DIMO账号（不使用通行密钥），请查收邮件中的6位一次性验证码。"
+      "title": "正在创建账号（不使用通行密钥）"
     },
-    "accountFound": {
-      "title": "已找到DIMO账号",
-      "body": "您已有DIMO账号。请验证您的身份以继续。"
+    "deployFailed": {
+      "title": "您的钱包尚未就绪",
+      "body": "您的 DIMO 账号已创建，但其钱包未能设置。请稍后重试。",
+      "tryAgain": "重试",
+      "refused": "您的 DIMO 账号已创建，但其钱包未能设置。<support>请联系开发者支持</support>。"
     }
   },
   "buildFor": {

@@ -1,20 +1,30 @@
 import { exchangeDimoToken } from '@/actions/dimoAuth';
-import { AuthContext } from '@/context/AuthContext';
-import type { TurnkeyCredential } from '@/services/consoleSignIn';
+import { getConsoleUser } from '@/actions/user';
+import { AuthContext, type SignInResult } from '@/context/AuthContext';
+import type { SignedInAccount } from '@/services/consoleSignIn';
+import {
+  AccountNotDeployedError,
+  NoAccountForEmailError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
 import { isLive, onSessionChange, readSession } from '@/utils/globalAccountSession';
 import config from '@/config';
-import React, { ComponentType, useEffect, useRef, useState } from 'react';
+import React, { ComponentType, useEffect, useRef } from 'react';
 import { decodeJwtToken } from '@/utils/middlewareUtils';
 import { useRouter } from 'next/navigation';
 import { useMixPanel } from '@/hooks/useMixPanel';
 import { queryClient } from '@/hoc/QueryProvider';
 import { createOAuthState, takeOAuthState } from '@/utils/oauthState';
 import { whenIdle } from '@/utils/whenIdle';
+import type { SignupPasskey } from '@dimo-network/transactions/accounts';
 
 // The sign-in steps bring the wallet stack (Turnkey, ZeroDev, viem: about 300 KB
 // gzipped), which the sign-in and sign-up pages don't need to show themselves.
 // They load once the page is idle; a step asked for sooner waits for them.
 const signInSteps = () => import('@/services/consoleSignIn');
+
+// A session with less left than this is not worth retrying a deploy with.
+const MIN_SESSION_SECONDS = 60;
 
 const preloadWhenIdle = () =>
   whenIdle(() => void signInSteps().catch(() => undefined), {
@@ -22,104 +32,62 @@ const preloadWhenIdle = () =>
     fallback: 1_000,
   });
 
+// Every sign-in and sign-up is accounts v2's: an emailed code first (a new
+// email signs up with that code), or a passkey with no email at all. Nothing
+// looks the email up before the code.
 export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) => {
   const HOC: React.FC<P> = (props) => {
     const router = useRouter();
     const { trackEvent } = useMixPanel();
-    const [user, setUser] = useState<{
-      email: string;
-      subOrganizationId: string;
-    } | null>(null);
+    // The email the code screens and sign-up are for. A ref: the steps below
+    // run from effects mounted once.
+    const email = useRef('');
+    const setEmail = (next: string) => {
+      email.current = next;
+    };
     // Set once this tab stores a session itself: sign-up goes on to ask for
     // company details on this page, and coming back to the tab must not skip
     // them by following that session to /app.
     const signedInHere = useRef(false);
 
-    const loginWithPasskey = async ({
-      currentWalletValue,
-      existOnDevConsole,
-    }: {
-      currentWalletValue?: `0x${string}` | null;
-      existOnDevConsole: boolean;
-    }): Promise<{
-      success: boolean;
-      newWalletAddress?: `0x${string}`;
-    }> => {
-      const { subOrganizationId } = user!;
+    // A sign-in or sign-up whose account couldn't be deployed, for retryDeploy:
+    // the same session, so no second code, prompt or sign-up. In memory only.
+    const pendingDeploy = useRef<{
+      signedIn: SignedInAccount;
+      method: 'Passkey' | 'OTP';
+      consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null };
+    } | null>(null);
 
-      if (!subOrganizationId) return { success: false };
-
-      const { passkeyCredential } = await signInSteps();
-      const credential = await passkeyCredential(subOrganizationId);
-      if (!credential) return { success: false };
-
-      const newWalletAddress = await signIn(credential, {
-        currentWalletValue,
-        existsOnDevConsole: existOnDevConsole,
-      });
-
-      trackEvent('Sign In', {
-        'distinct_id': newWalletAddress!,
-        'Sign In Method': 'Passkey',
-      });
-
-      return { success: true, newWalletAddress };
-    };
-
-    const beginOtpLogin = async () => {
-      const { email } = user!;
-      if (!email) {
-        throw new Error('No organization found');
-      }
-      const { sendEmailCode } = await signInSteps();
-      return sendEmailCode(email);
-    };
-
-    const completeOtpLogin = async ({
-      otp,
-      otpId,
-      currentWalletValue,
-      existOnDevConsole,
-    }: {
-      otp: string;
-      otpId: string;
-      currentWalletValue?: `0x${string}` | null;
-      existOnDevConsole: boolean;
-    }): Promise<{ success: boolean; newWalletAddress?: `0x${string}` }> => {
-      const { email } = user!;
-      if (!email) return { success: false };
-
-      const { emailCodeCredential } = await signInSteps();
-      const credential = await emailCodeCredential({ email, otpId, otp });
-      if (!credential) return { success: false };
-
-      const newWalletAddress = await signIn(credential, {
-        currentWalletValue,
-        existsOnDevConsole: existOnDevConsole,
-      });
-
-      trackEvent('Sign In', {
-        'distinct_id': newWalletAddress!,
-        'Sign In Method': 'OTP',
-      });
-
-      return { success: true, newWalletAddress };
-    };
-
+    // Every sign-in and sign-up ends here. The account's smart account is
+    // deployed first when it isn't (DIMO auth must not rely on an undeployed
+    // kernel's signature); a failed deploy throws AccountNotDeployedError and
+    // nothing else runs. Then the DIMO token for the account's wallet, the
+    // console account made or completed (console-api, by email only), the
+    // cookies and the shared session.
     const signIn = async (
-      credential: TurnkeyCredential,
-      {
-        currentWalletValue,
-        existsOnDevConsole,
-      }: { currentWalletValue?: `0x${string}` | null; existsOnDevConsole: boolean },
-    ) => {
-      const account = user!;
-      const { signIntoDimo, storeConsoleSession } = await signInSteps();
+      signedIn: SignedInAccount,
+      method: 'Passkey' | 'OTP',
+      consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null },
+    ): Promise<SignInResult> => {
+      const { credential, account, deployed } = signedIn;
+      const { ensureAccountDeployed, signIntoDimo, storeConsoleSession } =
+        await signInSteps();
+      try {
+        await ensureAccountDeployed(credential.session, deployed);
+      } catch (error) {
+        if (error instanceof AccountNotDeployedError) {
+          pendingDeploy.current = { signedIn, method, consoleUser };
+        }
+        throw error;
+      }
+      pendingDeploy.current = null;
+      const { exists, currentWallet } =
+        consoleUser ?? (await getConsoleUser(account.email));
       const { token, newWalletAddress } = await signIntoDimo({
         account,
         credential,
-        currentWalletValue,
-        existsOnDevConsole,
+        currentWalletValue: currentWallet,
+        existsOnDevConsole: exists,
       });
 
       await storeConsoleSession({
@@ -136,7 +104,93 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
         },
       });
 
-      return newWalletAddress;
+      trackEvent('Sign In', {
+        'distinct_id': newWalletAddress,
+        'Sign In Method': method,
+      });
+      return { status: 'signed-in', newWalletAddress, newConsoleUser: !exists };
+    };
+
+    // Passkey sign-in on any device: no email; the passkey's account is
+    // accounts' answer for its session.
+    const loginWithPasskey = async (): Promise<SignInResult> => {
+      const { passkeySignIn } = await signInSteps();
+      let signedIn: SignedInAccount;
+      try {
+        signedIn = await passkeySignIn();
+      } catch (error) {
+        if (error instanceof UnknownPasskeyError) return { status: 'unknown-passkey' };
+        throw error;
+      }
+      return signIn(signedIn, 'Passkey');
+    };
+
+    // After AccountNotDeployedError: the deploy again, with the same session,
+    // then the rest of the sign-in. A session too near its end starts over.
+    const retryDeploy = async (): Promise<SignInResult> => {
+      const pending = pendingDeploy.current;
+      if (!pending) throw new Error('No sign-in waits for its deploy');
+      if (pending.signedIn.credential.expiry - Date.now() / 1000 < MIN_SESSION_SECONDS) {
+        pendingDeploy.current = null;
+        throw new Error('The session ended before its account was deployed');
+      }
+      return signIn(pending.signedIn, pending.method, pending.consoleUser);
+    };
+
+    const beginOtpLogin = async () => {
+      if (!email.current) throw new Error('No email to send a code to');
+      const { sendEmailCode } = await signInSteps();
+      return sendEmailCode(email.current);
+    };
+
+    const completeOtpLogin = async ({
+      otp,
+      otpId,
+    }: {
+      otp: string;
+      otpId: string;
+    }): Promise<SignInResult> => {
+      const current = email.current;
+      if (!current) return { status: 'wrong-code' };
+      const { emailCodeSignIn, forgetProvenCode } = await signInSteps();
+      let signedIn: SignedInAccount | null;
+      try {
+        signedIn = await emailCodeSignIn({ email: current, otpId, otp });
+      } catch (error) {
+        if (!(error instanceof NoAccountForEmailError)) throw error;
+        // A proven email with no DIMO account. With a console account it is
+        // one from before global accounts: support restores it, and it gets no
+        // sign-up. Otherwise it is someone new.
+        const { exists } = await getConsoleUser(current);
+        if (!exists) return { status: 'no-account' };
+        await forgetProvenCode(current);
+        return { status: 'needs-support' };
+      }
+      if (!signedIn) return { status: 'wrong-code' };
+      return signIn(signedIn, 'OTP');
+    };
+
+    const hasProvenCode = async () => {
+      if (!email.current) return false;
+      const steps = await signInSteps();
+      return steps.hasProvenCode(email.current);
+    };
+
+    // A new email, after its code: the account (with the passkey when one was
+    // made), then the console account.
+    const signUpWithProvenCode = async ({
+      passkey,
+    }: {
+      passkey?: SignupPasskey;
+    }): Promise<SignInResult> => {
+      const { emailCodeSignUp } = await signInSteps();
+      const signedUp = await emailCodeSignUp(
+        passkey ? { email: email.current, passkey } : { email: email.current },
+      );
+      return signIn(signedUp, passkey ? 'Passkey' : 'OTP', {
+        exists: false,
+        currentWallet: null,
+      });
     };
 
     const handleExternalAuth = (provider: string) => {
@@ -215,10 +269,13 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
     return (
       <AuthContext.Provider
         value={{
-          setUser,
+          setEmail,
           loginWithPasskey,
           beginOtpLogin,
           completeOtpLogin,
+          hasProvenCode,
+          signUpWithProvenCode,
+          retryDeploy,
           handleExternalAuth,
           completeExternalAuth,
         }}

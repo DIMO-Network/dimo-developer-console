@@ -23,7 +23,6 @@ jest.mock('@/services/user', () => ({
   existUserByEmailOrAddress: jest.fn(),
   getUserByToken: jest.fn(),
 }));
-jest.mock('@/services/globalAccount', () => ({}));
 import * as Sentry from '@sentry/nextjs';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { requestDexChallenge, submitDexChallenge } from '@/actions/dimoAuth';

@@ -243,6 +243,8 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "No se pudo confirmar tu clave de acceso. Inténtalo de nuevo o usa un código por correo.",
+      "otherAccount": "Esa clave de acceso pertenece a otra cuenta. Inténtalo de nuevo o usa un código por correo.",
+      "codeOtherAccount": "Ese código inició sesión en otra cuenta. Cierra sesión y vuelve a iniciarla.",
       "codeFailed": "Ese código no funcionó. Revísalo e inténtalo de nuevo.",
       "codeCheckFailed": "No se pudo verificar ese código. Inténtalo de nuevo.",
       "sendFailed": "No se pudo enviar un código. Inténtalo de nuevo.",
@@ -742,6 +744,12 @@
     "loginFailed": "No se pudo iniciar sesión con OTP",
     "resent": "Enviamos un nuevo código OTP a tu correo",
     "resendFailed": "No se pudo reenviar el código OTP",
-    "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>"
+    "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>",
+    "tooManyTries": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+    "tooManyTriesFor": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+    "needsSupport": "No pudimos iniciar sesión en la cuenta de este correo. Contacta al soporte para desarrolladores.",
+    "unavailable": "Los códigos por correo no están disponibles ahora. Inténtalo de nuevo en breve.",
+    "sendFailed": "No se pudo enviar un código. Inténtalo de nuevo.",
+    "resendIn": "Reenviar código en {seconds} s"
   }
 }

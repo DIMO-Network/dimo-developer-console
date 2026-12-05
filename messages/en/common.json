@@ -243,6 +243,8 @@
   "sessionExpired": {
     "errors": {
       "passkeyFailed": "Couldn't confirm your passkey. Try again, or use an email code.",
+      "otherAccount": "That passkey belongs to another account. Try again, or use an email code.",
+      "codeOtherAccount": "That code signed in to another account. Sign out, then sign in again.",
       "codeFailed": "That code didn't work. Check it and try again.",
       "codeCheckFailed": "Couldn't check that code. Try again.",
       "sendFailed": "Couldn't send a code. Try again.",
@@ -742,6 +744,12 @@
     "loginFailed": "Failed to login with OTP",
     "resent": "New OTP code sent to your email",
     "resendFailed": "Failed to resend OTP code",
-    "troubleLoggingIn": "Trouble logging in? <support>Get support</support>"
+    "troubleLoggingIn": "Trouble logging in? <support>Get support</support>",
+    "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
+    "tooManyTriesFor": "Too many tries. Try again in {minutes} min.",
+    "needsSupport": "We couldn't sign in to the account for this email. Please contact developer support.",
+    "unavailable": "Email codes aren't available right now. Try again shortly.",
+    "sendFailed": "Couldn't send a code. Try again.",
+    "resendIn": "Resend code in {seconds}s"
   }
 }

@@ -19,6 +19,7 @@
   "passkey": {
     "title": "使用密碼金鑰繼續",
     "loginFailed": "無法使用密碼金鑰登入",
+    "unknownPasskey": "此密碼金鑰不屬於任何 DIMO 帳號。請改用電子郵件登入。",
     "lostPasskey": "遺失密碼金鑰了嗎？<recover>使用電子郵件復原</recover>",
     "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>"
   }

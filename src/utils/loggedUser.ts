@@ -6,7 +6,7 @@ export class LoggedUser {
   private _user: IUser | null = null;
   private _subOrganization: ISubOrganization | null = null;
 
-  constructor(user: IUser, turnkeyData: ISubOrganization) {
+  constructor(user: IUser, turnkeyData: ISubOrganization | null) {
     this._user = user;
     this._subOrganization = turnkeyData;
   }

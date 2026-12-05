@@ -1,5 +1,6 @@
 import { NextFetchEvent, NextResponse } from 'next/server';
 import {
+  ACCOUNT_SESSION_COOKIE,
   decodeJwtToken,
   isIn,
   isKeySetFailure,
@@ -82,6 +83,24 @@ const rememberVerdict = (
   return response;
 };
 
+// The session cookies this request carried go with the answer; the verdict
+// always does. One it didn't carry may be newer than it (a session-expired
+// dialog's, /api/auth/session) and stays.
+const clearSessionCookies = (request: NextRequest, response: NextResponse) => {
+  for (const name of [cookieName, ACCOUNT_SESSION_COOKIE]) {
+    if (request.cookies.has(name)) response.cookies.delete(name);
+  }
+  response.cookies.delete(SESSION_VERDICT_COOKIE);
+  return response;
+};
+
+// A session the check ended (checkSession: no account session, which a session
+// from before the console moved to accounts v2 lacks, or one accounts refuses):
+// answered as for a visitor with no session, and its cookies cleared, so a
+// sign-in page shows instead of sending it back to /sign-in again.
+const answerEndedSession = async (request: NextRequest) =>
+  clearSessionCookies(request, await validatePublicSession(request, null));
+
 const validatePrivateSession = async (request: NextRequest, token: string) => {
   const isLoginPage = LOGIN_PAGES.includes(request.nextUrl.pathname);
   const verdict = await sessionVerdictFor(token);
@@ -95,13 +114,11 @@ const validatePrivateSession = async (request: NextRequest, token: string) => {
   }
 
   console.info('Validating private session', request.nextUrl.pathname);
-  const check = await checkSession();
-  if (check.status === 'no-account') {
-    Sentry.captureMessage('Suborganization not found');
-    return NextResponse.redirect(new URL('/sign-in', request.url), {
-      status: 307,
-    });
-  }
+  const check = await checkSession(
+    undefined,
+    request.cookies.get(ACCOUNT_SESSION_COOKIE)?.value,
+  );
+  if (check.status === 'ended') return answerEndedSession(request);
 
   if (check.status === 'unfinished') {
     if (request.nextUrl.searchParams.get('flow')) return NextResponse.next();
@@ -162,10 +179,8 @@ const validatePublicSession = async (
     // Only the cookie this request carried: an action that left without one
     // and is answered late must not delete the one a session-expired dialog
     // has set since (/api/auth/session).
-    if (!keySetDown) {
-      if (hadCookie) response.cookies.delete(cookieName);
-      response.cookies.delete(SESSION_VERDICT_COOKIE);
-    }
+    if (!keySetDown && hadCookie) return clearSessionCookies(request, response);
+    if (!keySetDown) response.cookies.delete(SESSION_VERDICT_COOKIE);
     return response;
   }
 

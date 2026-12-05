@@ -55,7 +55,11 @@ const parseSession = (raw: string | null): StoredSession | null => {
       typeof value.token === 'string' &&
       typeof value.eKey === 'string' &&
       typeof value.subOrganizationId === 'string' &&
-      typeof value.expiry === 'number'
+      typeof value.expiry === 'number' &&
+      // A session written before the console moved to accounts v2 has none:
+      // the server keeps no account session for it either, so it is no
+      // session, and the person signs in again once.
+      typeof value.hasPasskey === 'boolean'
     ) {
       return value as StoredSession;
     }

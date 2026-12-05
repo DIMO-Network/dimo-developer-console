@@ -71,7 +71,9 @@ cd dimo-developer-console
 - Create a `.env.local` file in the root directory of the project and add the follwing environment variables:
 
 ```bash
-TURNKEY_ORGANIZATION_ID=<YOUR_SECRET>
+# DIMO's parent Turnkey organization: passkey sign-in stamps against it.
+# Without it the console offers no passkey sign-in.
+NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID=<PARENT_ORG_ID>
 TURNKEY_API_BASE_URL="https://api.turnkey.com"
 
 ZERODEV_PROJECT_ID=<YOUR_SECRET>

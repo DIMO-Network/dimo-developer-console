@@ -31,6 +31,7 @@ const session = (n: number, over = {}) => ({
   token: `bundle-${n}`,
   eKey: `key-${n}`,
   expiry: future() + n,
+  hasPasskey: true,
   ...over,
 });
 

@@ -12,7 +12,8 @@ export const NoPasskeySignup: FC = () => {
           <p className="text-title text-ink">{t('wallet.noPasskey.title')}</p>
         </div>
         <div className="otp-login-text">
-          <p>{t('wallet.noPasskey.body')}</p>
+          {/* The code came first: nothing more arrives by email. */}
+          <p>{t('wallet.passkey.body')}</p>
         </div>
         <BubbleLoader isLoading={true} />
         <div className="sign-up__extra-links">
