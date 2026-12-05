@@ -103,9 +103,10 @@ export class AccountNotDeployedError extends Error {
 
   // accounts refused the deploy for good: a 4xx but 429 (too many requests)
   // and a 409 with Retry-After (a deploy already running). A 409 without it is
-  // final: no kernel on the chain, and DIMO's key has left the root. Trying
-  // again with the same session can't help, so the person is sent to developer
-  // support instead.
+  // final: the account can't be deployed on the chain (no kernel there, and
+  // DIMO's key has left the root) or needs support (more than one account
+  // matches). Trying again with the same session can't help, so the person is
+  // sent to developer support instead.
   get refused(): boolean {
     const { status } = this;
     return (

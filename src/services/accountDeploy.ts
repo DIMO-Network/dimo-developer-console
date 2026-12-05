@@ -24,7 +24,9 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 // POST /api/v2/me/deploy on ACCOUNT_CHAIN. While another deploy runs (409 with
 // Retry-After), waits as long as accounts says (at most 10 s) and reads the
 // account again: that deploy may have finished it. A 409 without Retry-After
-// (no kernel on the chain, and DIMO's key has left the root) is final.
+// is final: accounts sends it when the account can't be deployed on the chain
+// (no kernel there, and DIMO's key has left the root) or needs support (more
+// than one account matches).
 const deployAccount = async (session: string): Promise<void> => {
   for (let wait = 0; ; wait += 1) {
     try {
