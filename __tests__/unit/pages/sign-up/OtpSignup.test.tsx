@@ -18,6 +18,7 @@ import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { OtpSignup } from '@/app/sign-up/components/WalletCreation/OtpSignup';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
@@ -93,6 +94,22 @@ describe('OtpSignup', () => {
       ),
     );
     expect(replace).toHaveBeenCalledWith('/sign-in');
+    expect(onCodeProven).not.toHaveBeenCalled();
+  });
+
+  // accounts' final 409 on the code: developer support, and off the code form,
+  // where sending the code again would only meet the same 409.
+  it('sends an account accounts cannot sign in to developer support, off the code form', async () => {
+    const needsSupport = new AccountNeedsSupportError();
+    mockCompleteOtpLogin.mockRejectedValueOnce(needsSupport);
+    await verify();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    );
+    expect(replace).toHaveBeenCalledWith('/sign-in');
+    expect(captureException).toHaveBeenCalledWith(needsSupport);
     expect(onCodeProven).not.toHaveBeenCalled();
   });
 
