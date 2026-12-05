@@ -20,6 +20,7 @@ import { captureException } from '@sentry/nextjs';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import {
   AccountNeedsSupportError,
+  NoAccountForPasskeyError,
   PasskeyNotConfiguredError,
   PasskeySignInRefusedError,
   TooManyCodeTriesError,
@@ -135,6 +136,23 @@ export const accountForSession = async (
   }
   const { email, subOrganizationId, hasPasskey, smartAccount } = me;
   return { email, subOrganizationId, hasPasskey, deployed: smartAccount !== null };
+};
+
+// accountForSession, for the session passkeySession's STAMP_LOGIN minted
+// seconds ago. A 401 there can't be a session that ended: the passkey's
+// sub-organization has no account (NoAccountForPasskeyError, developer
+// support). A 401 for any other session is left as accountForSession throws it.
+export const accountForPasskeySession = async (
+  session: string,
+): ReturnType<typeof accountForSession> => {
+  try {
+    return await accountForSession(session);
+  } catch (error) {
+    if (error instanceof AccountsError && error.status === 401) {
+      throw new NoAccountForPasskeyError();
+    }
+    throw error;
+  }
 };
 
 // Passkey recovery's last step: the new passkey (CREATE_AUTHENTICATORS_V2) and,

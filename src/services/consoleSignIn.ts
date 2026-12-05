@@ -72,11 +72,13 @@ export const ensureAccountDeployed = async (
 // Passkey sign-in: STAMP_LOGIN against the parent org with the browser's
 // passkey prompt (no email, no lookup), then the account its session belongs
 // to (GET /v2/me). Throws UnknownPasskeyError for a passkey that isn't a DIMO
-// account's, and the prompt's NotAllowedError as it came.
+// account's, AccountNeedsSupportError for one whose account only developer
+// support can sign in (no account row for it among them), and the prompt's
+// NotAllowedError as it came.
 export const passkeySignIn = async (): Promise<SignedInAccount> => {
-  const { accountForSession, passkeySession } = await accountSessions();
+  const { accountForPasskeySession, passkeySession } = await accountSessions();
   const credential = await passkeySession();
-  const { deployed, ...account } = await accountForSession(credential.session);
+  const { deployed, ...account } = await accountForPasskeySession(credential.session);
   return { credential, account, deployed };
 };
 

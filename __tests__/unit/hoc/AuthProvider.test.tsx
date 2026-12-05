@@ -67,6 +67,13 @@ jest.mock('@/services/accountSession', () => ({
     hasPasskey: true,
     deployed: true,
   })),
+  // The passkey path's GET /v2/me (a 401 there is no account for the passkey).
+  accountForPasskeySession: jest.fn(async () => ({
+    email: 'a@b.co',
+    subOrganizationId: 'sub-1',
+    hasPasskey: true,
+    deployed: true,
+  })),
 }));
 // The one deploy step of every sign-in (POST /v2/me/deploy, bounded).
 jest.mock('@/services/accountDeploy', () => ({ ensureDeployed: jest.fn() }));
@@ -100,7 +107,11 @@ import { createNewUser, completeUserData } from '@/app/sign-up/actions';
 import { passkeyClient } from '@/config/turnkey';
 import { AuthContext, type SignInResult } from '@/context/AuthContext';
 import { withAuth } from '@/hoc/AuthProvider';
-import { accountForSession, passkeySession } from '@/services/accountSession';
+import {
+  accountForPasskeySession,
+  accountForSession,
+  passkeySession,
+} from '@/services/accountSession';
 import { ensureDeployed } from '@/services/accountDeploy';
 import {
   AccountNeedsSupportError,
@@ -367,7 +378,7 @@ describe('withAuth and the shared session', () => {
     render(<PasskeySignInPage />);
     expect(await screen.findByText('signed in')).toBeInTheDocument();
     expect(passkeySession).toHaveBeenCalledTimes(1);
-    expect(accountForSession).toHaveBeenCalledWith('tk.passkey.jwt');
+    expect(accountForPasskeySession).toHaveBeenCalledWith('tk.passkey.jwt');
     expect(getConsoleUser).toHaveBeenCalledWith('a@b.co');
     // Not the old STAMP_LOGIN against the sub-organization a lookup named.
     expect(passkeyClient.stampLogin).not.toHaveBeenCalled();

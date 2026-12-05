@@ -38,15 +38,27 @@ export class NoAccountForEmailError extends Error {
   }
 }
 
-// accounts won't sign the email in until developer support sorts its account
-// out: /v2/login/email answered a final 409 (no Retry-After), for legacy
-// accounts for the email or a Turnkey sub-org it won't take over. Not a wrong
-// code, and trying again can't help. It carries no cause, so it is safe to
-// report.
+// accounts won't go on with this account until developer support sorts it out:
+// a final 409 (no Retry-After) from /v2/login/email (legacy accounts for the
+// email, or a Turnkey sub-org it won't take over), GET /v2/me (two accounts
+// record the sub-org) or POST /v2/me/passkeys. Not a wrong code, and trying
+// again can't help. It carries no cause, so it is safe to report.
 export class AccountNeedsSupportError extends Error {
   constructor() {
     super('This account needs developer support to sign in');
     this.name = 'AccountNeedsSupportError';
+  }
+}
+
+// GET /v2/me answered 401 to a passkey session STAMP_LOGIN minted seconds ago:
+// the passkey's sub-org has no account row. Developer support, like its parent;
+// its own name keeps it apart in reports, since accounts and the console on
+// different Turnkey orgs looks the same.
+export class NoAccountForPasskeyError extends AccountNeedsSupportError {
+  constructor() {
+    super();
+    this.message = "No account for the passkey's sub-organization";
+    this.name = 'NoAccountForPasskeyError';
   }
 }
 

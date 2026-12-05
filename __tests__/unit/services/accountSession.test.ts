@@ -18,10 +18,15 @@ import { TurnkeyError } from '@dimo-network/transactions/accounts';
 import { decryptCredentialBundle, getPublicKey } from '@turnkey/crypto';
 import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encoding';
 import { WebauthnStamper } from '@turnkey/sdk-browser';
-import { accountForSession, passkeySession } from '@/services/accountSession';
+import {
+  accountForPasskeySession,
+  accountForSession,
+  passkeySession,
+} from '@/services/accountSession';
 import {
   AccountNeedsSupportError,
   EmailCodeUnavailableError,
+  NoAccountForPasskeyError,
   PasskeyNotConfiguredError,
   PasskeySignInRefusedError,
   TooManyCodeTriesError,
@@ -298,5 +303,58 @@ describe('accountForSession', () => {
       expect(failure).not.toBeInstanceOf(AccountNeedsSupportError);
       expect(meCalls()).toHaveLength(1);
     });
+  });
+});
+
+// The account a passkey session Turnkey minted seconds ago belongs to.
+describe('accountForPasskeySession', () => {
+  const meCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url) === `${ACCOUNTS}/api/v2/me`);
+
+  it('reads the account as accountForSession does', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(200, {
+        did: null,
+        email: 'sam@harness.dev',
+        emailVerified: true,
+        subOrganizationId: 'sub-1',
+        walletAddress: '0x00000000000000000000000000000000000000aa',
+        smartAccount: null,
+        hasPasskey: true,
+        credentialIds: ['cred-1'],
+        hasPhone: false,
+      }),
+    );
+
+    await expect(accountForPasskeySession('tk.passkey.jwt')).resolves.toEqual({
+      email: 'sam@harness.dev',
+      subOrganizationId: 'sub-1',
+      hasPasskey: true,
+      deployed: false,
+    });
+  });
+
+  // A session seconds old hasn't ended: the passkey's sub-organization has no
+  // account row. Developer support, with a name of its own for the report, so
+  // a misconfiguration (accounts on another Turnkey org) still shows.
+  it('says a 401 needs developer support: no account for the passkey', async () => {
+    fetchMock.mockResolvedValue(answer(401, { error: { code: 'unauthenticated' } }));
+
+    const failure = await accountForPasskeySession('tk.passkey.jwt').catch((e) => e);
+
+    expect(failure).toBeInstanceOf(NoAccountForPasskeyError);
+    expect(failure).toBeInstanceOf(AccountNeedsSupportError);
+    expect(failure.name).toBe('NoAccountForPasskeyError');
+    expect(failure.cause).toBeUndefined();
+    expect(meCalls()).toHaveLength(1);
+  });
+
+  it('passes on anything else as accountForSession throws it', async () => {
+    fetchMock.mockResolvedValue(answer(403, { error: { code: 'forbidden' } }));
+
+    const failure = await accountForPasskeySession('tk.passkey.jwt').catch((e) => e);
+
+    expect(failure).toBeInstanceOf(AccountsError);
+    expect(failure).not.toBeInstanceOf(AccountNeedsSupportError);
   });
 });

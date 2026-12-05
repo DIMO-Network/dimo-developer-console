@@ -18,6 +18,7 @@ import { PasskeyLogin } from '@/app/sign-in/components/PasskeyLogin';
 import {
   AccountNeedsSupportError,
   EmailCodeUnavailableError,
+  NoAccountForPasskeyError,
   PasskeySignInRefusedError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
@@ -59,6 +60,27 @@ describe('PasskeyLogin when accounts needs developer support for the account', (
     );
     expect(toast.error).not.toHaveBeenCalledWith('Failed to login with passkey');
     expect(captureException).toHaveBeenCalledWith(needsSupport);
+    expect(backToStart).toHaveBeenCalled();
+  });
+
+  // GET /v2/me answered 401 to the session STAMP_LOGIN minted seconds ago: no
+  // account for the passkey. The same support message, and still a report under
+  // its own name, so a misconfiguration shows up.
+  it('says to contact developer support for a passkey with no account, and reports it', async () => {
+    const noAccount = new NoAccountForPasskeyError();
+    mockLoginWithPasskey.mockRejectedValue(noAccount);
+    const backToStart = jest.fn();
+    render(<PasskeyLogin backToStart={backToStart} />);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    );
+    expect(captureException).toHaveBeenCalledWith(noAccount);
+    expect((captureException as jest.Mock).mock.calls[0][0].name).toBe(
+      'NoAccountForPasskeyError',
+    );
     expect(backToStart).toHaveBeenCalled();
   });
 });

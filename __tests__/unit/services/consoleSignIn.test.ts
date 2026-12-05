@@ -35,6 +35,7 @@ jest.mock('@/services/emailCodeSession', () => ({
 jest.mock('@/services/accountSession', () => ({
   passkeySession: jest.fn(),
   accountForSession: jest.fn(),
+  accountForPasskeySession: jest.fn(),
 }));
 
 import { getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
@@ -54,7 +55,11 @@ import {
   signOutOnServer,
   storeConsoleSession,
 } from '@/services/consoleSignIn';
-import { accountForSession, passkeySession } from '@/services/accountSession';
+import {
+  accountForPasskeySession,
+  accountForSession,
+  passkeySession,
+} from '@/services/accountSession';
 import {
   codeSignIn,
   forgetProvenCode,
@@ -108,15 +113,18 @@ const COOKIE = 'f'.repeat(64);
 const stampLogin = passkeyClient.stampLogin as jest.Mock;
 
 describe('passkeySignIn', () => {
+  // GET /v2/me as for a session just minted: a 401 there is no account for
+  // the passkey (accountForPasskeySession), not a session that ended.
   it('opens a passkey session against the parent org, then reads the account with GET /v2/me', async () => {
     (passkeySession as jest.Mock).mockResolvedValue(CREDENTIAL);
-    (accountForSession as jest.Mock).mockResolvedValue(ACCOUNT);
+    (accountForPasskeySession as jest.Mock).mockResolvedValue(ACCOUNT);
 
     await expect(passkeySignIn()).resolves.toEqual({
       credential: CREDENTIAL,
       account: ACCOUNT,
     });
-    expect(accountForSession).toHaveBeenCalledWith('tk.session.jwt');
+    expect(accountForPasskeySession).toHaveBeenCalledWith('tk.session.jwt');
+    expect(accountForSession).not.toHaveBeenCalled();
     // Not the old STAMP_LOGIN against a sub-organization the v1 lookup named.
     expect(stampLogin).not.toHaveBeenCalled();
     expect(passkeyClient.createReadWriteSession).not.toHaveBeenCalled();
@@ -125,7 +133,7 @@ describe('passkeySignIn', () => {
   it("passes on a passkey that isn't a DIMO account's, reading nothing", async () => {
     (passkeySession as jest.Mock).mockRejectedValue(new UnknownPasskeyError());
     await expect(passkeySignIn()).rejects.toBeInstanceOf(UnknownPasskeyError);
-    expect(accountForSession).not.toHaveBeenCalled();
+    expect(accountForPasskeySession).not.toHaveBeenCalled();
   });
 });
 
