@@ -11,7 +11,10 @@ import {
   useEmailCodeErrorMessage,
 } from '@/hooks/useEmailCodeErrorMessage';
 import { useResendCountdown } from '@/hooks/useResendCountdown';
-import { NoAccountForEmailError } from '@/services/emailCodeErrors';
+import {
+  AccountNeedsSupportError,
+  NoAccountForEmailError,
+} from '@/services/emailCodeErrors';
 import { codeSignIn, forgetProvenCode, requestCode } from '@/services/emailCodeSession';
 import { useRecoveryFlow } from './RecoveryFlowContext';
 
@@ -25,7 +28,7 @@ interface IProps {
 export const RecoveryCode: FC<IProps> = ({ onNext }) => {
   const t = useTranslations('email-recovery');
   const tCommon = useTranslations('common');
-  const { recovery, updateRecovery } = useRecoveryFlow();
+  const { recovery, updateRecovery, restart } = useRecoveryFlow();
   const { email, codeHandle } = recovery;
   const [code, setCode] = useState('');
   // The message under the code, already translated.
@@ -65,6 +68,13 @@ export const RecoveryCode: FC<IProps> = ({ onNext }) => {
       // A wrong code comes back as null: this is too many tries, or accounts or
       // Turnkey failing.
       if (isReportableCodeError(checkError)) captureException(checkError);
+      // Developer support: no code can sign it in, so back to the email step,
+      // with the message in a toast that outlives this step.
+      if (checkError instanceof AccountNeedsSupportError) {
+        toast.error(codeErrorMessage(checkError) ?? t('code.checkFailed'));
+        restart();
+        return;
+      }
       setError(codeErrorMessage(checkError) ?? t('code.checkFailed'));
     } finally {
       setIsChecking(false);

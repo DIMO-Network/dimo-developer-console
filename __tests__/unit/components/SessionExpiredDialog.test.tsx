@@ -322,13 +322,16 @@ describe('SessionExpiredDialog', () => {
   });
 
   // accounts' final 409 on the code: developer support, reported, and not a
-  // wrong code.
-  it('sends an account accounts cannot sign in to developer support, renewing nothing', async () => {
-    hasPasskey(false);
+  // wrong code. The message stays, and only sign-out is left: no code form to
+  // send again, and no other way in.
+  it('sends an account accounts cannot sign in to developer support, leaving only sign-out', async () => {
+    hasPasskey(true);
     const needsSupport = new AccountNeedsSupportError();
     (emailCodeCredential as jest.Mock).mockRejectedValueOnce(needsSupport);
     const { onRenewed } = show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Email me a code instead' }),
+    );
     fireEvent.change(await screen.findByLabelText('Code'), {
       target: { value: '123456' },
     });
@@ -344,6 +347,14 @@ describe('SessionExpiredDialog', () => {
     expect(Sentry.captureException).toHaveBeenCalledWith(needsSupport);
     expect(renewConsoleSession).not.toHaveBeenCalled();
     expect(onRenewed).not.toHaveBeenCalled();
+
+    expect(screen.queryByLabelText('Code')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Send a new code/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Email me a code/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+    expect(emailCodeCredential).toHaveBeenCalledTimes(1);
   });
 
   it('says when a code is wrong and stays open', async () => {

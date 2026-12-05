@@ -18,6 +18,7 @@ import {
   type TurnkeyCredential,
 } from '@/services/consoleSignIn';
 import {
+  AccountNeedsSupportError,
   errorName,
   NoAccountForEmailError,
   UnknownPasskeyError,
@@ -87,6 +88,9 @@ export const SessionExpiredDialog: FC<Props> = ({
   // Why a code couldn't be sent or checked, already translated, when accounts
   // said (too many tries, or codes unavailable). Shown in place of `error`.
   const [codeProblem, setCodeProblem] = useState<string | null>(null);
+  // accounts won't sign this account in until developer support sorts it out
+  // (AccountNeedsSupportError): the message stays, and only sign-out is left.
+  const [needsSupport, setNeedsSupport] = useState(false);
   const codeErrorMessage = useEmailCodeErrorMessage();
   const [sentAt, setSentAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -249,6 +253,7 @@ export const SessionExpiredDialog: FC<Props> = ({
         if (problem) {
           if (isReportableCodeError(codeError)) reportUnexpected(codeError);
           setCodeProblem(problem);
+          if (codeError instanceof AccountNeedsSupportError) setNeedsSupport(true);
           return;
         }
         if (isUnexpectedFailure(codeError)) {
@@ -274,6 +279,7 @@ export const SessionExpiredDialog: FC<Props> = ({
   const resendIn = Math.max(0, RESEND_AFTER_SECONDS - Math.floor((now - sentAt) / 1000));
 
   const choices = () => {
+    if (needsSupport) return null;
     if (proven) {
       return (
         <>

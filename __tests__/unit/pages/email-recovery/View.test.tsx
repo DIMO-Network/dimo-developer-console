@@ -366,22 +366,26 @@ describe('passkey recovery', () => {
   });
 
   // accounts' final 409 on the code: developer support has to sort the
-  // account out first. No passkey prompt, and not a wrong code.
-  it('sends an account accounts cannot sign in to developer support, before any passkey prompt', async () => {
+  // account out first. No passkey prompt, not a wrong code, and back to the
+  // email step, so the code can't be sent again.
+  it('sends an account accounts cannot sign in to developer support, back at the email step', async () => {
     const needsSupport = new AccountNeedsSupportError();
     (codeSignIn as jest.Mock).mockRejectedValueOnce(needsSupport);
     render(<View />);
     await submitEmail();
     submitCode();
 
-    expect(
-      await screen.findByText(
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
         "We couldn't sign in to the account for this email. Please contact developer support.",
       ),
-    ).toBeInTheDocument();
+    );
+    expect(await screen.findByRole('email-input')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Code')).toBeNull();
     expect(
       screen.queryByText("That code didn't work. Check it and try again."),
     ).toBeNull();
+    expect(codeSignIn).toHaveBeenCalledTimes(1);
     expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
     expect(passkeyWrites()).toHaveLength(0);
     expect(captureException).toHaveBeenCalledWith(needsSupport);
