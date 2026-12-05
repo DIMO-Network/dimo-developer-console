@@ -711,6 +711,22 @@ describe('the code a sign-in used up', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  // A support 409 sends the person back to the start. The same email again must
+  // get a new code, not this one's handle, which would answer "That code didn't
+  // work" instead of the support message.
+  it('asks accounts for a new code after a 409 that needs developer support', async () => {
+    const first = await requestedHandle('code-1');
+    login.mockRejectedValueOnce(
+      new AccountsError('conflict', 409, 'this account needs support to sign in'),
+    );
+    await expect(signIn(first)).rejects.toBeInstanceOf(AccountNeedsSupportError);
+
+    const second = await askedAgain('code-2');
+
+    expect(second).not.toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the code after a first and a second wrong try: the person types it again', async () => {
     const first = await requestedHandle('code-1');
 

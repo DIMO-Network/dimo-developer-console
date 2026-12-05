@@ -161,7 +161,7 @@ const provenCodes = new Map<string, { codeId: string; proof: EmailCodeProof }>()
 // and EmailCodeUnavailableError (see explained), and anything else as it came.
 // requestCode hands the code out again only while it can still sign in: not
 // after it signed in or proved an email with no account, after the third wrong
-// try, or after TooManyCodeTriesError.
+// try, or after TooManyCodeTriesError or AccountNeedsSupportError.
 export const codeSignIn = async ({
   email,
   codeHandle,
@@ -192,13 +192,16 @@ export const codeSignIn = async ({
       countWrongTry(email, codeHandle);
       return null;
     }
-    // accounts won't sign this email in without developer support. A 409 with
-    // Retry-After would be temporary, and is thrown as it came.
+    // accounts won't sign this email in without developer support. The code
+    // isn't handed out again: the same email next gets a new one, not this
+    // one's handle. A 409 with Retry-After would be temporary, and is thrown
+    // as it came.
     if (
       error instanceof AccountsError &&
       error.status === 409 &&
       error.retryAfterSeconds === undefined
     ) {
+      markUsedUp(email, codeHandle);
       throw new AccountNeedsSupportError();
     }
     const why = explained(error);
