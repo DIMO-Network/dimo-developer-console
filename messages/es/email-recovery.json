@@ -27,6 +27,7 @@
     "success": "Clave de acceso reconfigurada correctamente",
     "failed": "No se pudo configurar tu nueva clave de acceso. Inténtalo de nuevo o empieza de nuevo.",
     "saveFailed": "No se pudo guardar tu nueva clave de acceso. Tu dispositivo puede conservar una que no inicia sesión; puedes eliminarla. Inténtalo de nuevo o empieza de nuevo.",
+    "needsSupport": "No se pudo guardar tu nueva clave de acceso. Tu dispositivo puede conservar una que no inicia sesión; puedes eliminarla. Contacta al soporte para desarrolladores.",
     "noAccount": "No hay ninguna cuenta de DIMO que recuperar para este correo.",
     "expired": "Tardó demasiado. Empieza de nuevo para recibir un código nuevo.",
     "tryAgain": "Intentar de nuevo",

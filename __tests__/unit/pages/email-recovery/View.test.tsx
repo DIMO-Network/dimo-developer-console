@@ -48,11 +48,14 @@ const CREDENTIAL = {
   session: 'tk.recovery.jwt',
 };
 // accounts' answers to POST /api/v2/me/passkeys, through the real SDK.
-const answer = (status: number, body: unknown) => ({
+const answer = (status: number, body: unknown, retryAfter?: string) => ({
   ok: status < 400,
   status,
   text: async () => JSON.stringify(body),
-  headers: { get: () => null },
+  headers: {
+    get: (name: string) =>
+      name.toLowerCase() === 'retry-after' ? (retryAfter ?? null) : null,
+  },
 });
 const ME = {
   did: null,
@@ -425,6 +428,48 @@ describe('passkey recovery', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/sign-in'));
     expect(passkeyWrites()).toHaveLength(2);
     expect(mockGetNewUserPasskey).toHaveBeenCalledTimes(2);
+  });
+
+  // accounts' final 409 on POST /me/passkeys (passkeys it doesn't record, a
+  // passkey another account records, two accounts for the sub-organization):
+  // developer support, and no Try again, which would only ask for another
+  // passkey.
+  it('sends a save accounts refuses for good to developer support, offering no Try again', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(409, {
+        error: { code: 'conflict', message: 'ambiguous account; contact support' },
+      }),
+    );
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "Couldn't save your new passkey. Your device may keep one that doesn't sign you in; you can delete it. Please contact developer support.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeInTheDocument();
+    expect(captureException).toHaveBeenCalled();
+    expect(passkeyWrites()).toHaveLength(1);
+  });
+
+  // Too many requests: how long accounts said to wait, as the other screens say
+  // it, and Try again for after. Nothing to report.
+  it('says how long to wait when accounts rate limits the save, and offers Try again', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(429, { error: { code: 'rate_limited', message: 'wait' } }, '900'),
+    );
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText('Too many tries. Try again in 15 min.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(captureException).not.toHaveBeenCalled();
   });
 
   it('offers to try again when the passkey prompt is closed, without reporting it', async () => {

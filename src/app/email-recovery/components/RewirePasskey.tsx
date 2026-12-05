@@ -3,10 +3,18 @@ import { BubbleLoader } from '@/components/BubbleLoader';
 import { Button } from '@/components/Button';
 import { TextError } from '@/components/TextError';
 import { usePasskey } from '@/hooks/usePasskey';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { replacePasskeys } from '@/services/accountSession';
+import {
+  AccountNeedsSupportError,
+  TooManyCodeTriesError,
+} from '@/services/emailCodeErrors';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { getTurnkeyClient } from '@/services/turnkey';
 import { useRecoveryFlow } from './RecoveryFlowContext';
@@ -21,8 +29,11 @@ class NoAccountError extends Error {}
 
 // What stopped the recovery: before a passkey was made ('failed', the prompt
 // closed among them), after ('saveFailed': the device may keep a passkey that
-// doesn't sign in), no account, or a code session too near its end to finish.
-type Failure = 'failed' | 'saveFailed' | 'noAccount' | 'expired';
+// doesn't sign in), no account, a code session too near its end to finish, a
+// save accounts refused for good ('needsSupport': no Try again, which would
+// only ask for another passkey), or too many requests ('tooMany').
+type Failure =
+  'failed' | 'saveFailed' | 'noAccount' | 'expired' | 'needsSupport' | 'tooMany';
 
 // The prompt, the stamps and accounts' forwarding take this long at most.
 const SESSION_MARGIN_SECONDS = 30;
@@ -35,6 +46,9 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
   // runs it on request.
   const started = useRef(false);
   const [failure, setFailure] = useState<Failure | null>(null);
+  // For 'tooMany': how long accounts said to wait, already translated.
+  const [wait, setWait] = useState<string | null>(null);
+  const codeErrorMessage = useEmailCodeErrorMessage();
 
   // Stamped by the session the emailed code opened (RecoveryCode).
   // `onPasskeyMade` marks the point after which the device holds a new passkey.
@@ -130,9 +144,19 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
         return;
       }
       // NotAllowedError: the person closed the passkey prompt, or it timed out.
-      if ((error as Error)?.name !== 'NotAllowedError') {
+      // Too many requests is accounts answering as designed.
+      if ((error as Error)?.name !== 'NotAllowedError' && isReportableCodeError(error)) {
         console.error('Error while rewiring passkey', error);
         Sentry.captureException(error);
+      }
+      if (error instanceof AccountNeedsSupportError) {
+        setFailure('needsSupport');
+        return;
+      }
+      if (error instanceof TooManyCodeTriesError) {
+        setWait(codeErrorMessage(error));
+        setFailure('tooMany');
+        return;
       }
       setFailure(passkeyMade ? 'saveFailed' : 'failed');
     }
@@ -154,12 +178,17 @@ export const RewirePasskey: FC<IProps> = ({ onNext }) => {
         return t('rewire.noAccount');
       case 'expired':
         return t('rewire.expired');
+      case 'needsSupport':
+        return t('rewire.needsSupport');
+      case 'tooMany':
+        return wait;
       default:
         return null;
     }
   };
   const message = failureMessage();
-  const canTryAgain = failure === 'failed' || failure === 'saveFailed';
+  const canTryAgain =
+    failure === 'failed' || failure === 'saveFailed' || failure === 'tooMany';
 
   return (
     <div className="email-recovery__form">

@@ -143,7 +143,10 @@ export const accountForSession = async (
 // opened. accounts checks both are for the session's own Turnkey user,
 // forwards them and records the new passkey (POST /api/v2/me/passkeys, the
 // session as Bearer). An account with no passkeys sends no removal: the field
-// is left out, never null, which accounts refuses.
+// is left out, never null, which accounts refuses. A final 409 (no
+// Retry-After: passkeys accounts doesn't record, a passkey another account
+// records, or two accounts for the sub-organization) is
+// AccountNeedsSupportError; a 429 is TooManyCodeTriesError, with accounts' wait.
 export const replacePasskeys = async (
   session: string,
   {
@@ -154,11 +157,20 @@ export const replacePasskeys = async (
     signedAuthenticatorRemoval: StampedRequest | null;
   },
 ): Promise<void> => {
-  await addPasskeys(
-    accountsSdkConfig(),
-    session,
-    signedAuthenticatorRemoval
-      ? { signedCreateAuthenticatorsRequest, signedAuthenticatorRemoval }
-      : { signedCreateAuthenticatorsRequest },
-  );
+  try {
+    await addPasskeys(
+      accountsSdkConfig(),
+      session,
+      signedAuthenticatorRemoval
+        ? { signedCreateAuthenticatorsRequest, signedAuthenticatorRemoval }
+        : { signedCreateAuthenticatorsRequest },
+    );
+  } catch (error) {
+    if (!(error instanceof AccountsError)) throw error;
+    if (error.status === 409 && error.retryAfterSeconds === undefined) {
+      throw new AccountNeedsSupportError();
+    }
+    if (error.status === 429) throw new TooManyCodeTriesError(error.retryAfterSeconds);
+    throw error;
+  }
 };
