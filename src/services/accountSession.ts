@@ -19,6 +19,7 @@ import {
 import { captureException } from '@sentry/nextjs';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import {
+  AccountNeedsSupportError,
   PasskeyNotConfiguredError,
   PasskeySignInRefusedError,
   TooManyCodeTriesError,
@@ -101,7 +102,9 @@ const mayPass = (error: unknown): boolean =>
 // whether its smart account is deployed. The session is live (a code was just
 // used up, a passkey just stamped), so a 429 or a 5xx is asked once more
 // before it is given up on; then it is TooManyCodeTriesError or
-// EmailCodeUnavailableError (see explained), anything else as it came.
+// EmailCodeUnavailableError (see explained). A final 409 (no Retry-After: two
+// accounts record the sub-organization) is AccountNeedsSupportError, anything
+// else as it came.
 export const accountForSession = async (
   session: string,
 ): Promise<{
@@ -121,6 +124,13 @@ export const accountForSession = async (
       me = await read();
     }
   } catch (error) {
+    if (
+      error instanceof AccountsError &&
+      error.status === 409 &&
+      error.retryAfterSeconds === undefined
+    ) {
+      throw new AccountNeedsSupportError();
+    }
     throw mayPass(error) ? explained(error) : error;
   }
   const { email, subOrganizationId, hasPasskey, smartAccount } = me;

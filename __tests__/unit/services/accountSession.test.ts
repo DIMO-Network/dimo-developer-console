@@ -20,6 +20,7 @@ import { uint8ArrayFromHexString, uint8ArrayToHexString } from '@turnkey/encodin
 import { WebauthnStamper } from '@turnkey/sdk-browser';
 import { accountForSession, passkeySession } from '@/services/accountSession';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   PasskeyNotConfiguredError,
   PasskeySignInRefusedError,
@@ -37,11 +38,14 @@ const b64url = (value: unknown) =>
   Buffer.from(JSON.stringify(value)).toString('base64url');
 const sessionJwt = (exp: number) =>
   `${b64url({ alg: 'ES256' })}.${b64url({ exp, organization_id: 'sub-1' })}.sig`;
-const answer = (status: number, body: unknown) => ({
+const answer = (status: number, body: unknown, retryAfter?: string) => ({
   ok: status < 400,
   status,
   text: async () => JSON.stringify(body),
-  headers: { get: () => null },
+  headers: {
+    get: (name: string) =>
+      name.toLowerCase() === 'retry-after' ? (retryAfter ?? null) : null,
+  },
 });
 const stampLoginAnswer = (session: string) =>
   answer(200, { activity: { result: { stampLoginResult: { session } } } });
@@ -269,6 +273,29 @@ describe('accountForSession', () => {
       await expect(accountForSession('tk.session.jwt')).rejects.toBeInstanceOf(
         AccountsError,
       );
+      expect(meCalls()).toHaveLength(1);
+    });
+
+    // accounts' final 409: two accounts record the session's sub-organization.
+    it('says the account needs developer support for a 409 without Retry-After, asking once', async () => {
+      fetchMock.mockResolvedValue(
+        answer(409, {
+          error: { code: 'conflict', message: 'ambiguous account; contact support' },
+        }),
+      );
+      await expect(accountForSession('tk.session.jwt')).rejects.toBeInstanceOf(
+        AccountNeedsSupportError,
+      );
+      expect(meCalls()).toHaveLength(1);
+    });
+
+    it('throws a 409 with Retry-After as it came, asking once', async () => {
+      fetchMock.mockResolvedValue(
+        answer(409, { error: { code: 'conflict', message: 'busy' } }, '5'),
+      );
+      const failure = await accountForSession('tk.session.jwt').catch((e) => e);
+      expect(failure).toBeInstanceOf(AccountsError);
+      expect(failure).not.toBeInstanceOf(AccountNeedsSupportError);
       expect(meCalls()).toHaveLength(1);
     });
   });

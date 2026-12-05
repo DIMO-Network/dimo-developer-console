@@ -241,6 +241,29 @@ describe('SessionExpiredDialog', () => {
     expect(renewConsoleSession).not.toHaveBeenCalled();
   });
 
+  // GET /v2/me answered a final 409 after the passkey: as on the code path,
+  // the message stays and only sign-out is left.
+  it('sends a passkey account that needs developer support there, leaving only sign-out', async () => {
+    hasPasskey(true);
+    const needsSupport = new AccountNeedsSupportError();
+    (passkeySignIn as jest.Mock).mockRejectedValueOnce(needsSupport);
+    const { onRenewed } = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue with passkey' }));
+    expect(
+      await screen.findByText(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    ).toBeInTheDocument();
+    expect(Sentry.captureException).toHaveBeenCalledWith(needsSupport);
+    expect(renewConsoleSession).not.toHaveBeenCalled();
+    expect(onRenewed).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Continue with passkey' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Email me a code/ })).toBeNull();
+    expect(screen.queryByLabelText('Code')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
+    expect(passkeySignIn).toHaveBeenCalledTimes(1);
+  });
+
   it('says a code could not be checked when the email has no account any more', async () => {
     hasPasskey(false);
     (emailCodeCredential as jest.Mock).mockRejectedValue(new NoAccountForEmailError());

@@ -202,10 +202,12 @@ export const SessionExpiredDialog: FC<Props> = ({
         ) {
           captureException(passkeyError);
         }
-        // Too many requests, or an outage, on the account lookup after the prompt.
+        // Too many requests, an outage, or an account only developer support
+        // can sign in, on the account lookup after the prompt.
         const problem = codeErrorMessage(passkeyError);
         if (problem) setCodeProblem(problem);
         else setError(PASSKEY_FAILED);
+        if (passkeyError instanceof AccountNeedsSupportError) setNeedsSupport(true);
         return;
       }
       await renew(credential);

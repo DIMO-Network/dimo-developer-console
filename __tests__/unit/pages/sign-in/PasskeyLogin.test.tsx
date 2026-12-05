@@ -16,6 +16,7 @@ import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { PasskeyLogin } from '@/app/sign-in/components/PasskeyLogin';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   PasskeySignInRefusedError,
   TooManyCodeTriesError,
@@ -36,6 +37,28 @@ describe('PasskeyLogin when Turnkey refuses the passkey sign-in', () => {
       expect(toast.error).toHaveBeenCalledWith('Failed to login with passkey'),
     );
     expect(captureException).toHaveBeenCalledWith(refused);
+    expect(backToStart).toHaveBeenCalled();
+  });
+});
+
+describe('PasskeyLogin when accounts needs developer support for the account', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  // GET /v2/me answered a final 409 after the passkey: two accounts record its
+  // sub-organization. Developer support, back at the start, and reported.
+  it('says to contact developer support, goes back to the start, and reports it', async () => {
+    const needsSupport = new AccountNeedsSupportError();
+    mockLoginWithPasskey.mockRejectedValue(needsSupport);
+    const backToStart = jest.fn();
+    render(<PasskeyLogin backToStart={backToStart} />);
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith('Failed to login with passkey');
+    expect(captureException).toHaveBeenCalledWith(needsSupport);
     expect(backToStart).toHaveBeenCalled();
   });
 });
