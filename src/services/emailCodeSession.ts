@@ -13,6 +13,7 @@ import { accountsSdkConfig, sessionTokenEnd } from '@/services/accountsSdk';
 import type { TurnkeyCredential } from '@/services/consoleSignIn';
 import { ACCOUNT_CHAIN } from '@/services/accountDeploy';
 import {
+  AccountNeedsSupportError,
   CODE_RESEND_SECONDS,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
@@ -155,7 +156,8 @@ const provenCodes = new Map<string, { codeId: string; proof: EmailCodeProof }>()
 // A code's sign-in: the session (see codeCredential) and the sub-organization
 // the code signed in to. null when accounts refuses the code (401: wrong, used
 // or expired). Throws NoAccountForEmailError for a right code and an email with
-// no account (its proof is kept for signUpWithProvenCode), TooManyCodeTriesError
+// no account (its proof is kept for signUpWithProvenCode),
+// AccountNeedsSupportError for a final 409 (no Retry-After), TooManyCodeTriesError
 // and EmailCodeUnavailableError (see explained), and anything else as it came.
 // requestCode hands the code out again only while it can still sign in: not
 // after it signed in or proved an email with no account, after the third wrong
@@ -189,6 +191,15 @@ export const codeSignIn = async ({
     if (error instanceof AccountsError && error.status === 401) {
       countWrongTry(email, codeHandle);
       return null;
+    }
+    // accounts won't sign this email in without developer support. A 409 with
+    // Retry-After would be temporary, and is thrown as it came.
+    if (
+      error instanceof AccountsError &&
+      error.status === 409 &&
+      error.retryAfterSeconds === undefined
+    ) {
+      throw new AccountNeedsSupportError();
     }
     const why = explained(error);
     if (why instanceof TooManyCodeTriesError) markUsedUp(email, codeHandle);

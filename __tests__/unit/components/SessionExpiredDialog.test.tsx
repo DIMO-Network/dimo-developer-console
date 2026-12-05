@@ -30,6 +30,7 @@ import {
 import { SessionExpiredDialog } from '@/components/SessionExpiredDialog';
 import { usePasskey } from '@/hooks/usePasskey';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
   PasskeySignInRefusedError,
@@ -316,6 +317,31 @@ describe('SessionExpiredDialog', () => {
         'That code signed in to another account. Sign out, then sign in again.',
       ),
     ).toBeInTheDocument();
+    expect(renewConsoleSession).not.toHaveBeenCalled();
+    expect(onRenewed).not.toHaveBeenCalled();
+  });
+
+  // accounts' final 409 on the code: developer support, reported, and not a
+  // wrong code.
+  it('sends an account accounts cannot sign in to developer support, renewing nothing', async () => {
+    hasPasskey(false);
+    const needsSupport = new AccountNeedsSupportError();
+    (emailCodeCredential as jest.Mock).mockRejectedValueOnce(needsSupport);
+    const { onRenewed } = show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Email me a code' }));
+    fireEvent.change(await screen.findByLabelText('Code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(
+      await screen.findByText(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("That code didn't work. Check it and try again."),
+    ).toBeNull();
+    expect(Sentry.captureException).toHaveBeenCalledWith(needsSupport);
     expect(renewConsoleSession).not.toHaveBeenCalled();
     expect(onRenewed).not.toHaveBeenCalled();
   });

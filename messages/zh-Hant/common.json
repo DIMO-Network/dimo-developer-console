@@ -747,6 +747,7 @@
     "troubleLoggingIn": "登入時遇到問題？<support>取得支援</support>",
     "tooManyTries": "嘗試次數過多。請等待幾分鐘後再試一次。",
     "tooManyTriesFor": "嘗試次數過多。請在{minutes}分鐘後再試一次。",
+    "needsSupport": "我們無法登入此電子郵件的帳號。請聯絡開發者支援團隊。",
     "unavailable": "電子郵件驗證碼暫時無法使用。請稍後再試一次。",
     "sendFailed": "無法傳送驗證碼。請再試一次。",
     "resendIn": "{seconds}秒後可重新傳送驗證碼"

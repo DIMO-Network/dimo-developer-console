@@ -747,6 +747,7 @@
     "troubleLoggingIn": "Trouble logging in? <support>Get support</support>",
     "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
     "tooManyTriesFor": "Too many tries. Try again in {minutes} min.",
+    "needsSupport": "We couldn't sign in to the account for this email. Please contact developer support.",
     "unavailable": "Email codes aren't available right now. Try again shortly.",
     "sendFailed": "Couldn't send a code. Try again.",
     "resendIn": "Resend code in {seconds}s"

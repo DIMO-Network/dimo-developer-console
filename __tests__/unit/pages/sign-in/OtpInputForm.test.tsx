@@ -19,6 +19,7 @@ import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
 import { OtpInputForm } from '@/app/sign-in/components/OtpInputForm';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   TooManyCodeTriesError,
 } from '@/services/emailCodeErrors';
@@ -85,6 +86,24 @@ describe('OtpInputForm', () => {
         'This account needs its wallet restored before you can sign in. Please contact developer support.',
       ),
     );
+    expect(backToStart).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  // accounts' final 409 on the code: developer support too, and back to the
+  // start, but reported, and never a wrong code.
+  it('tells an account accounts cannot sign in to contact developer support, and reports it', async () => {
+    const needsSupport = new AccountNeedsSupportError();
+    mockCompleteOtpLogin.mockRejectedValueOnce(needsSupport);
+    await verify();
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    );
+    expect(toast.error).not.toHaveBeenCalledWith('Invalid OTP code');
+    expect(captureException).toHaveBeenCalledWith(needsSupport);
     expect(backToStart).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();

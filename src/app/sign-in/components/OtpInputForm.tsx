@@ -18,6 +18,7 @@ import { useResendCountdown } from '@/hooks/useResendCountdown';
 import { useDeployRetry } from '@/hooks/useDeployRetry';
 import { DeployFailed } from '@/components/DeployFailed';
 import type { SignInResult } from '@/context/AuthContext';
+import { AccountNeedsSupportError } from '@/services/emailCodeErrors';
 
 interface IProps {
   currentEmail: string;
@@ -137,6 +138,8 @@ export const OtpInputForm: FC<IProps> = ({ currentEmail, backToStart }) => {
     if (explainSignUpRefusal(error, () => router.replace('/sign-in'), tSignUp)) return;
     if (isReportableCodeError(error)) captureException(error);
     toast.error(codeErrorMessage(error) ?? tCommon('otp.loginFailed'));
+    // Developer support, as for 'needs-support': no code can sign it in.
+    if (error instanceof AccountNeedsSupportError) backToStart();
   };
 
   const handleVerify = async () => {

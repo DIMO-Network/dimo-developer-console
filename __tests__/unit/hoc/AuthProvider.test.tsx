@@ -103,6 +103,7 @@ import { withAuth } from '@/hoc/AuthProvider';
 import { accountForSession, passkeySession } from '@/services/accountSession';
 import { ensureDeployed } from '@/services/accountDeploy';
 import {
+  AccountNeedsSupportError,
   AccountNotDeployedError,
   NoAccountForEmailError,
 } from '@/services/emailCodeErrors';
@@ -302,6 +303,34 @@ describe('withAuth and the shared session', () => {
       expect(ensureDeployed).toHaveBeenCalledTimes(2);
       expect(saveToken).toHaveBeenCalledWith('t', 900, 'tk.session.jwt');
     });
+  });
+
+  // accounts' final 409 on the code: the page sends the person to developer
+  // support. Not a wrong code, no console lookup, and nothing stored.
+  it('passes on an account accounts cannot sign in without developer support', async () => {
+    (codeSignIn as jest.Mock).mockRejectedValueOnce(new AccountNeedsSupportError());
+    const Page = withAuth(() => {
+      const { setEmail, completeOtpLogin } = useContext(AuthContext);
+      const [step, setStep] = useState('start');
+      useEffect(() => {
+        if (step !== 'start') return;
+        setEmail('a@b.co');
+        setStep('asked');
+        completeOtpLogin({ otp: '123456', otpId: 'otp-1' }).then(
+          (result) => setStep(result.status),
+          (e) =>
+            setStep(e instanceof AccountNeedsSupportError ? 'needs support' : 'failed'),
+        );
+      });
+      return <p>{step}</p>;
+    });
+    render(<Page />);
+
+    expect(await screen.findByText('needs support')).toBeInTheDocument();
+    expect(getConsoleUser).not.toHaveBeenCalled();
+    expect(forgetProvenCode).not.toHaveBeenCalled();
+    expect(saveToken).not.toHaveBeenCalled();
+    expect(readSession()).toBeNull();
   });
 
   it('says a wrong code is wrong', async () => {

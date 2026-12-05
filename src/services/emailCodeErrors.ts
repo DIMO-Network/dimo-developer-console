@@ -38,6 +38,18 @@ export class NoAccountForEmailError extends Error {
   }
 }
 
+// accounts won't sign the email in until developer support sorts its account
+// out: /v2/login/email answered a final 409 (no Retry-After), for legacy
+// accounts for the email or a Turnkey sub-org it won't take over. Not a wrong
+// code, and trying again can't help. It carries no cause, so it is safe to
+// report.
+export class AccountNeedsSupportError extends Error {
+  constructor() {
+    super('This account needs developer support to sign in');
+    this.name = 'AccountNeedsSupportError';
+  }
+}
+
 // A sign-up accounts refused as existing (POST /v2/accounts answered 409),
 // though the email's code had just proved it had no account: an earlier try
 // whose answer was lost, or another tab. The proof is forgotten, and a fresh

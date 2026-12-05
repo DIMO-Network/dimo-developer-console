@@ -14,6 +14,7 @@ import {
 } from '@dimo-network/transactions/accounts';
 import { decryptCredentialBundle, generateP256KeyPair } from '@turnkey/crypto';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
   SignUpConflictError,
@@ -236,6 +237,35 @@ describe('codeSignIn', () => {
     await expect(
       codeSignIn({ email: EMAIL, codeHandle, code: '1' }),
     ).rejects.toBeInstanceOf(AccountsError);
+  });
+
+  // accounts' final 409 (no Retry-After): legacy accounts for the email, or a
+  // Turnkey sub-org it won't take over. Developer support, not a wrong code.
+  it('says an account accounts answers with a 409 without Retry-After needs developer support', async () => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(
+      new AccountsError('conflict', 409, 'this account needs support to sign in'),
+    );
+
+    const failure = await codeSignIn({ email: EMAIL, codeHandle, code: '1' }).catch(
+      (e) => e,
+    );
+
+    expect(failure).toBeInstanceOf(AccountNeedsSupportError);
+    expect(failure.cause).toBeUndefined();
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws a 409 with Retry-After as it came: accounts says that one is temporary', async () => {
+    const codeHandle = await requestedHandle();
+    login.mockRejectedValueOnce(new AccountsError('conflict', 409, 'busy', 5));
+
+    const failure = await codeSignIn({ email: EMAIL, codeHandle, code: '1' }).catch(
+      (e) => e,
+    );
+
+    expect(failure).toBeInstanceOf(AccountsError);
+    expect(failure).not.toBeInstanceOf(AccountNeedsSupportError);
   });
 
   it('throws when accounts cannot be reached', async () => {

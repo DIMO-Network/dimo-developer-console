@@ -747,6 +747,7 @@
     "troubleLoggingIn": "¿Problemas para iniciar sesión? <support>Obtén ayuda</support>",
     "tooManyTries": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
     "tooManyTriesFor": "Demasiados intentos. Inténtalo de nuevo en {minutes} min.",
+    "needsSupport": "No pudimos iniciar sesión en la cuenta de este correo. Contacta al soporte para desarrolladores.",
     "unavailable": "Los códigos por correo no están disponibles ahora. Inténtalo de nuevo en breve.",
     "sendFailed": "No se pudo enviar un código. Inténtalo de nuevo.",
     "resendIn": "Reenviar código en {seconds} s"

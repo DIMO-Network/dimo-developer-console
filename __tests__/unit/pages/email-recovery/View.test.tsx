@@ -31,6 +31,7 @@ import { toast } from 'sonner';
 import { View } from '@/app/email-recovery/components/View';
 import { codeSignIn, forgetProvenCode, requestCode } from '@/services/emailCodeSession';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   NoAccountForEmailError,
   TooManyCodeTriesError,
@@ -362,6 +363,28 @@ describe('passkey recovery', () => {
     expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
     expect(passkeyWrites()).toHaveLength(0);
     expect(captureException).not.toHaveBeenCalled();
+  });
+
+  // accounts' final 409 on the code: developer support has to sort the
+  // account out first. No passkey prompt, and not a wrong code.
+  it('sends an account accounts cannot sign in to developer support, before any passkey prompt', async () => {
+    const needsSupport = new AccountNeedsSupportError();
+    (codeSignIn as jest.Mock).mockRejectedValueOnce(needsSupport);
+    render(<View />);
+    await submitEmail();
+    submitCode();
+
+    expect(
+      await screen.findByText(
+        "We couldn't sign in to the account for this email. Please contact developer support.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("That code didn't work. Check it and try again."),
+    ).toBeNull();
+    expect(mockGetNewUserPasskey).not.toHaveBeenCalled();
+    expect(passkeyWrites()).toHaveLength(0);
+    expect(captureException).toHaveBeenCalledWith(needsSupport);
   });
 
   // accounts refuses an empty DELETE_AUTHENTICATORS.

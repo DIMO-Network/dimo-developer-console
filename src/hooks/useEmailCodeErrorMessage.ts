@@ -1,6 +1,7 @@
 'use client';
 import { useTranslations } from 'next-intl';
 import {
+  AccountNeedsSupportError,
   EmailCodeUnavailableError,
   minutesToWait,
   PasskeyNotConfiguredError,
@@ -9,7 +10,8 @@ import {
 
 // The message for an emailed code that couldn't be sent or checked for a
 // reason other than the code itself: too many tries (with the wait, when
-// accounts gave one), or the code routes unavailable. null for anything else.
+// accounts gave one), the code routes unavailable, or an account only
+// developer support can sign in. null for anything else.
 export const useEmailCodeErrorMessage = () => {
   const tCommon = useTranslations('common');
   return (error: unknown): string | null => {
@@ -20,6 +22,7 @@ export const useEmailCodeErrorMessage = () => {
         : tCommon('otp.tooManyTries');
     }
     if (error instanceof EmailCodeUnavailableError) return tCommon('otp.unavailable');
+    if (error instanceof AccountNeedsSupportError) return tCommon('otp.needsSupport');
     return null;
   };
 };
