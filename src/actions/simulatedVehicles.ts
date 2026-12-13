@@ -103,14 +103,22 @@ const simulatorHeaders = (extra: Record<string, string> = {}): Record<string, st
   return secret ? { ...extra, 'x-webhook-secret': secret } : extra;
 };
 
+// Server actions can be called with any arguments, so check the token ID at
+// runtime before it goes into a URL or a request that carries the secret.
+const isValidTokenId = (tokenId: unknown): tokenId is number =>
+  typeof tokenId === 'number' && Number.isSafeInteger(tokenId) && tokenId > 0;
+
 export const deregisterVehicleFromSimulator = async ({
   tokenId,
 }: {
   tokenId: number;
 }): Promise<{ token_id: number; status: string }> => {
+  if (!isValidTokenId(tokenId)) {
+    return { token_id: tokenId, status: 'deregister_failed' };
+  }
   try {
     const response = await fetch(
-      `${configuration.VEHICLE_SIMULATOR_URL}/api/vehicles/${tokenId}`,
+      `${configuration.VEHICLE_SIMULATOR_URL}/api/vehicles/${encodeURIComponent(tokenId)}`,
       { method: 'DELETE', headers: simulatorHeaders() },
     );
 
@@ -149,6 +157,9 @@ export const registerVehicleWithSimulator = async ({
   year: number;
   routeFile?: string;
 }): Promise<{ token_id: number; status: string }> => {
+  if (!isValidTokenId(tokenId)) {
+    return { token_id: tokenId, status: 'registration_failed' };
+  }
   try {
     const body: Record<string, unknown> = {
       token_id: tokenId,

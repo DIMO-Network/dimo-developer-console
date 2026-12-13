@@ -71,3 +71,26 @@ describe('simulator webhook secret', () => {
     }
   });
 });
+
+describe('tokenId validation', () => {
+  it.each([0, -1, 1.5, Number.NaN, '1/../../simulate', '7?x=1'])(
+    'refuses tokenId %p without calling the simulator',
+    async (bad) => {
+      process.env.VEHICLE_SIMULATOR_WEBHOOK_SECRET = 's3cret';
+      const tokenId = bad as unknown as number;
+
+      const dereg = await deregisterVehicleFromSimulator({ tokenId });
+      const reg = await registerVehicleWithSimulator({
+        tokenId,
+        ownerWalletAddress: '0xabc',
+        make: 'Toyota',
+        model: 'RAV4',
+        year: 2024,
+      });
+
+      expect(dereg.status).toBe('deregister_failed');
+      expect(reg.status).toBe('registration_failed');
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+});
