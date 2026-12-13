@@ -96,6 +96,13 @@ export const deleteSimulatedVehicle = async ({
   }
 };
 
+// Shared secret the simulator checks on register and deregister once its
+// WEBHOOK_SECRET is set. Server-only: these actions run on the server.
+const simulatorHeaders = (extra: Record<string, string> = {}): Record<string, string> => {
+  const secret = process.env.VEHICLE_SIMULATOR_WEBHOOK_SECRET;
+  return secret ? { ...extra, 'x-webhook-secret': secret } : extra;
+};
+
 export const deregisterVehicleFromSimulator = async ({
   tokenId,
 }: {
@@ -104,7 +111,7 @@ export const deregisterVehicleFromSimulator = async ({
   try {
     const response = await fetch(
       `${configuration.VEHICLE_SIMULATOR_URL}/api/vehicles/${tokenId}`,
-      { method: 'DELETE' },
+      { method: 'DELETE', headers: simulatorHeaders() },
     );
 
     if (!response.ok) {
@@ -153,7 +160,7 @@ export const registerVehicleWithSimulator = async ({
       `${configuration.VEHICLE_SIMULATOR_URL}/api/vehicles/register`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: simulatorHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(body),
       },
     );
