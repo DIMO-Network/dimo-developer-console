@@ -15,6 +15,7 @@ import {
   WebhookCooldownField,
   WebhookServiceField,
   WebhookTargetUriField,
+  WebhookVerificationTokenField,
 } from '@/components/Webhooks/fields';
 import { WebhookVehicles } from '@/components/Webhooks/edit/WebhookVehicles';
 
@@ -28,8 +29,12 @@ export const EditWebhookForm = ({
   const {
     handleSubmit,
     reset,
+    watch,
     formState: { isDirty, isValid, isSubmitting },
   } = useFormContext<WebhookFormInput>();
+  // A new target URL has to pass the same verification as at registration,
+  // so ask for the token only while the URL differs from the saved one.
+  const targetURLChanged = watch('targetURL') !== webhook.targetURL;
   const t = useTranslations('common');
   const { onCancel, submitForm } = useEditWebhookContext();
 
@@ -50,6 +55,7 @@ export const EditWebhookForm = ({
       <WebhookDescriptionField />
       <WebhookDisplayNameField />
       <WebhookTargetUriField />
+      {targetURLChanged && <WebhookVerificationTokenField shouldUnregister />}
       <WebhookServiceField />
       <CELBuilder />
       <WebhookCooldownField />

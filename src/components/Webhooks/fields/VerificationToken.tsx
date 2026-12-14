@@ -6,7 +6,14 @@ import { TextField } from '@/components/TextField';
 import { TextError } from '@/components/TextError';
 import React from 'react';
 
-export const WebhookVerificationTokenField = () => {
+// shouldUnregister drops the value and the required rule when the field
+// unmounts. The edit form sets it, since the field only shows there while the
+// target URL differs from the saved one.
+export const WebhookVerificationTokenField = ({
+  shouldUnregister = false,
+}: {
+  shouldUnregister?: boolean;
+}) => {
   const t = useTranslations('common');
   const {
     register,
@@ -20,6 +27,7 @@ export const WebhookVerificationTokenField = () => {
         className="font-mono text-code"
         {...register('verificationToken', {
           required: t('webhooks.fields.verification.required'),
+          shouldUnregister,
         })}
         placeholder={t('webhooks.fields.verification.placeholder')}
       />

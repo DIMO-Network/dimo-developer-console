@@ -33,7 +33,11 @@ export type WebhookEditableFields = Partial<
     | 'description'
     | 'displayName'
   >
->;
+> & {
+  // Required by the API when targetURL changes: the new URL is verified the
+  // same way as at registration. Leave it out otherwise.
+  verificationToken?: string;
+};
 
 export interface CelCondition {
   field: string;
