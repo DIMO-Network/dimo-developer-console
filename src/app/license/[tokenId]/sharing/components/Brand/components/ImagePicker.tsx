@@ -7,7 +7,8 @@ import { Button } from '@/components/Button';
 import { Label } from '@/components/Label';
 import { BRAND_IMAGE_MAX_BYTES } from '@/utils/brandImage';
 
-const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'];
+// Raster images only; console-api refuses anything else.
+const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 interface Props {
   label: string;
@@ -27,7 +28,7 @@ interface Props {
 /**
  * Picker for one brand image. Renders the current image preview (if any),
  * a hidden file input with drag-and-drop affordance, and — when `aspect`
- * is 'square' and the user has picked a non-SVG — a react-easy-crop
+ * is 'square' and the user has picked a file — a react-easy-crop
  * overlay that produces a 1:1 cropped file ready for upload.
  */
 export const ImagePicker: FC<Props> = ({
@@ -171,10 +172,8 @@ const PreviewBox: FC<{
   onCropped: (file: File) => void;
 }> = ({ src, aspect, file, onCropped }) => {
   const t = useTranslations('license');
-  // Square crop only kicks in when the user has just picked a non-SVG file.
-  // SVGs are already vector — crop them with a CSS object-fit on the consumer
-  // side instead of rasterising.
-  const needsCrop = aspect === 'square' && file && file.type !== 'image/svg+xml';
+  // Square crop only kicks in when the user has just picked a file.
+  const needsCrop = aspect === 'square' && file;
 
   if (!needsCrop) {
     return (
