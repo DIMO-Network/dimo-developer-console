@@ -1,3 +1,4 @@
+import { KeyRound } from 'lucide-react';
 import { Anchor } from '@/components/Anchor';
 import { SignInButtons } from '@/components/SignInButton';
 import { TextError } from '@/components/TextError';
@@ -93,13 +94,17 @@ export const SignInMethodForm: FC<IProps> = ({ handleLogin, handlePasskeyLogin }
             <Button
               variant="secondary"
               type="button"
+              className="sign-in__passkey"
               onClick={handlePasskeyLogin}
               disabled={isLoading}
             >
+              <KeyRound className="h-5 w-5" aria-hidden="true" />
               {t('passkey.title')}
             </Button>
           )}
-          <SignInButtons disabled={false} onCTA={handleExternalAuth} />
+          <div className="sign-in__social">
+            <SignInButtons disabled={false} onCTA={handleExternalAuth} />
+          </div>
         </div>
         <div className="sign-in__extra-links">
           <div className="flex flex-row">

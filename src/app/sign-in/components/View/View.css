@@ -1,10 +1,10 @@
 @reference '../../../globals.css';
 
 .sign-in {
-  @apply flex flex-row justify-center gap-4;
+  @apply flex w-full flex-row justify-center gap-4;
 
   .sign-in__content {
-    @apply flex flex-col mx-6 w-full lg:mx-0 items-center justify-center;
+    @apply flex flex-col w-full items-center justify-center;
 
     .sign-in__form {
       @apply flex flex-col w-full max-w-sm gap-4 px-4 py-4;
@@ -54,8 +54,23 @@
       }
     }
 
+    /* Passkey gets its own full-width row: squeezed beside the three
+       social circles its label wrapped onto two lines (worse in es/ja). */
     .sign-in__buttons {
-      @apply flex flex-row gap-4 pb-4 align-middle justify-center;
+      @apply flex flex-col gap-4 pb-4 px-2;
+
+      /* px-3: lets the longest label (es) fit one line on a 390px phone. */
+      .sign-in__passkey {
+        @apply w-full px-3;
+
+        span.content {
+          @apply gap-2;
+        }
+      }
+
+      .sign-in__social {
+        @apply flex flex-row gap-4 justify-center;
+      }
     }
   }
 }
