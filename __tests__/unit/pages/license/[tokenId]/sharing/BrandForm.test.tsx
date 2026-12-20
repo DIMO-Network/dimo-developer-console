@@ -108,11 +108,27 @@ describe('saving a brand', () => {
     await save();
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        expect.stringContaining('PNG, JPEG, WebP, or SVG'),
+        expect.stringContaining('PNG, JPEG, or WebP'),
       ),
     );
     expect(createMyBrand).not.toHaveBeenCalled();
     expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('takes PNG, JPEG and WebP images only', async () => {
+    const { container } = newBrandForm();
+    const input = container.querySelector('input[type="file"]')!;
+    expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+
+    const svg = new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' });
+    fireEvent.change(input, { target: { files: [svg] } });
+
+    expect(
+      await screen.findByText(
+        'Unsupported file type image/svg+xml. Use PNG, JPEG, or WebP.',
+      ),
+    ).toBeInTheDocument();
+    expect(uploadMyBrandAsset).not.toHaveBeenCalled();
   });
 
   it('saves the uploaded image on the brand', async () => {
