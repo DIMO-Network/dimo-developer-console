@@ -12,7 +12,6 @@ jest.mock('@/services/templateEntitlement', () => ({
   resolveCaller: jest.fn(),
   countMintedVehicles: jest.fn().mockResolvedValue(0),
   manufacturerOwner: jest.fn().mockResolvedValue(null),
-  developerLicense: jest.fn(),
   curatorAddresses: jest.fn().mockReturnValue([]),
 }));
 
@@ -21,16 +20,8 @@ import {
   resolveCaller,
   countMintedVehicles,
   curatorAddresses,
-  developerLicense,
   manufacturerOwner,
 } from '@/services/templateEntitlement';
-
-const LICENSED = {
-  kind: 'held' as const,
-  tokenId: 472,
-  alias: 'DEMO App',
-  via: 'owner' as const,
-};
 
 const actual = jest.requireActual('@/services/templateEntitlement');
 
@@ -67,13 +58,13 @@ describe('PUT /api/templates/[id]', () => {
       template: { ...stored, version: 4 },
     });
     (countMintedVehicles as jest.Mock).mockResolvedValue(0);
+    // The caller holds the make's Manufacturer NFT unless a test says not.
     (manufacturerOwner as jest.Mock).mockResolvedValue({
       kind: 'found',
-      owner: OTHER,
+      owner: CALLER,
       tokenId: 131,
     });
     (curatorAddresses as jest.Mock).mockReturnValue([]);
-    (developerLicense as jest.Mock).mockResolvedValue(LICENSED);
   });
 
   it('401s when there is no session', async () => {
@@ -183,19 +174,38 @@ describe('PUT /api/templates/[id]', () => {
     expect(publishTemplate).not.toHaveBeenCalled();
   });
 
-  it('403s a caller with no developer license', async () => {
-    (developerLicense as jest.Mock).mockResolvedValue({ kind: 'none' });
+  it('403s a caller who is neither a curator nor the Manufacturer NFT holder', async () => {
+    (manufacturerOwner as jest.Mock).mockResolvedValue({
+      kind: 'found',
+      owner: OTHER,
+      tokenId: 131,
+    });
     (countMintedVehicles as jest.Mock).mockResolvedValue(4212);
     const resp = await PUT(put(body(), { 'if-match': '"3"' }), params);
     expect(resp.status).toBe(403);
-    expect((await resp.json()).entitlement).toMatchObject({
-      kind: 'license-required',
+    const json = await resp.json();
+    expect(json.entitlement).toMatchObject({
+      kind: 'restricted',
+      canPublish: false,
       mintedVehicles: 4212,
     });
+    expect(json.error).toMatch(/curators/);
     expect(publishTemplate).not.toHaveBeenCalled();
   });
 
-  it('publishes for a license holder however many vehicles resolve to the id', async () => {
+  it('403s a create from a caller who is neither a curator nor the Manufacturer NFT holder', async () => {
+    (fetchTemplate as jest.Mock).mockResolvedValue(null);
+    (manufacturerOwner as jest.Mock).mockResolvedValue({
+      kind: 'found',
+      owner: OTHER,
+      tokenId: 131,
+    });
+    const resp = await PUT(put(body(), { 'if-none-match': '*' }), params);
+    expect(resp.status).toBe(403);
+    expect(publishTemplate).not.toHaveBeenCalled();
+  });
+
+  it('publishes for the Manufacturer NFT holder however many vehicles resolve to the id', async () => {
     // The count is a warning now, not a veto: 4,212 cars is exactly the row
     // somebody needs to be able to correct.
     (countMintedVehicles as jest.Mock).mockResolvedValue(4212);
@@ -204,10 +214,10 @@ describe('PUT /api/templates/[id]', () => {
     expect(publishTemplate).toHaveBeenCalled();
   });
 
-  it('503s, publishing nothing, when the developer license cannot be verified', async () => {
+  it('503s, publishing nothing, when the Manufacturer NFT holder cannot be looked up', async () => {
     // Not a 403: nobody was refused, identity did not answer. A client should
     // retry, not re-request access.
-    (developerLicense as jest.Mock).mockRejectedValueOnce(
+    (manufacturerOwner as jest.Mock).mockRejectedValueOnce(
       new Error('identity-api returned 500'),
     );
     const resp = await PUT(put(body(), { 'if-match': '"3"' }), params);
@@ -358,6 +368,7 @@ describe('PUT /api/templates/[id]', () => {
       // schema, so an unregistered make is HTTP 200 with the key present and
       // null and no `errors` entry -- and this 422 is only reachable if the
       // Console reads exactly that as "there is no such manufacturer".
+      (curatorAddresses as jest.Mock).mockReturnValue([CALLER.toLowerCase()]);
       (fetchTemplate as jest.Mock).mockResolvedValue(null);
       (manufacturerOwner as jest.Mock).mockImplementation(actual.manufacturerOwner);
       global.fetch = jest.fn().mockResolvedValue({
@@ -378,6 +389,7 @@ describe('PUT /api/templates/[id]', () => {
       // driver string and never serves it -- so the two cases are told apart by
       // whether there is an errors entry, never by its text. An outage must
       // stay a retry, never a denial naming the curator's make.
+      (curatorAddresses as jest.Mock).mockReturnValue([CALLER.toLowerCase()]);
       (fetchTemplate as jest.Mock).mockResolvedValue(null);
       (manufacturerOwner as jest.Mock).mockImplementation(actual.manufacturerOwner);
       global.fetch = jest.fn().mockResolvedValue({
@@ -431,7 +443,11 @@ describe('PUT /api/templates/[id]', () => {
 
 describe('GET /api/templates/[id]', () => {
   beforeEach(() => {
-    (developerLicense as jest.Mock).mockResolvedValue(LICENSED);
+    (manufacturerOwner as jest.Mock).mockResolvedValue({
+      kind: 'found',
+      owner: CALLER,
+      tokenId: 131,
+    });
     (countMintedVehicles as jest.Mock).mockResolvedValue(0);
   });
 
@@ -451,10 +467,10 @@ describe('GET /api/templates/[id]', () => {
     ).json();
     expect(json.template.version).toBe(3);
     expect(json.vocabulary.id).toBe('vehicle');
-    expect(json.entitlement.kind).toBe('licensed');
+    expect(json.entitlement.kind).toBe('manufacturer');
   });
 
-  it('still loads the template, read only, when the developer license cannot be verified', async () => {
+  it('gives a caller who is neither a curator nor the NFT holder a read-only entitlement', async () => {
     (resolveCaller as jest.Mock).mockResolvedValue({ address: CALLER, email: 'a@b.c' });
     (fetchTemplate as jest.Mock).mockResolvedValue(stored);
     (fetchVocabulary as jest.Mock).mockResolvedValue({
@@ -462,7 +478,31 @@ describe('GET /api/templates/[id]', () => {
       name: 'Vehicle',
       attributes: [],
     });
-    (developerLicense as jest.Mock).mockRejectedValueOnce(
+    (manufacturerOwner as jest.Mock).mockResolvedValue({
+      kind: 'found',
+      owner: OTHER,
+      tokenId: 131,
+    });
+    const resp = await GET(
+      new NextRequest('https://console.test/api/templates/toyota_camry_2020'),
+      params,
+    );
+    expect(resp.status).toBe(200);
+    expect((await resp.json()).entitlement).toMatchObject({
+      kind: 'restricted',
+      canPublish: false,
+    });
+  });
+
+  it('still loads the template, read only, when the Manufacturer NFT holder cannot be looked up', async () => {
+    (resolveCaller as jest.Mock).mockResolvedValue({ address: CALLER, email: 'a@b.c' });
+    (fetchTemplate as jest.Mock).mockResolvedValue(stored);
+    (fetchVocabulary as jest.Mock).mockResolvedValue({
+      id: 'vehicle',
+      name: 'Vehicle',
+      attributes: [],
+    });
+    (manufacturerOwner as jest.Mock).mockRejectedValueOnce(
       new Error('identity-api returned 500'),
     );
     const resp = await GET(
@@ -483,7 +523,6 @@ describe('GET /api/templates/[id]', () => {
       name: 'Vehicle',
       attributes: [],
     });
-    (developerLicense as jest.Mock).mockResolvedValue(LICENSED);
     (countMintedVehicles as jest.Mock).mockRejectedValueOnce(
       new Error('identity-api returned 500'),
     );
@@ -493,7 +532,7 @@ describe('GET /api/templates/[id]', () => {
     );
     const json = await resp.json();
     expect(json.entitlement).toMatchObject({
-      kind: 'licensed',
+      kind: 'manufacturer',
       canPublish: true,
       mintedVehicles: null,
     });

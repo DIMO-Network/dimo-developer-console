@@ -109,6 +109,7 @@ const ENTITLEMENT_KINDS: Record<EntitlementKind, true> = {
   'licensed': true,
   'manufacturer': true,
   'curator': true,
+  'restricted': true,
   'license-required': true,
   'unavailable': true,
 };
@@ -203,6 +204,7 @@ describe('common keys from tables', () => {
     const t = await getTranslations('common');
     const reasons: Record<EntitlementReason['key'], EntitlementReason> = {
       curator: { key: 'curator' },
+      restricted: { key: 'restricted' },
       licenseUnavailable: { key: 'licenseUnavailable' },
       manufacturerUnavailable: { key: 'manufacturerUnavailable' },
       licenseRequired: { key: 'licenseRequired' },

@@ -156,6 +156,20 @@ const vehicleOwner = async (tokenId: number): Promise<string | null> => {
   throw new Error(`identity-api gave no answer for vehicle ${tokenId}`);
 };
 
+// Identity builds its view from chain events, a few seconds behind the chain,
+// and registration runs right after the mint. So "no such vehicle" is waited
+// out for a bounded time (about 30 seconds) before it counts as an answer.
+// Not exported: a 'use server' module may export only async functions.
+const OWNER_WAIT = { attempts: 20, intervalMs: 1500 };
+
+const indexedVehicleOwner = async (tokenId: number): Promise<string | null> => {
+  for (let attempt = 1; ; attempt++) {
+    const owner = await vehicleOwner(tokenId);
+    if (owner !== null || attempt >= OWNER_WAIT.attempts) return owner;
+    await new Promise((resolve) => setTimeout(resolve, OWNER_WAIT.intervalMs));
+  }
+};
+
 export const deregisterVehicleFromSimulator = async ({
   tokenId,
 }: {
@@ -227,6 +241,21 @@ export const registerVehicleWithSimulator = async ({
   // The simulator only sends while this wallet owns the vehicle on-chain.
   const ownerWalletAddress = await sessionWallet();
   if (!ownerWalletAddress) {
+    return { token_id: tokenId, status: 'registration_failed' };
+  }
+  // Only the owner may register a vehicle. Unlike deregister, a vehicle with no
+  // owner (burned, or never indexed) is refused: there is nothing to simulate.
+  try {
+    const owner = await indexedVehicleOwner(tokenId);
+    if (owner !== ownerWalletAddress) {
+      console.error('Simulator registration refused: caller does not own the vehicle', {
+        tokenId,
+        found: owner !== null,
+      });
+      return { token_id: tokenId, status: 'registration_failed' };
+    }
+  } catch (e) {
+    console.error('Simulator registration: ownership check failed', e);
     return { token_id: tokenId, status: 'registration_failed' };
   }
   try {

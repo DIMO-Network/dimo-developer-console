@@ -306,6 +306,7 @@
       "licensed": "You can edit this template",
       "manufacturer": "You can edit this template",
       "curator": "You can edit anything here",
+      "restricted": "Only curators and the manufacturer can edit this template",
       "license-required": "A developer license is needed",
       "unavailable": "Access couldn't be checked",
       "readOnly": "{title} — read only",
@@ -313,6 +314,7 @@
       "createLicense": "Create a developer license",
       "reason": {
         "curator": "You're a DIMO curator, so nothing here is locked for you.",
+        "restricted": "Templates can be published only by DIMO curators and by the holder of this make's Manufacturer NFT. You can view this template, but not publish changes to it.",
         "licenseUnavailable": "We couldn't check your DIMO developer license just now, so nothing is editable. Try again in a moment.",
         "create": "{via, select, owner {You hold DIMO developer license {license}. Nothing has been published for this model year yet, so you're writing the first one.} other {You sign for DIMO developer license {license}. Nothing has been published for this model year yet, so you're writing the first one.}}",
         "licensed": "{via, select, owner {You hold DIMO developer license {license}, and that's all it takes to publish changes here.} other {You sign for DIMO developer license {license}, and that's all it takes to publish changes here.}}",

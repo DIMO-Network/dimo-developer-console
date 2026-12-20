@@ -306,6 +306,7 @@
       "licensed": "您可以编辑此模板",
       "manufacturer": "您可以编辑此模板",
       "curator": "您可以编辑此处的所有内容",
+      "restricted": "只有审核员和制造商可以编辑此模板",
       "license-required": "需要开发者许可证",
       "unavailable": "无法检查访问权限",
       "readOnly": "{title} — 只读",
@@ -313,6 +314,7 @@
       "createLicense": "创建开发者许可证",
       "reason": {
         "curator": "您是DIMO审核员，因此这里的所有内容都不会对您锁定。",
+        "restricted": "只有DIMO审核员和此品牌制造商NFT的持有者才能发布模板。您可以查看此模板，但不能发布对它的更改。",
         "licenseUnavailable": "我们暂时无法检查您的DIMO开发者许可证，因此所有内容均不可编辑。请稍后重试。",
         "create": "{via, select, owner {您持有DIMO开发者许可证{license}。此车型年款尚未发布任何内容，您将编写第一个版本。} other {您是DIMO开发者许可证{license}的签名者。此车型年款尚未发布任何内容，您将编写第一个版本。}}",
         "licensed": "{via, select, owner {您持有DIMO开发者许可证{license}，这样即可在此发布更改。} other {您是DIMO开发者许可证{license}的签名者，这样即可在此发布更改。}}",

@@ -47,9 +47,27 @@ afterEach(() => {
 const register = (tokenId: number = 7) =>
   registerVehicleWithSimulator({ tokenId, make: 'Toyota', model: 'RAV4', year: 2024 });
 
+// Answers identity-api calls from `identity` (one per call, the last repeats)
+// and everything else as the simulator.
+const route = (
+  identity: (() => Response)[],
+  simulator: () => Response = () => jsonResponse({ token_id: 7, status: 'active' }),
+) => {
+  let i = 0;
+  fetchMock.mockImplementation(async (url: unknown) => {
+    if (String(url).includes('identity-api')) {
+      const answer = identity[Math.min(i, identity.length - 1)];
+      i++;
+      return answer();
+    }
+    return simulator();
+  });
+};
+const identityCalls = () => fetchMock.mock.calls.filter(isIdentityCall);
+
 describe('registerVehicleWithSimulator', () => {
   it('sends the session wallet as owner, with the secret', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ token_id: 7, status: 'active' }));
+    route([() => identityOwner(SESSION_WALLET)]);
 
     const result = await register();
 
@@ -64,7 +82,7 @@ describe('registerVehicleWithSimulator', () => {
   });
 
   it('ignores an owner the client tries to pass', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ token_id: 7, status: 'active' }));
+    route([() => identityOwner(SESSION_WALLET)]);
 
     await registerVehicleWithSimulator({
       tokenId: 7,
@@ -76,6 +94,54 @@ describe('registerVehicleWithSimulator', () => {
 
     const body = JSON.parse((simulatorCalls()[0][1] as RequestInit).body as string);
     expect(body.owner_wallet_address).toBe(SESSION_WALLET.toLowerCase());
+  });
+
+  it("refuses someone else's vehicle", async () => {
+    route([() => identityOwner(OTHER_WALLET)]);
+
+    const result = await register();
+
+    expect(result.status).toBe('registration_failed');
+    expect(simulatorCalls()).toHaveLength(0);
+  });
+
+  it('refuses when identity-api gives no answer', async () => {
+    route([() => jsonResponse({ errors: [{ message: 'boom' }] })]);
+
+    const result = await register();
+
+    expect(result.status).toBe('registration_failed');
+    expect(simulatorCalls()).toHaveLength(0);
+  });
+
+  describe('while identity catches up with the mint', () => {
+    beforeEach(() => {
+      jest.spyOn(global, 'setTimeout').mockImplementation(((fn: () => void) => {
+        fn();
+        return 0;
+      }) as unknown as typeof setTimeout);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('waits for the new vehicle to be indexed, then registers it', async () => {
+      route([identityNotFound, identityNotFound, () => identityOwner(SESSION_WALLET)]);
+
+      const result = await register();
+
+      expect(result.status).toBe('active');
+      expect(identityCalls()).toHaveLength(3);
+      expect(simulatorCalls()).toHaveLength(1);
+    });
+
+    it('refuses a vehicle identity never finds', async () => {
+      route([identityNotFound]);
+
+      const result = await register();
+
+      expect(result.status).toBe('registration_failed');
+      expect(identityCalls().length).toBeGreaterThan(1);
+      expect(simulatorCalls()).toHaveLength(0);
+    });
   });
 
   it.each([
@@ -92,7 +158,7 @@ describe('registerVehicleWithSimulator', () => {
 
   it('omits the secret header when it is not configured', async () => {
     delete process.env.VEHICLE_SIMULATOR_WEBHOOK_SECRET;
-    fetchMock.mockResolvedValue(jsonResponse({ token_id: 7, status: 'active' }));
+    route([() => identityOwner(SESSION_WALLET)]);
 
     await register();
 
