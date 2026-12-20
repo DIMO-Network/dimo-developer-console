@@ -306,6 +306,7 @@
       "licensed": "Puedes editar esta plantilla",
       "manufacturer": "Puedes editar esta plantilla",
       "curator": "Puedes editar todo aquí",
+      "restricted": "Solo los curadores y el fabricante pueden editar esta plantilla",
       "license-required": "Se necesita una licencia de desarrollador",
       "unavailable": "No se pudo verificar el acceso",
       "readOnly": "{title} — solo lectura",
@@ -313,6 +314,7 @@
       "createLicense": "Crear una licencia de desarrollador",
       "reason": {
         "curator": "Eres curador de DIMO, así que aquí no hay nada bloqueado para ti.",
+        "restricted": "Solo los curadores de DIMO y quien tenga el Manufacturer NFT de esta marca pueden publicar plantillas. Puedes ver esta plantilla, pero no publicar cambios en ella.",
         "licenseUnavailable": "No pudimos verificar tu licencia de desarrollador de DIMO en este momento, así que no se puede editar nada. Inténtalo de nuevo en un momento.",
         "create": "{via, select, owner {Tienes la licencia de desarrollador de DIMO {license}. Todavía no se ha publicado nada para este año de modelo, así que tú escribes la primera.} other {Firmas por la licencia de desarrollador de DIMO {license}. Todavía no se ha publicado nada para este año de modelo, así que tú escribes la primera.}}",
         "licensed": "{via, select, owner {Tienes la licencia de desarrollador de DIMO {license}, y eso es todo lo que necesitas para publicar cambios aquí.} other {Firmas por la licencia de desarrollador de DIMO {license}, y eso es todo lo que necesitas para publicar cambios aquí.}}",

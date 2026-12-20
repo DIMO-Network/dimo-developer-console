@@ -6,7 +6,11 @@ import type { Translate } from '@/i18n/translate';
 export type EntitlementReason =
   | {
       key:
-        'curator' | 'licenseUnavailable' | 'manufacturerUnavailable' | 'licenseRequired';
+        | 'curator'
+        | 'restricted'
+        | 'licenseUnavailable'
+        | 'manufacturerUnavailable'
+        | 'licenseRequired';
     }
   | {
       key: 'create' | 'licensed';

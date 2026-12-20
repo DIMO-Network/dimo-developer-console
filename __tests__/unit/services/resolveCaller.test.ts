@@ -90,9 +90,6 @@ describe('entitlement for a caller with no address', () => {
       ...over,
     }) as Template;
 
-  // Mirrors the real lookup, which answers 'none' for an addressless session
-  // without asking identity -- so this also proves resolveEntitlement passes
-  // the caller through rather than substituting something for it.
   const deps = (minted: number, owner: string | null) => ({
     id: 'toyota_camry_2020',
     countMintedVehicles: jest.fn().mockResolvedValue(minted),
@@ -101,33 +98,22 @@ describe('entitlement for a caller with no address', () => {
       .mockResolvedValue(
         owner ? { kind: 'found', owner, tokenId: 131 } : { kind: 'absent' },
       ),
-    developerLicense: jest.fn(async (address: string | null) =>
-      address
-        ? {
-            kind: 'held' as const,
-            tokenId: 472,
-            alias: 'DEMO App',
-            via: 'owner' as const,
-          }
-        : { kind: 'none' as const },
-    ),
     curators: ['0x3333333333333333333333333333333333333333'],
   });
 
-  it('cannot publish at all: no address is no developer license', async () => {
+  it('cannot publish at all', async () => {
     // It used to reach the open tier -- an unowned template nothing references
-    // was editable by any session, address or not. The license is now the gate,
-    // and a session with no address can hold none.
+    // was editable by any session, address or not. Every tier that can publish
+    // now matches the session's address, and there is none here.
     const d = deps(0, null);
     const e = await resolveEntitlement({
       caller: null,
       template: template({ author: undefined }),
       ...d,
     });
-    expect(e.kind).toBe('license-required');
+    expect(e.kind).toBe('restricted');
     expect(e.canPublish).toBe(false);
     expect(e.canSetHardwareTemplateId).toBe(false);
-    expect(d.developerLicense).toHaveBeenCalledWith(null);
   });
 
   it('cannot create one either', async () => {
@@ -136,7 +122,7 @@ describe('entitlement for a caller with no address', () => {
       template: null,
       ...deps(0, null),
     });
-    expect(e.kind).toBe('license-required');
+    expect(e.kind).toBe('restricted');
     expect(e.canPublish).toBe(false);
   });
 
