@@ -235,7 +235,75 @@
       "aws": "AWS account {accountId}",
       "awsUnbound": "AWS account",
       "gcp": "Google Cloud project {project}"
-    }
+    },
+    "overview": "Overview",
+    "status": "Status",
+    "runsOn": "Runs on",
+    "region": "Region",
+    "release": "Release",
+    "lastHeartbeat": "Last heartbeat",
+    "certificate": "Certificate renews by",
+    "runsOnManaged": "DIMO cloud",
+    "yours": {
+      "aws": "Your AWS account {accountId}",
+      "awsUnbound": "Your AWS account",
+      "gcp": "Your Google Cloud project {project}"
+    },
+    "available": "Release {name} is available.",
+    "updateAfterConnection": "Release {name} is available. Update your connection above first.",
+    "update": "Update node",
+    "addresses": "Addresses",
+    "service": "Service",
+    "address": "Address",
+    "copyAddress": "Copy {address}",
+    "noAddresses": "The node's addresses show here once it's running.",
+    "startsEmpty": "A new node has no data. Connect vehicles to fill it; apps then read from the addresses below.",
+    "useYourNode": "Use your node",
+    "certificateRenews": "The certificate for *.{hostname} renews by itself. Next renewal by {date}. A missing record shows here well before it lapses.",
+    "certificateLater": "The certificate for *.{hostname} renews by itself. A missing record shows here well before it lapses.",
+    "managedUpdating": "DIMO is updating this node's runner. Nothing is needed from you.",
+    "managedDisconnected": "DIMO hasn't heard from this node since {time}. It runs in DIMO's account, so nothing is needed from you.",
+    "managedNeverHeard": "DIMO hasn't heard from this node yet. It runs in DIMO's account, so nothing is needed from you."
+  },
+  "connectVehicles": {
+    "title": "Connect vehicles",
+    "fleet": "Use this link with dimocli to connect your vehicles. Anyone with it can send data to this node, so share it with care.",
+    "drivers": "Give this link to the owners of the vehicles you want on this node. They sign in to DIMO, agree, and their data starts to arrive. Anyone with the link can do this.",
+    "seeHow": "See how",
+    "fleetSeeHow": "Connecting a fleet? See how",
+    "public": "Each connected vehicle shows {hostname} in DIMO's public directory, so anyone can see which vehicles use this node. The record stays in the directory's history after you disconnect.",
+    "replace": "Replace link",
+    "replaceTitle": "Replace the link?",
+    "replaceBody": "The old one stops working for new vehicles. Vehicles already connected stay."
+  },
+  "updates": {
+    "title": "Updates",
+    "channel": "Release channel",
+    "window": "Maintenance window",
+    "applyHelp": "Changed a setting in your stack or bootstrap command, such as RelayDids? Apply it to the node.",
+    "apply": "Apply settings",
+    "applied": "Applying your settings",
+    "saved": "Saved"
+  },
+  "channel": {
+    "regular": "Regular",
+    "slow": "Slow",
+    "help": "Regular gets each release when it's out. Slow gets it about a week later.",
+    "internal": "Internal (DIMO test node)"
+  },
+  "maintenance": {
+    "day": "Day",
+    "start": "Start",
+    "length": "Length",
+    "daily": "Every day",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "help": "Updates start only inside this window. Times are UTC.",
+    "save": "Save the maintenance window"
+  },
+  "notices": {
+    "title": "Notices",
+    "saved": "Notices now go to {email}",
+    "save": "Save the email for notices"
   },
   "delete": {
     "button": "Delete node",
@@ -247,6 +315,22 @@
     "title": "Remove {id} from DIMO?",
     "warningAws": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your AWS account. DIMO deletes nothing in your account; to remove the node and its data cleanly, use Delete node instead. This can't be undone.",
     "warningGcp": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your Google Cloud project. DIMO deletes nothing in your project; to remove the node and its data cleanly, use Delete node instead. This can't be undone."
+  },
+  "paused": {
+    "title": "Runner paused by the account owner",
+    "body": "While it's paused, DIMO can't update, repair or delete this node, and updates wait. Resume it when you're done:",
+    "awsSteps": "Open the {stackName} stack → Update → Use current template → set RunnerPaused to false → submit.",
+    "openCloudFormation": "Open CloudFormation",
+    "why": "Pausing is how you run nodectl yourself: pause, run it, then resume. DIMO's runner never starts while you hold the lock."
+  },
+  "retired": {
+    "managedTitle": "This node is deleted",
+    "byoTitle": "This node is no longer on DIMO",
+    "managed": "DIMO removed it and its data, and closed the AWS account it ran in. Its name can't be used again.",
+    "byo": "Its addresses don't answer, and its name can't be used again.",
+    "leftoversAws": "If you removed it without deleting it first, its cluster, database, storage and runner are still in your AWS account, and your cloud provider still charges for them. Delete them there.",
+    "leftoversGcp": "If you removed it without deleting it first, its cluster, database, storage and runner are still in your Google Cloud project, and your cloud provider still charges for them. Delete them there. This command removes the runner:",
+    "docs": "How to delete what is left"
   },
   "state": {
     "pending-records": "Waiting for DNS records",
@@ -350,7 +434,8 @@
     "recordsDone": "Setup has moved past the DNS check.",
     "inProgress": "Already in progress.",
     "load": "Your nodes didn't load.",
-    "stale": "Couldn't refresh, showing data from {time}."
+    "stale": "Couldn't refresh, showing data from {time}.",
+    "save": "Your change wasn't saved. Try again."
   },
   "refusal": {
     "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",

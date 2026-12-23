@@ -3,9 +3,7 @@
 import React, { type FC } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
-import { NodeStatusChip } from '@/app/nodes/components/NodeStatusChip';
 import { StaleNote } from '@/app/nodes/components/StaleNote';
 import { Button } from '@/components/Button';
 import { Loader } from '@/components/Loader';
@@ -14,6 +12,7 @@ import type { Node } from '@/types/node';
 import { asNodeError } from '@/utils/nodeRequest';
 import { ConnectStep } from './ConnectStep';
 import { DeployProgress } from './DeployProgress';
+import { NodeDetail } from './NodeDetail';
 import { RecordsStep } from './RecordsStep';
 
 /** One node: its state decides which screen this is, and the page follows it by itself. */
@@ -50,13 +49,10 @@ const NodeScreen: FC<{ node: Node }> = ({ node }) => {
     case 'deploying':
     case 'destroying':
       return <DeployProgress node={node} />;
+    // Also a state this build doesn't know yet.
+    default:
+      return <NodeDetail node={node} />;
   }
-  return (
-    <>
-      <NodeBreadcrumbs trail={[{ label: node.id }]} />
-      <NodeStatusChip state={node.state} />
-    </>
-  );
 };
 
 const LoadError: FC<{ error: Error; onRetry: () => void }> = ({ error, onRetry }) => {

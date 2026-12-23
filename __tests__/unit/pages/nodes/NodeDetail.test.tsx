@@ -1,0 +1,533 @@
+import React from 'react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+const flags = { NODES_CONNECT_PAGE_ENABLED: false };
+jest.mock('@/utils/featureFlags', () => ({
+  NODES_ENABLED: true,
+  NODES_ZONE: 'dimonodes.net',
+  get NODES_CONNECT_PAGE_ENABLED() {
+    return flags.NODES_CONNECT_PAGE_ENABLED;
+  },
+}));
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+import { toast } from 'sonner';
+
+import { NodeDetail } from '@/app/nodes/[id]/components/NodeDetail';
+import { NodeView } from '@/app/nodes/[id]/components/NodeView';
+import { USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
+import {
+  byoNode,
+  connection,
+  gcpNode,
+  managedNode,
+  mockApi,
+  NO_PRICE,
+  nodeRoutes,
+  refusal,
+  renderWithQuery,
+  run,
+} from '@/app/nodes/__fixtures__/nodes';
+import { useReconnect } from '@/hooks/useNodeActions';
+import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
+import type { Node, RunWithEvents } from '@/types/node';
+
+const originalFetch = global.fetch;
+const NEWER = { seq: 13, name: '2026.12.30', createdAt: '2026-12-30T00:00:00Z' };
+const JOBS = 'POST /api/nodes/acme-fleet/jobs';
+const PATCH = 'PATCH /api/nodes/acme-fleet';
+const CONNECT = 'POST /api/nodes/acme-fleet/connect';
+
+const show = (
+  node: Node,
+  {
+    runs = [],
+    routes = {},
+    allowed = true,
+  }: {
+    runs?: RunWithEvents[];
+    routes?: object;
+    allowed?: boolean;
+  } = {},
+) => {
+  const api = mockApi({
+    'GET /api/me/nodes': { allowed, hasNodes: true },
+    ...nodeRoutes(node, runs),
+    ...routes,
+  });
+  return { ...api, ...renderWithQuery(<NodeDetail node={node} />) };
+};
+const button = (name: string | RegExp) => screen.queryByRole('button', { name });
+const change = (label: string | RegExp, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe('node page', () => {
+  beforeEach(() => {
+    flags.NODES_CONNECT_PAGE_ENABLED = false;
+  });
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('shows release, region and the account it runs in', () => {
+    const { unmount } = show(byoNode());
+    expect(screen.getByText('2026.12.18')).toBeInTheDocument();
+    expect(screen.getByText('us-east-2')).toBeInTheDocument();
+    expect(screen.getByText('Your AWS account 441023871190')).toBeInTheDocument();
+    unmount();
+    const gcp = show(gcpNode());
+    expect(
+      screen.getByText('Your Google Cloud project acme-dimo-node'),
+    ).toBeInTheDocument();
+    gcp.unmount();
+    show(managedNode());
+    expect(screen.getByText('DIMO cloud')).toBeInTheDocument();
+  });
+
+  describe('update', () => {
+    it('offers Update node when a newer release exists and queues an upgrade', async () => {
+      const { sent } = show(byoNode({ availableRelease: NEWER }), {
+        routes: { [JOBS]: {} },
+      });
+      expect(screen.getByText('Release 2026.12.30 is available.')).toBeInTheDocument();
+      expect(button('Apply settings')).toBeNull();
+      fireEvent.click(button('Update node')!);
+      await waitFor(() => expect(sent(JOBS)).toEqual([{ command: 'upgrade' }]));
+    });
+
+    it('hides it without a newer release', () => {
+      show(byoNode({ availableRelease: byoNode().release }));
+      expect(button('Update node')).toBeNull();
+      expect(screen.queryByText(/is available/)).toBeNull();
+    });
+
+    it.each([
+      ['disconnected', byoNode({ state: 'disconnected' })],
+      ['failed', byoNode({ state: 'failed' })],
+      ['needs-connection-update', byoNode({ state: 'needs-connection-update' })],
+      ['paused', byoNode({ connection: connection({ paused: true }) })],
+    ])('says so but offers no button on a %s node', (_name, node) => {
+      show({ ...node, availableRelease: NEWER });
+      expect(screen.getByText(/Release 2026\.12\.30 is available/)).toBeInTheDocument();
+      expect(button('Update node')).toBeNull();
+    });
+
+    it('hides Update node during a managed export window', () => {
+      show(managedNode({ availableRelease: NEWER, exportUntil: '2099-01-01T00:00:00Z' }));
+      expect(button('Update node')).toBeNull();
+      expect(screen.queryByText(/is available/)).toBeNull();
+    });
+
+    it('Apply settings queues an upgrade at the same release', async () => {
+      const { sent } = show(byoNode(), { routes: { [JOBS]: {} } });
+      fireEvent.click(button('Apply settings')!);
+      await waitFor(() => expect(sent(JOBS)).toEqual([{ command: 'upgrade' }]));
+    });
+
+    it.each([
+      ['managed', managedNode()],
+      ['paused', byoNode({ connection: connection({ paused: true }) })],
+      ['failed', byoNode({ state: 'failed' })],
+      ['needs-connection-update', byoNode({ state: 'needs-connection-update' })],
+    ])('Apply settings is hidden on a %s node', (_name, node) => {
+      show(node);
+      expect(button('Apply settings')).toBeNull();
+    });
+  });
+
+  describe('addresses', () => {
+    it('lists them with service names and falls back to the raw service id', () => {
+      show(
+        byoNode({
+          hosts: [
+            { service: 'dq', url: 'https://dq.nodes.acme.com' },
+            { service: 'metrics', url: 'https://metrics.nodes.acme.com' },
+          ],
+        }),
+      );
+      expect(screen.getByText('Query API')).toBeInTheDocument();
+      expect(screen.getByText('metrics')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'dq.nodes.acme.com' })).toHaveAttribute(
+        'href',
+        'https://dq.nodes.acme.com',
+      );
+    });
+
+    it('says a new node has no data and links to Use your node', () => {
+      show(byoNode());
+      expect(screen.getByText(/A new node has no data/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Use your node' })).toHaveAttribute(
+        'href',
+        USE_YOUR_NODE_URL,
+      );
+    });
+  });
+
+  describe('connect vehicles', () => {
+    const OLD = 'https://login.dimo.org/connect?code=old';
+    const NEW = 'https://login.dimo.org/connect?code=new';
+    const REPLACE = 'POST /api/nodes/acme-fleet/connect-code';
+
+    it.each([
+      [false, /Use this link with dimocli/, 'See how'],
+      [true, /Give this link to the owners/, 'Connecting a fleet? See how'],
+    ])(
+      'shows the link, who it is for and what it makes public (connect page %s)',
+      (enabled, copy, link) => {
+        flags.NODES_CONNECT_PAGE_ENABLED = enabled;
+        show(byoNode({ connectUrl: OLD }));
+        expect(screen.getByText(OLD)).toBeInTheDocument();
+        expect(screen.getByText(copy)).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: link })).toHaveAttribute(
+          'href',
+          USE_YOUR_NODE_URL,
+        );
+        expect(
+          screen.getByText(/shows nodes\.acme\.com in DIMO's public directory/),
+        ).toBeInTheDocument();
+      },
+    );
+
+    it("names a managed node's own domain", () => {
+      show(managedNode({ connectUrl: OLD }));
+      expect(
+        screen.getByText(/shows demo-lab\.dimonodes\.net in DIMO's public directory/),
+      ).toBeInTheDocument();
+    });
+
+    it('replaces the link after asking', async () => {
+      let connectUrl = OLD;
+      const api = mockApi({
+        'GET /api/nodes/acme-fleet': () => byoNode({ connectUrl }),
+        'GET /api/nodes/acme-fleet/runs': [],
+        [REPLACE]: () => {
+          connectUrl = NEW;
+          return byoNode({ connectUrl });
+        },
+      });
+      renderWithQuery(<NodeView id="acme-fleet" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Replace link' }));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveTextContent('Replace the link?');
+      expect(dialog).toHaveTextContent('Vehicles already connected stay.');
+      expect(api.writes()).toEqual([]);
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+      expect(await screen.findByText(NEW)).toBeInTheDocument();
+      expect(api.sent(REPLACE)).toEqual([{}]);
+    });
+
+    it.each([
+      ['without a link', byoNode()],
+      ['once retired', byoNode({ connectUrl: OLD, state: 'retired' })],
+    ])('has no section %s', (_name, node) => {
+      show(node);
+      expect(screen.queryByText('Connect vehicles')).toBeNull();
+    });
+  });
+
+  describe('settings', () => {
+    it('saves the channel', async () => {
+      const { sent } = show(byoNode(), { routes: { [PATCH]: {} } });
+      fireEvent.click(button('Slow')!);
+      await waitFor(() => expect(sent(PATCH)).toEqual([{ channel: 'slow' }]));
+    });
+
+    it('shows a read-only chip for the internal channel', () => {
+      show(byoNode({ channel: 'internal' }));
+      expect(screen.getByText('Internal (DIMO test node)')).toBeInTheDocument();
+      expect(button('Slow')).toBeNull();
+    });
+
+    it.each([
+      ['2', 2],
+      ['daily', null],
+    ])('saves the maintenance window, day %s', async (day, weekday) => {
+      const node = byoNode({
+        maintenanceWindow: { weekday: 5, startHourUTC: 1, durationHours: 2 },
+      });
+      const { sent } = show(node, { routes: { [PATCH]: {} } });
+      expect(screen.getByLabelText('Day')).toHaveDisplayValue('Friday');
+      expect(button('Save the maintenance window')).toBeDisabled();
+      change('Day', day);
+      change('Start', '3');
+      change('Length', '4');
+      fireEvent.click(button('Save the maintenance window')!);
+      await waitFor(() =>
+        expect(sent(PATCH)).toEqual([
+          { maintenanceWindow: { weekday, startHourUTC: 3, durationHours: 4 } },
+        ]),
+      );
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+    });
+
+    it("shows DIMO's default window when none is set, and a failed save", async () => {
+      show(byoNode(), { routes: { [PATCH]: refusal(503, 'unavailable') } });
+      expect(screen.getByLabelText('Day')).toHaveDisplayValue('Every day');
+      expect(screen.getByLabelText('Start')).toHaveDisplayValue('02:00 UTC');
+      expect(screen.getByLabelText('Length')).toHaveDisplayValue('4 hours');
+      change('Day', '0');
+      fireEvent.click(button('Save the maintenance window')!);
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith("Your change wasn't saved. Try again."),
+      );
+      expect(screen.getByLabelText('Day')).toHaveDisplayValue('Sunday');
+    });
+
+    const EMAIL = 'Email for node notices';
+    const save = () => fireEvent.click(button('Save the email for notices')!);
+
+    it('shows the notice email and saves a new one', async () => {
+      const { sent } = show(byoNode(), { routes: { [PATCH]: {} } });
+      expect(screen.getByLabelText(EMAIL)).toHaveValue('ops@acme.com');
+      expect(button('Save the email for notices')).toBeDisabled();
+      change(EMAIL, '');
+      save();
+      expect(await screen.findByText('Enter an email address.')).toBeInTheDocument();
+      expect(sent(PATCH)).toEqual([]);
+      change(EMAIL, ' ops2@acme.com ');
+      save();
+      await waitFor(() =>
+        expect(sent(PATCH)).toEqual([{ notifyEmail: 'ops2@acme.com' }]),
+      );
+    });
+
+    it('shows a refused email under the field', async () => {
+      show(byoNode(), {
+        routes: { [PATCH]: refusal(400, 'invalid', { field: 'notifyEmail' }) },
+      });
+      change(EMAIL, 'ops2@acme.com');
+      save();
+      expect(await screen.findByText(/DIMO didn't accept this value/)).toHaveClass(
+        'error-message',
+      );
+    });
+
+    it('a refresh keeps the value being typed', () => {
+      const { rerender } = show(byoNode());
+      change(EMAIL, 'typing@');
+      rerender(<NodeDetail node={byoNode({ notifyEmail: 'someone@else.com' })} />);
+      expect(screen.getByLabelText(EMAIL)).toHaveValue('typing@');
+    });
+
+    it('is empty once erased', () => {
+      show(byoNode({ notifyEmail: undefined }));
+      expect(screen.getByLabelText(EMAIL)).toHaveValue('');
+    });
+  });
+
+  describe('retired', () => {
+    const NOTHING = [/^Save/, 'Update node', 'Delete node', 'Remove from DIMO'];
+
+    it('a BYO node shows what is left and nothing to change', async () => {
+      show(byoNode({ state: 'retired', availableRelease: NEWER }));
+      expect(screen.getByText(/are still in your AWS account/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Open CloudFormation' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('filteringText=dimo-node-acme-fleet'),
+      );
+      expect(
+        await screen.findByRole('link', { name: 'Deploy a node' }),
+      ).toBeInTheDocument();
+      for (const name of NOTHING) expect(button(name)).toBeNull();
+      expect(screen.queryByText('Addresses')).toBeNull();
+    });
+
+    it('a Google Cloud node shows how to remove the runner', () => {
+      show(gcpNode({ state: 'retired' }));
+      expect(screen.getByText(/bootstrap\.sh .* -remove$/)).toBeInTheDocument();
+    });
+
+    it('a managed node says it is gone', () => {
+      show(managedNode({ state: 'retired' }), { allowed: false });
+      expect(screen.getByText(/closed the AWS account it ran in/)).toBeInTheDocument();
+      expect(screen.queryByText(/still charges/)).toBeNull();
+      for (const name of NOTHING) expect(button(name)).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Deploy a node' })).toBeNull();
+    });
+  });
+
+  describe('connection', () => {
+    it.each([
+      ['stale', true],
+      ['disconnected', true],
+      ['connected', false],
+      ['not-connected', false],
+    ] as const)(
+      'offers reconnect on a failed BYO node only when its runner is gone: %s',
+      (state, offered) => {
+        const { writes } = show(
+          byoNode({ state: 'failed', connection: connection({ state }) }),
+        );
+        expect(!!screen.queryByText('Reconnect your runner')).toBe(offered);
+        expect(writes()).toEqual([]);
+      },
+    );
+
+    it('a managed disconnected node says nothing is needed', () => {
+      show(managedNode({ state: 'disconnected' }));
+      expect(
+        screen.getByText(/It runs in DIMO's account, so nothing is needed from you/),
+      ).toBeInTheDocument();
+    });
+
+    it('a managed node needing a connection update shows DIMO is updating its runner', () => {
+      const { writes } = show(managedNode({ state: 'needs-connection-update' }));
+      expect(
+        screen.getByText(
+          "DIMO is updating this node's runner. Nothing is needed from you.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Update your connection')).toBeNull();
+      expect(writes()).toEqual([]);
+    });
+
+    it.each([
+      'pending-connect',
+      'needs-connection-update',
+      'disconnected',
+      'failed',
+      'running',
+    ] as const)('a managed node gets no connect action while %s', async (state) => {
+      const node = managedNode({
+        state,
+        connection: connection({ state: 'disconnected' }),
+      });
+      const api = mockApi(nodeRoutes(node));
+      const { container } = renderWithQuery(<NodeView id={node.id} />);
+      await screen.findByText(/^(Overview|Deploying demo-lab)$/);
+      expect(container.textContent).not.toMatch(
+        /Get a new (setup|connection) link|Update your connection|Reconnect your runner/,
+      );
+      expect(api.writes()).toEqual([]);
+    });
+
+    it("words node-control's refusal of a forced connect", async () => {
+      const Forced = () => {
+        const reconnect = useReconnect('demo-lab');
+        const errorText = useNodeErrorText();
+        return (
+          <button onClick={() => reconnect.mutate()}>
+            {reconnect.error ? errorText(reconnect.error, 'connect') : 'go'}
+          </button>
+        );
+      };
+      mockApi({ 'POST /api/nodes/demo-lab/connect': refusal(409, 'wrong-state') });
+      renderWithQuery(<Forced />);
+      fireEvent.click(button('go')!);
+      expect(
+        await screen.findByText("This node doesn't need a new connection right now."),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('paused', () => {
+    const paused = {
+      connection: connection({ paused: true }),
+      stateMessage: 'runner paused by the account owner',
+    };
+
+    it('shows how to resume on AWS, without repeating the stateMessage', () => {
+      show(byoNode(paused));
+      expect(screen.getByText('Runner paused by the account owner')).toBeInTheDocument();
+      expect(screen.getByText(/set RunnerPaused to false/)).toBeInTheDocument();
+      expect(
+        screen.getAllByRole('link', { name: 'Open CloudFormation' })[0],
+      ).toHaveAttribute('href', expect.stringContaining('dimo-node-acme-fleet'));
+      expect(screen.queryByText(paused.stateMessage)).toBeNull();
+    });
+
+    it('shows the resume command on Google Cloud', () => {
+      show(gcpNode(paused));
+      expect(
+        screen.getByText('deploy/gcp/bootstrap.sh -project acme-dimo-node -resume'),
+      ).toBeInTheDocument();
+    });
+
+    it('shows no notice on a managed node', () => {
+      show(managedNode({ connection: connection({ paused: true }) }));
+      expect(screen.queryByText('Runner paused by the account owner')).toBeNull();
+    });
+  });
+
+  it('shows nothing about drift', async () => {
+    const { container, fetchMock } = show(byoNode(), {
+      runs: [
+        run({ command: 'drift', state: 'failed', queuedAt: '2026-12-20T00:00:00Z' }),
+        run({ command: 'preview', state: 'succeeded', message: '4 changes' }),
+      ],
+    });
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/nodes/acme-fleet/runs'),
+    );
+    await act(async () => undefined);
+    expect(container.textContent).not.toMatch(/drift|preview/i);
+    expect(screen.queryByText(/failed/i)).toBeNull();
+  });
+
+  it('keeps showing the node and a stale note when a refresh fails', async () => {
+    jest.useFakeTimers();
+    try {
+      let failing = false;
+      mockApi({
+        ...nodeRoutes(byoNode()),
+        'GET /api/nodes/acme-fleet': () =>
+          failing ? refusal(502, 'unreachable') : byoNode(),
+      });
+      renderWithQuery(<NodeView id="acme-fleet" />);
+      await act(() => jest.advanceTimersByTimeAsync(10));
+      failing = true;
+      await act(() => jest.advanceTimersByTimeAsync(60_010));
+      expect(screen.getByText(/Couldn't refresh, showing data from/)).toBeInTheDocument();
+      expect(screen.getByText('Overview')).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows the export notice on a running managed node in its window only', () => {
+    const { unmount } = show(managedNode({ exportUntil: '2099-01-21T12:00:00Z' }));
+    expect(screen.getByText(/until January 21, 2099; export/)).toBeInTheDocument();
+    unmount();
+    show(managedNode());
+    expect(screen.queryByText(/keeps serving its APIs until/)).toBeNull();
+  });
+
+  it('shows the stateMessage under the status', () => {
+    const stateMessage = 'connection changed: check the job-signing key';
+    show(byoNode({ stateMessage }));
+    expect(screen.getByText(stateMessage)).toBeInTheDocument();
+  });
+
+  it('a de-listed owner sees the full node page', () => {
+    show(byoNode({ availableRelease: NEWER, connectUrl: 'https://x' }), {
+      allowed: false,
+    });
+    for (const title of [
+      'Overview',
+      'Addresses',
+      'DNS records for nodes.acme.com',
+      'Connect vehicles',
+      'Updates',
+      'Notices',
+    ]) {
+      expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    }
+    expect(button('Update node')).toBeEnabled();
+  });
+
+  it('never shows a price', () => {
+    for (const node of [byoNode(), gcpNode(), managedNode()]) {
+      const { container, unmount } = show(node);
+      expect(container.textContent).not.toMatch(NO_PRICE);
+      unmount();
+    }
+  });
+
+  it('asks for an update link on view, for a BYO node only', async () => {
+    const { sent } = show(byoNode({ state: 'needs-connection-update' }), {
+      routes: { [CONNECT]: { connect: {} } },
+    });
+    await waitFor(() => expect(sent(CONNECT)).toHaveLength(1));
+  });
+});

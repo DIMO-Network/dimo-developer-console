@@ -27,20 +27,25 @@ const useNodeMutation = <TInput, TResult>(
   {
     invalidates,
     onSuccess,
+    untilFresh = false,
   }: {
     invalidates: (input: TInput) => QueryKey[];
     onSuccess?: (client: QueryClient, result: TResult) => void;
+    // Stay pending until the page has the new data, so a control doesn't show
+    // its old value, or take a second click, in between.
+    untilFresh?: boolean;
   },
 ) => {
   const client = useQueryClient();
   const checkSession = useSessionCheck();
   return useMutation<TResult, NodeActionError, TInput>({
     mutationFn: send,
-    onSuccess: (result, input) => {
+    onSuccess: async (result, input) => {
       onSuccess?.(client, result);
-      invalidates(input).forEach(
-        (queryKey) => void client.invalidateQueries({ queryKey }),
+      const refreshed = Promise.all(
+        invalidates(input).map((queryKey) => client.invalidateQueries({ queryKey })),
       );
+      if (untilFresh) await refreshed;
     },
     onError: checkSession,
   });
@@ -63,6 +68,7 @@ export const useCreateNode = () =>
 export const useNodeJob = (id: string) =>
   useNodeMutation((input: { command: JobCommand }) => post<unknown>(id, 'jobs', input), {
     invalidates: () => [nodeKeys.node(id), nodeKeys.runs(id)],
+    untilFresh: true,
   });
 
 export interface NodeSettings {
@@ -75,7 +81,7 @@ export const useUpdateNode = (id: string) =>
   useNodeMutation(
     (input: NodeSettings) =>
       nodeRequest<unknown>(`/api/nodes/${encodeURIComponent(id)}`, 'PATCH', input),
-    { invalidates: () => [nodeKeys.node(id)] },
+    { invalidates: () => [nodeKeys.node(id)], untilFresh: true },
   );
 
 export const useRetireNode = (id: string) =>
@@ -97,4 +103,5 @@ export const useCheckRecords = (id: string) =>
 export const useReplaceConnectLink = (id: string) =>
   useNodeMutation<void, unknown>(() => post(id, 'connect-code'), {
     invalidates: () => [nodeKeys.node(id)],
+    untilFresh: true,
   });

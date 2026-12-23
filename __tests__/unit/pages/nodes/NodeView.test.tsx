@@ -6,17 +6,19 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 import { NodeView } from '@/app/nodes/[id]/components/NodeView';
 import {
   byoNode,
+  connection,
   managedNode,
   mockApi,
   nodeRoutes,
   records,
   refusal,
   renderWithQuery,
+  run,
 } from '@/app/nodes/__fixtures__/nodes';
-import type { Node, RunWithEvents } from '@/types/node';
+import type { Node as DimoNode, NodeState, RunWithEvents } from '@/types/node';
 
 const originalFetch = global.fetch;
-const show = (node: Node, runs: RunWithEvents[] = []) => {
+const show = (node: DimoNode, runs: RunWithEvents[] = []) => {
   const api = mockApi(nodeRoutes(node, runs));
   renderWithQuery(<NodeView id={node.id} />);
   return api;
@@ -56,6 +58,51 @@ describe('node page', () => {
   ])('%s shows progress', async (_name, node, text) => {
     show(node);
     expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('running shows the node page', async () => {
+    show(byoNode());
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument();
+  });
+
+  const above = (first: HTMLElement, second: HTMLElement) =>
+    !!(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it.each([
+    [
+      'needs-connection-update',
+      byoNode({ state: 'needs-connection-update' }),
+      'Update your connection',
+    ],
+    [
+      'a BYO disconnected node',
+      byoNode({ state: 'disconnected' }),
+      'Reconnect your runner',
+    ],
+  ])('%s shows its panel above the node page', async (_name, node, title) => {
+    show(node);
+    const panel = await screen.findByRole('heading', { name: title });
+    expect(above(panel, screen.getByRole('heading', { name: 'Overview' }))).toBe(true);
+  });
+
+  it('a failed BYO node whose runner is gone shows Reconnect your runner and the failure banner', async () => {
+    show(
+      byoNode({
+        state: 'failed',
+        release: null,
+        connection: connection({ state: 'disconnected' }),
+      }),
+      [run({ state: 'failed', message: 'it broke' })],
+    );
+    const banner = await screen.findByRole('heading', { name: 'Create failed' });
+    const panel = screen.getByRole('heading', { name: 'Reconnect your runner' });
+    expect(above(panel, banner)).toBe(true);
+  });
+
+  it('an unknown state shows the node page with the raw state', async () => {
+    show(byoNode({ state: 'hibernating' as NodeState }));
+    expect(await screen.findByText('Hibernating')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Overview' })).toBeInTheDocument();
   });
 
   it('shows Node not found on 404', async () => {
