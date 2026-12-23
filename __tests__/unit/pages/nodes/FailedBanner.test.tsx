@@ -231,7 +231,7 @@ describe('failure banner', () => {
   it('an expired run shows no report from the runner', async () => {
     show(byoFailed(), [failed('create', { message: 'no report from the runner' })]);
     expect(screen.getByText('Create failed')).toBeVisible();
-    expect(screen.getByText('no report from the runner')).toBeVisible();
+    expect(screen.getByText(en.stateMessage.noReport)).toBeVisible();
   });
 
   it.each([
@@ -331,6 +331,16 @@ describe('failure banner', () => {
         message: 'the delete stopped part way; delete it again to finish',
       }),
       en.errors.deleteFirst,
+    ],
+    [
+      refusal(409, 'wrong-state', {
+        message: 'the release was halted just now; try again',
+      }),
+      en.errors.releaseHalted,
+    ],
+    [
+      refusal(409, 'wrong-state', { message: 'the node already ran a newer release' }),
+      en.errors.newerRelease,
     ],
     [refusal(401, 'SESSION_EXPIRED'), 'Your session ended. Sign in again.'],
   ])('words a refused retry', async (answer, copy) => {

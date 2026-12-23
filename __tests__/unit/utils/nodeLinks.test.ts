@@ -24,6 +24,7 @@ import {
   safeHttpsUrl,
   stackUpdateSigningKey,
 } from '@/utils/nodeLinks';
+import { nodeControlPublicUrl } from '@/services/nodeControl/publicUrl';
 import { testTemplateBucket } from '@/services/nodeControl/testBucket';
 import { NODE_REGIONS } from '@/utils/nodeValidation';
 
@@ -49,9 +50,12 @@ describe('safeAwsConsoleUrl', () => {
     expect(safeAwsConsoleUrl(createStackUrl(node), 'create', node)).not.toBeNull();
   });
 
-  it("takes the owner's admin role", () => {
-    const param_AdminPrincipalArn = 'arn:aws:iam::441023871190:role/Admin+x';
-    expect(create(createStackUrl(NODE, { param_AdminPrincipalArn }))).not.toBeNull();
+  it('refuses a link that names an admin of the cluster', () => {
+    const param_AdminPrincipalArn = 'arn:aws:iam::441023871190:role/Admin';
+    expect(create(createStackUrl(NODE, { param_AdminPrincipalArn }))).toBeNull();
+    expect(update(updateStackUrl(NODE, { param_AdminPrincipalArn }))).toBeNull();
+    // Empty names nobody.
+    expect(create(createStackUrl(NODE, { param_AdminPrincipalArn: '' }))).not.toBeNull();
   });
 
   it.each([
@@ -134,6 +138,22 @@ describe('safeAwsConsoleUrl', () => {
   it('refuses a node in a region without a template', () => {
     const node = { id: 'acme-fleet', region: 'sa-east-1' };
     expect(safeAwsConsoleUrl(createStackUrl(node), 'create', node)).toBeNull();
+  });
+});
+
+describe('nodeControlPublicUrl', () => {
+  const env = process.env;
+  afterEach(() => {
+    process.env = env;
+  });
+  it.each([
+    ['https://node-control.dimo.xyz', 'https://node-control.dimo.xyz'],
+    ['https://node-control.dev.example/', 'https://node-control.dev.example'],
+    ['http://localhost:3001/node-control', 'https://node-control.dimo.xyz'],
+    [undefined, 'https://node-control.dimo.xyz'],
+  ])('%s: %s', (setting, expected) => {
+    process.env = { ...env, NODE_CONTROL_URL: setting } as NodeJS.ProcessEnv;
+    expect(nodeControlPublicUrl()).toBe(expected);
   });
 });
 

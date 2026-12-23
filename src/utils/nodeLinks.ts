@@ -43,7 +43,8 @@ const CREATE_PARAMS: Record<string, ParamCheck> = {
   Hostname: isDomain,
   DelegationZone: isDomain,
   Region: (value, { region }) => value === region,
-  AdminPrincipalArn: matches(/^$|^arn:aws:iam::\d{12}:(role|user)\/[\w+=,.@/-]+$/),
+  // Who gets into the cluster is the owner's to say, on AWS's page.
+  AdminPrincipalArn: (value) => value === '',
   ACMEStaging: isBoolean,
   AllowDestroy: (value) => value === 'false',
   SupportAccessUntil: (value) => value === '',
@@ -109,13 +110,13 @@ export const safeAwsConsoleUrl = (
 const hashParams = (url: string): URLSearchParams =>
   new URLSearchParams(url.slice(url.indexOf('?', url.indexOf('#')) + 1));
 
+/** Where a checked link says the runner asks for its jobs; null when it leaves that to the template. */
+export const linkedNodeControl = (safeUrl: string): string | null =>
+  hashParams(safeUrl).get('param_NodeControlUrl');
+
 /** How the template's address begins on AWS's page, for the owner to compare. Of a checked link. */
 export const templateStart = (safeUrl: string): string =>
   /^.*?\/runner\//.exec(hashParams(safeUrl).get('templateURL') ?? '')?.[0] ?? '';
-
-/** Whether a checked create link leaves the owner without access of their own to the cluster. */
-export const lacksAdmin = (safeUrl: string): boolean =>
-  !hashParams(safeUrl).get('param_AdminPrincipalArn');
 
 const UPDATE_HASH = '#/stacks/update/template?';
 
@@ -206,6 +207,10 @@ const says = (node: Node, start: string) => !!node.stateMessage?.startsWith(star
 /** A deploy waiting for the owner to update their runner first. */
 export const heldForUpdate = (node: Node): boolean =>
   node.mode === 'byo' && node.state === 'deploying' && says(node, MSG_UPDATE);
+
+/** Its records are found, but the hostname is another node's. */
+export const hostnameTaken = (node: Node): boolean =>
+  node.state === 'pending-records' && says(node, 'this hostname belongs to another node');
 
 /** The update is for a new job-signing key, not a newer runner. */
 export const keyRotation = (node: Node): boolean =>

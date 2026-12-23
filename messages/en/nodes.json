@@ -57,8 +57,6 @@
     "beforeYouStart": "Before you start",
     "awsAccount": "AWS account ID (optional)",
     "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you.",
-    "adminArn": "Admin role or user ARN (recommended)",
-    "adminArnHelp": "This is the AWS user or role that can open the node's Kubernetes cluster, the system that runs its software. Without it, you can't restore a backup or run the node without DIMO.",
     "gcpProject": "Project ID",
     "gcpProjectHelp": "The ID of the Google Cloud project for this node. Google Cloud shows it next to the project's name.",
     "hostname": "Hostname",
@@ -76,8 +74,7 @@
       "aws": "AWS limits what a new account can run. Your node needs a limit of at least 22 vCPUs and one CodeBuild build at a time. Here is how to check, and how to ask AWS for more:",
       "gcp": "Your node starts with 6 servers of the type e2-standard-2, and uses 3 to 10 in all. What to have ready:"
     },
-    "duration": "Once your account is connected, the deploy takes about 40 minutes. You can leave the page while it runs.",
-    "adminArnFind": "To find the ARN, open IAM in the AWS console. Choose <b>Users</b> or <b>Roles</b>, then the one you use. The ARN is at the top of its page and starts with <code>arn:aws:iam::</code>."
+    "duration": "Once your account is connected, the deploy takes about 40 minutes. You can leave the page while it runs."
   },
   "form": {
     "nodeId": "Node name",
@@ -133,7 +130,14 @@
     "intro": "Add these at your DNS provider, any provider works. You set them once. New records can take up to an hour to show up.",
     "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",
     "unlocks": "Connect unlocks once all three records are found.",
-    "setupExpires": "DIMO removes a setup left unfinished for 14 days, and its name can't be used again."
+    "setupExpires": "DIMO removes a setup left unfinished for 14 days, and its name can't be used again.",
+    "taken": {
+      "title": "{hostname} already belongs to another node",
+      "body": "DIMO found your records. But another node proved this hostname first, and a hostname can belong to only one node. Changing the records doesn't help.",
+      "yours": "Is the other node yours? Delete it, or remove it from DIMO, in <link>your list of nodes</link>. This page then goes on by itself.",
+      "other": "If it isn't, use another hostname: cancel this setup below and create a new node. It needs a new name too.",
+      "help": "Is the domain yours, and you don't know the other node? Email {email}."
+    }
   },
   "runner": {
     "what": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date."
@@ -219,8 +223,12 @@
     "set": "Set <b>{name}</b> to <b>{value}</b>. Leave everything else as it is and choose <b>Next</b>.",
     "setCopied": "Paste this value into <b>{name}</b>. Leave everything else as it is and choose <b>Next</b>.",
     "wrongTemplate": "If it starts with anything else, don't go on. Email {email}.",
-    "adminArn": "The field <b>AdminPrincipalArn</b> is empty. We recommend filling it in with the ARN of your own AWS user or role.",
-    "scrollDown": "Leave every other field as it is, and scroll down to the end."
+    "adminArn": "DIMO leaves <b>AdminPrincipalArn</b> empty. We recommend that you enter the ARN of an AWS role or user of your own. If something is already there, don't go on.",
+    "scrollDown": "Leave every other field as it is, and scroll down to the end.",
+    "adminArnWhy": "This is the AWS user or role that can open the node's Kubernetes cluster, the system that runs its software. Without it, you can't restore a backup or run the node without DIMO.",
+    "adminArnFind": "To find the ARN, open IAM in the AWS console. Choose <b>Users</b> or <b>Roles</b>, then the one you use. The ARN is at the top of its page and starts with <code>arn:aws:iam::</code>.",
+    "nodeControl": "Find <b>NodeControlUrl</b>. It must be exactly:",
+    "wrongValue": "If it is anything else, don't go on. Email {email}."
   },
   "gcp": {
     "openCloudShell": "Open in Cloud Shell",
@@ -233,7 +241,8 @@
     "run": "Copy this command, paste it into the terminal and press Enter:",
     "confirm": "The script shows what it is about to do. If that looks right, type <code>y</code> and press Enter.",
     "comeBack": "Wait for the line that starts with <b>Connected</b>. Then come back to this page. It moves on by itself when the runner checks in.",
-    "noVersion": "The steps for Cloud Shell show here once your runner has checked in."
+    "noVersion": "The steps for Cloud Shell show here once your runner has checked in.",
+    "confirmConnect": "The script shows what it is about to do. Next to <b>DIMO</b> it must say <code>{url}</code>. If all of it looks right, type <code>y</code> and press Enter."
   },
   "progress": {
     "title": {
@@ -294,7 +303,28 @@
     "capacityGivenUp": "AWS didn't allow this account more servers within 72 hours. Try again later.",
     "noBuilds": "AWS doesn't let this account run CodeBuild builds yet, which the setup needs. Ask AWS to raise the CodeBuild limit for concurrent builds, then retry.",
     "noAccount": "DIMO couldn't create the AWS account for this node.",
-    "closing": "AWS allows closing this account on {date}."
+    "closing": "AWS allows closing this account on {date}.",
+    "update": "DIMO needs a newer version of your runner before it can go on. If this is still here in an hour, email {email}.",
+    "signingKey": "Your runner refused DIMO's last jobs, because it trusts another signing key than DIMO's. Did you change JobSigningPublicKey or -job-signing-key? Then set it back. If you didn't, email {email}.",
+    "runnerGone": "Your runner stopped checking in before it started the deploy. Reconnect it, then retry.",
+    "managedRunnerGone": "DIMO's runner for this node stopped checking in before it started the deploy. Retry.",
+    "hostnameTaken": "This hostname belongs to another node.",
+    "nameServers": "The name servers for {zone} don't answer for it yet. Wait a few minutes, then retry.",
+    "creating": "DIMO is creating an AWS account for this node.",
+    "accountCapacity": "Waiting until AWS lets DIMO open another account. DIMO tries again by itself.",
+    "closureCapacity": "Waiting until AWS lets DIMO close another account. DIMO tries again by itself.",
+    "removing": "DIMO is removing this node.",
+    "noRunner": "DIMO couldn't install its runner in this node's AWS account.",
+    "removeFailed": "DIMO couldn't remove all of this node.",
+    "closeFailed": "DIMO couldn't close this node's AWS account.",
+    "deleteCancelled": "The delete was cancelled. Retry, and DIMO checks the node.",
+    "deleteNotRun": "The delete didn't run, so nothing was deleted.",
+    "deleteNotStarted": "Your runner didn't start the delete in time, so nothing was deleted. Try again.",
+    "cancelled": "This was cancelled before it ran.",
+    "notStarted": "The runner didn't start within {minutes} minutes.",
+    "noReport": "The runner stopped reporting, so DIMO doesn't know how this ended.",
+    "overran": "This didn't finish within {hours} hours.",
+    "noReason": "This failed without giving a reason."
   },
   "detail": {
     "account": {
@@ -421,7 +451,7 @@
   },
   "paused": {
     "title": "Runner paused by the account owner",
-    "body": "While it's paused, DIMO can't update, repair or delete this node. To resume it:",
+    "body": "While it's paused, DIMO can't set up, update, repair or delete this node. To resume it:",
     "openCloudFormation": "Open CloudFormation",
     "why": "You pause the runner to run nodectl, DIMO's command-line tool, yourself. Resume it when you're done."
   },
@@ -503,23 +533,23 @@
       "required": "Enter a hostname.",
       "format": "This isn't a valid hostname.",
       "tooShallow": "Use a subdomain, such as nodes.example.com, not the domain itself.",
-      "reserved": "This domain belongs to DIMO. Use one of your own."
+      "reserved": "This domain belongs to DIMO. Use one of your own.",
+      "taken": "Another node already uses this hostname. Choose another, or delete that node first."
     },
     "gcpProject": {
       "required": "Enter the project ID.",
       "format": "This isn't a valid Google Cloud project ID. Use the ID, not the project's name or number."
-    },
-    "adminPrincipalArn": {
-      "format": "Enter the full ARN of an IAM role or user, such as arn:aws:iam::123456789012:role/Admin."
     },
     "awsAccountId": {
       "format": "An AWS account ID is 12 digits, without dashes or spaces."
     },
     "notifyEmail": {
       "required": "Enter an email address.",
-      "format": "This isn't a valid email address."
+      "format": "This isn't a valid email address.",
+      "plain": "Use an address with only letters, digits and . _ % + - before the @."
     },
-    "refused": "DIMO didn't accept this value. Check it and try again."
+    "refused": "DIMO didn't accept this value. Check it and try again.",
+    "region": "DIMO doesn't offer this region now. Choose another."
   },
   "errors": {
     "signIn": "Your session ended. Sign in again.",
@@ -544,7 +574,14 @@
     "save": "Your change wasn't saved. Try again.",
     "idYours": "You already have a node with this name. Open it from your list of nodes, or pick another name.",
     "resumeFirst": "Your runner is paused by your account. Resume it, then try again.",
-    "deleteFirst": "A delete of this node stopped part way. Delete the node again to finish it."
+    "deleteFirst": "A delete of this node stopped part way. Delete the node again to finish it.",
+    "deleteLimit": "That's more deletes, removals and cancelled setups than DIMO takes in an hour. Nothing was changed. Try again in an hour.",
+    "changeLimit": "Too many changes to this node in the last hour. Try again in an hour.",
+    "releaseHalted": "DIMO stopped this release a moment ago. Try again.",
+    "newerRelease": "This node has already run a newer release, so it can't take this one.",
+    "beingRemoved": "This node is being removed.",
+    "managedUnavailable": "Nodes on DIMO's cloud can't be created yet.",
+    "refused": "DIMO didn't accept this. Check what you entered and try again."
   },
   "refusal": {
     "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",

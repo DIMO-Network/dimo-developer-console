@@ -13,7 +13,6 @@ export const NODE_REGIONS: Record<NodeCloud, string[]> = {
 export const NODE_ID_RE = /^[a-z][a-z0-9-]{1,18}[a-z0-9]$/;
 const LABEL_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
 const GCP_PROJECT_RE = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
-const ADMIN_ARN_RE = /^arn:aws:iam::\d{12}:(role|user)\/[\w+=,.@/-]{1,512}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_HOSTNAME = 200;
 const MAX_EMAIL = 254;
@@ -47,9 +46,6 @@ export const validateGcpProject = (value: string): 'required' | 'format' | null 
   if (!value) return 'required';
   return GCP_PROJECT_RE.test(value) ? null : 'format';
 };
-
-export const validateAdminArn = (value: string): 'format' | null =>
-  !value || ADMIN_ARN_RE.test(value) ? null : 'format';
 
 export const validateAwsAccountId = (value: string): 'format' | null =>
   !value || /^\d{12}$/.test(value) ? null : 'format';

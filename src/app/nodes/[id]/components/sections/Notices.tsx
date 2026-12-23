@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { TextField } from '@/components/TextField';
 import { useUpdateNode } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
+import { invalidKey } from '@/utils/nodeErrors';
 import { validateEmail } from '@/utils/nodeValidation';
 
 export const Notices: FC<{ node: Node }> = ({ node }) => {
@@ -25,7 +26,9 @@ export const Notices: FC<{ node: Node }> = ({ node }) => {
 
   const refused =
     update.error?.code === 'invalid' && update.error.field === 'notifyEmail';
-  const fieldError = invalid ?? (refused ? t('validation.refused') : undefined);
+  const fieldError =
+    invalid ??
+    (refused ? t(invalidKey('notifyEmail', update.error?.upstreamMessage)) : undefined);
 
   const save = (event: FormEvent) => {
     event.preventDefault();

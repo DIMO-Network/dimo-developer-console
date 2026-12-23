@@ -307,14 +307,12 @@ describe('nodes keys from tables', () => {
     nodeId: Record<CodeOf<typeof nodeValidation.validateNodeId>, true>;
     hostname: Record<CodeOf<typeof nodeValidation.validateHostname>, true>;
     gcpProject: Record<CodeOf<typeof nodeValidation.validateGcpProject>, true>;
-    adminPrincipalArn: Record<CodeOf<typeof nodeValidation.validateAdminArn>, true>;
     awsAccountId: Record<CodeOf<typeof nodeValidation.validateAwsAccountId>, true>;
     notifyEmail: Record<CodeOf<typeof nodeValidation.validateEmail>, true>;
   } = {
     nodeId: { required: true, format: true },
     hostname: { required: true, format: true, tooShallow: true, reserved: true },
     gcpProject: { required: true, format: true },
-    adminPrincipalArn: { format: true },
     awsAccountId: { format: true },
     notifyEmail: { required: true, format: true },
   };

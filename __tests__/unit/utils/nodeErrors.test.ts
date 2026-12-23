@@ -69,6 +69,18 @@ describe('nodeErrorKey', () => {
     expect(message(key)).toEqual(expect.any(String));
   });
 
+  it.each([
+    ['destroy', 'errors.deleteLimit'],
+    ['retire', 'errors.deleteLimit'],
+    ['connect', 'errors.changeLimit'],
+    ['update', 'errors.changeLimit'],
+    ['records-check', 'errors.rateLimited'],
+    ['create', 'errors.rateLimited'],
+  ] as const)('a 429 says how long it lasts: %s', (action, key) => {
+    expect(nodeErrorKey({ code: 'rate-limited', status: 429 }, action)).toBe(key);
+    expect(message(key)).toEqual(expect.any(String));
+  });
+
   it.each(['create', 'job', 'destroy', 'retire', 'connect'] as const)(
     'any 401 is Sign in again, and limit-reached the limit, on %s',
     (action) => {

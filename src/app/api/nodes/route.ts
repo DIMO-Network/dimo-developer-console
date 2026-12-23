@@ -14,7 +14,6 @@ const CREATE_KEYS: Record<keyof CreateNodeInput, true> = {
   notifyEmail: true,
   hostname: true,
   gcpProject: true,
-  adminPrincipalArn: true,
   awsAccountId: true,
 };
 

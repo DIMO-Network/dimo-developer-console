@@ -57,8 +57,6 @@
     "beforeYouStart": "Antes de empezar",
     "awsAccount": "ID de cuenta de AWS (opcional)",
     "awsAccountHelp": "El número de 12 dígitos de tu cuenta de AWS. Si lo escribes, solo esa cuenta puede conectar este nodo. Escríbelo si otra persona hace la parte de AWS por ti.",
-    "adminArn": "ARN del rol o usuario administrador (recomendado)",
-    "adminArnHelp": "Es el usuario o rol de AWS que puede abrir el clúster de Kubernetes del nodo, el sistema que ejecuta su software. Sin él, no puedes restaurar una copia de seguridad ni operar el nodo sin DIMO.",
     "gcpProject": "ID del proyecto",
     "gcpProjectHelp": "El ID del proyecto de Google Cloud para este nodo. Google Cloud lo muestra junto al nombre del proyecto.",
     "hostname": "Nombre de host",
@@ -76,8 +74,7 @@
       "aws": "AWS limita lo que puede ejecutar una cuenta nueva. Tu nodo necesita un límite de al menos 22 vCPU y una compilación de CodeBuild a la vez. Aquí se explica cómo comprobarlo y cómo pedir más a AWS:",
       "gcp": "Tu nodo empieza con 6 servidores del tipo e2-standard-2 y usa de 3 a 10 en total. Lo que debes tener listo:"
     },
-    "duration": "Cuando tu cuenta esté conectada, el despliegue tarda unos 40 minutos. Puedes salir de la página mientras tanto.",
-    "adminArnFind": "Para encontrar el ARN, abre IAM en la consola de AWS. Elige <b>Users</b> o <b>Roles</b> y luego el que usas. El ARN está en la parte superior de su página y empieza con <code>arn:aws:iam::</code>."
+    "duration": "Cuando tu cuenta esté conectada, el despliegue tarda unos 40 minutos. Puedes salir de la página mientras tanto."
   },
   "form": {
     "nodeId": "Nombre del nodo",
@@ -133,7 +130,14 @@
     "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez. Los registros nuevos pueden tardar hasta una hora en aparecer.",
     "nameHint": "Algunos proveedores agregan tu dominio al nombre por su cuenta. Si el tuyo lo hace, quita tu dominio del final del nombre; si no, el registro queda en una dirección duplicada y nunca se encuentra.",
     "unlocks": "La conexión se habilita cuando se encuentran los tres registros.",
-    "setupExpires": "DIMO quita una configuración que quede sin terminar durante 14 días, y su nombre no se puede volver a usar."
+    "setupExpires": "DIMO quita una configuración que quede sin terminar durante 14 días, y su nombre no se puede volver a usar.",
+    "taken": {
+      "title": "{hostname} ya pertenece a otro nodo",
+      "body": "DIMO encontró tus registros. Pero otro nodo demostró primero que este nombre de host es suyo, y un nombre de host solo puede pertenecer a un nodo. Cambiar los registros no ayuda.",
+      "yours": "¿El otro nodo es tuyo? Elimínalo o quítalo de DIMO en <link>tu lista de nodos</link>. Después, esta página continúa por sí sola.",
+      "other": "Si no lo es, usa otro nombre de host: cancela esta configuración abajo y crea un nodo nuevo. También necesita un nombre nuevo.",
+      "help": "¿El dominio es tuyo y no conoces el otro nodo? Escribe a {email}."
+    }
   },
   "runner": {
     "what": "El ejecutor es un pequeño programa de DIMO en tu cuenta de nube. Configura tu nodo y lo mantiene actualizado."
@@ -219,8 +223,12 @@
     "set": "Asigna <b>{value}</b> a <b>{name}</b>. Deja todo lo demás como está y elige <b>Next</b>.",
     "setCopied": "Pega este valor en <b>{name}</b>. Deja todo lo demás como está y elige <b>Next</b>.",
     "wrongTemplate": "Si empieza con otra cosa, no sigas. Escribe a {email}.",
-    "adminArn": "El campo <b>AdminPrincipalArn</b> está vacío. Recomendamos completarlo con el ARN de tu propio usuario o rol de AWS.",
-    "scrollDown": "Deja todos los demás campos como están y desplázate hasta el final."
+    "adminArn": "DIMO deja vacío <b>AdminPrincipalArn</b>. Recomendamos que escribas el ARN de un rol o usuario tuyo de AWS. Si ya hay algo escrito, no sigas.",
+    "scrollDown": "Deja todos los demás campos como están y desplázate hasta el final.",
+    "adminArnWhy": "Es el usuario o rol de AWS que puede abrir el clúster de Kubernetes del nodo, el sistema que ejecuta su software. Sin él, no puedes restaurar una copia de seguridad ni operar el nodo sin DIMO.",
+    "adminArnFind": "Para encontrar el ARN, abre IAM en la consola de AWS. Elige <b>Users</b> o <b>Roles</b> y luego el que usas. El ARN está en la parte superior de su página y empieza con <code>arn:aws:iam::</code>.",
+    "nodeControl": "Busca <b>NodeControlUrl</b>. Debe ser exactamente:",
+    "wrongValue": "Si es otra cosa, no sigas. Escribe a {email}."
   },
   "gcp": {
     "openCloudShell": "Abrir en Cloud Shell",
@@ -233,7 +241,8 @@
     "run": "Copia este comando, pégalo en la terminal y presiona Enter:",
     "confirm": "El script muestra lo que va a hacer. Si es correcto, escribe la letra <code>y</code> y presiona Enter.",
     "comeBack": "Espera la línea que empieza con <b>Connected</b>. Luego vuelve a esta página. Avanza por sí sola cuando el ejecutor se reporta.",
-    "noVersion": "Los pasos para Cloud Shell aparecen aquí cuando tu ejecutor se haya reportado."
+    "noVersion": "Los pasos para Cloud Shell aparecen aquí cuando tu ejecutor se haya reportado.",
+    "confirmConnect": "El script muestra lo que va a hacer. Junto a <b>DIMO</b> debe decir <code>{url}</code>. Si todo es correcto, escribe la letra <code>y</code> y presiona Enter."
   },
   "progress": {
     "title": {
@@ -294,7 +303,28 @@
     "capacityGivenUp": "AWS no permitió más servidores en esta cuenta en 72 horas. Inténtalo más tarde.",
     "noBuilds": "AWS aún no permite que esta cuenta ejecute compilaciones de CodeBuild, que la configuración necesita. Pide a AWS que aumente el límite de compilaciones simultáneas de CodeBuild y vuelve a intentarlo.",
     "noAccount": "DIMO no pudo crear la cuenta de AWS para este nodo.",
-    "closing": "AWS permite cerrar esta cuenta el {date}."
+    "closing": "AWS permite cerrar esta cuenta el {date}.",
+    "update": "DIMO necesita una versión más reciente de tu ejecutor para poder continuar. Si esto sigue aquí en una hora, escribe a {email}.",
+    "signingKey": "Tu ejecutor rechazó los últimos trabajos de DIMO porque confía en una clave de firma distinta de la de DIMO. ¿Cambiaste JobSigningPublicKey o -job-signing-key? Entonces restaura el valor anterior. Si no, escribe a {email}.",
+    "runnerGone": "Tu ejecutor dejó de reportarse antes de empezar el despliegue. Vuelve a conectarlo y reintenta.",
+    "managedRunnerGone": "El ejecutor de DIMO para este nodo dejó de reportarse antes de empezar el despliegue. Reintenta.",
+    "hostnameTaken": "Este nombre de host pertenece a otro nodo.",
+    "nameServers": "Los servidores de nombres de {zone} aún no responden por él. Espera unos minutos y reintenta.",
+    "creating": "DIMO está creando una cuenta de AWS para este nodo.",
+    "accountCapacity": "Esperando a que AWS permita a DIMO abrir otra cuenta. DIMO lo vuelve a intentar por su cuenta.",
+    "closureCapacity": "Esperando a que AWS permita a DIMO cerrar otra cuenta. DIMO lo vuelve a intentar por su cuenta.",
+    "removing": "DIMO está quitando este nodo.",
+    "noRunner": "DIMO no pudo instalar su ejecutor en la cuenta de AWS de este nodo.",
+    "removeFailed": "DIMO no pudo quitar este nodo por completo.",
+    "closeFailed": "DIMO no pudo cerrar la cuenta de AWS de este nodo.",
+    "deleteCancelled": "La eliminación se canceló. Reintenta y DIMO comprobará el nodo.",
+    "deleteNotRun": "La eliminación no se ejecutó, así que no se eliminó nada.",
+    "deleteNotStarted": "Tu ejecutor no empezó la eliminación a tiempo, así que no se eliminó nada. Inténtalo de nuevo.",
+    "cancelled": "Esto se canceló antes de ejecutarse.",
+    "notStarted": "El ejecutor no empezó en {minutes} minutos.",
+    "noReport": "El ejecutor dejó de informar, así que DIMO no sabe cómo terminó.",
+    "overran": "Esto no terminó en {hours} horas.",
+    "noReason": "Falló sin indicar el motivo."
   },
   "detail": {
     "account": {
@@ -421,7 +451,7 @@
   },
   "paused": {
     "title": "El propietario de la cuenta pausó el ejecutor",
-    "body": "Mientras esté en pausa, DIMO no puede actualizar, reparar ni eliminar este nodo. Para reanudarlo:",
+    "body": "Mientras esté en pausa, DIMO no puede configurar, actualizar, reparar ni eliminar este nodo. Para reanudarlo:",
     "openCloudFormation": "Abrir CloudFormation",
     "why": "Pausas el ejecutor para usar por tu cuenta nodectl, la herramienta de línea de comandos de DIMO. Reanúdalo cuando termines."
   },
@@ -503,23 +533,23 @@
       "required": "Ingresa un nombre de host.",
       "format": "Este nombre de host no es válido.",
       "tooShallow": "Usa un subdominio, como nodes.example.com, no el dominio principal.",
-      "reserved": "Este dominio es de DIMO. Usa uno tuyo."
+      "reserved": "Este dominio es de DIMO. Usa uno tuyo.",
+      "taken": "Otro nodo ya usa este nombre de host. Elige otro o elimina antes ese nodo."
     },
     "gcpProject": {
       "required": "Ingresa el ID del proyecto.",
       "format": "Este ID de proyecto de Google Cloud no es válido. Usa el ID, no el nombre ni el número del proyecto."
-    },
-    "adminPrincipalArn": {
-      "format": "Ingresa el ARN completo de un rol o usuario de IAM, como arn:aws:iam::123456789012:role/Admin."
     },
     "awsAccountId": {
       "format": "Un ID de cuenta de AWS tiene 12 dígitos, sin guiones ni espacios."
     },
     "notifyEmail": {
       "required": "Ingresa un correo electrónico.",
-      "format": "Este correo electrónico no es válido."
+      "format": "Este correo electrónico no es válido.",
+      "plain": "Usa una dirección que solo tenga letras, números y . _ % + - antes de la @."
     },
-    "refused": "DIMO no aceptó este valor. Revísalo e inténtalo de nuevo."
+    "refused": "DIMO no aceptó este valor. Revísalo e inténtalo de nuevo.",
+    "region": "DIMO no ofrece esta región ahora. Elige otra."
   },
   "errors": {
     "signIn": "Tu sesión terminó. Inicia sesión de nuevo.",
@@ -544,7 +574,14 @@
     "save": "No se guardó el cambio. Inténtalo de nuevo.",
     "idYours": "Ya tienes un nodo con este nombre. Ábrelo desde tu lista de nodos o elige otro nombre.",
     "resumeFirst": "Tu cuenta tiene el ejecutor en pausa. Reanúdalo e inténtalo de nuevo.",
-    "deleteFirst": "La eliminación de este nodo se detuvo a medias. Elimínalo de nuevo para terminarla."
+    "deleteFirst": "La eliminación de este nodo se detuvo a medias. Elimínalo de nuevo para terminarla.",
+    "deleteLimit": "Son más eliminaciones, retiros y configuraciones canceladas de los que DIMO acepta en una hora. No se cambió nada. Inténtalo de nuevo en una hora.",
+    "changeLimit": "Demasiados cambios en este nodo en la última hora. Inténtalo de nuevo en una hora.",
+    "releaseHalted": "DIMO detuvo esta versión hace un momento. Inténtalo de nuevo.",
+    "newerRelease": "Este nodo ya ejecutó una versión más reciente, así que no puede usar esta.",
+    "beingRemoved": "Este nodo se está quitando.",
+    "managedUnavailable": "Aún no se pueden crear nodos en la nube de DIMO.",
+    "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo."
   },
   "refusal": {
     "destroyNotAllowed": "Tu cuenta rechazó la eliminación: AllowDestroy está desactivado, así que no se quitó nada.",

@@ -121,13 +121,14 @@ describe('connect', () => {
     const steps = screen
       .getAllByRole('listitem')
       .map(({ textContent }) => textContent)
-      .filter((step) => /^\d\./.test(step!));
-    expect(steps).toHaveLength(9);
+      .filter((step) => /^\d+\./.test(step!));
+    expect(steps).toHaveLength(10);
     [
       /sign in to the account this node should run in/,
       /region at the top right.*us-east-2 \(Ohio\)/,
       /Quick create stack.*must start with:https:\/\/dimo-node-public-us-east-2\.s3\.us-east-2\.amazonaws\.com\/runner\/If it starts with anything else, don't go on/,
-      /AdminPrincipalArn is empty.*restore a backup.*open IAM/,
+      /NodeControlUrl.*exactly:https:\/\/node-control\.dimo\.xyz.*anything else, don't go on/,
+      /leaves AdminPrincipalArn empty.*already there, don't go on.*restore a backup.*open IAM/,
       /every other field as it is.*scroll down/,
       /Capabilities.*I acknowledge/,
       /Create stack/,
@@ -136,13 +137,18 @@ describe('connect', () => {
     ].forEach((step, index) => expect(steps[index]).toMatch(step));
   });
 
-  it('asks for no admin when the owner named one', () => {
-    const param_AdminPrincipalArn = 'arn:aws:iam::441023871190:role/Admin';
-    withLink(pending(), {
-      awsQuickCreateURL: createStackUrl(NODE, { param_AdminPrincipalArn }),
-    });
-    expect(screen.queryByText(whole(/AdminPrincipalArn/))).toBeNull();
-    expect(screen.getByText(/every other field as it is/)).toBeInTheDocument();
+  it('refuses a link that names an admin, or another place to take jobs from', () => {
+    for (const over of [
+      { param_AdminPrincipalArn: 'arn:aws:iam::441023871190:role/Admin' },
+      { param_NodeControlUrl: 'https://node-control.evil.io' },
+    ] as Record<string, string>[]) {
+      const { unmount } = withLink(pending(), {
+        awsQuickCreateURL: createStackUrl(NODE, over),
+      });
+      expect(screen.getByText(BAD_LINK)).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Open AWS console' })).toBeNull();
+      unmount();
+    }
   });
 
   it('offers a new link when the first one led nowhere', async () => {
@@ -172,7 +178,10 @@ describe('connect', () => {
     const { rerender } = withLink(pending(), { awsQuickCreateURL: url });
     expect(screen.getByText(BAD_LINK)).toBeInTheDocument();
     rerender(
-      <NodeLinkSettings testBucket="my-test">
+      <NodeLinkSettings
+        testBucket="my-test"
+        nodeControlUrl="https://node-control.dimo.xyz"
+      >
         <ConnectStep node={pending()} mode="connect" />
       </NodeLinkSettings>,
     );
@@ -187,6 +196,11 @@ describe('connect', () => {
     expect(link('Open in Cloud Shell')).toHaveAttribute('href', shell('runner-v2'));
     expect(command()).toBe(`${GCP_BASE} -enrollment-token t1`);
     expect(screen.getByText('gcloud auth login')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        whole(/Next to DIMO it must say https:\/\/node-control\.dimo\.xyz/),
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/delete not allowed; DIMO support access off/),
     ).toBeInTheDocument();

@@ -9,9 +9,10 @@ import { runProgress, type ProgressRow } from '@/app/nodes/components/runProgres
 import { Spinner } from '@/app/nodes/components/Spinner';
 import { CREATE_STEPS, stepLabelKey, UPGRADE_STEPS } from '@/app/nodes/components/steps';
 import { StaleNote } from '@/app/nodes/components/StaleNote';
-import { Body, ErrorLine, Hint, NodeSection } from '@/app/nodes/components/ui';
+import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
+import { Body, ErrorLine, Hint, NodeSection, WithName } from '@/app/nodes/components/ui';
 import { useAccountName } from '@/app/nodes/components/useAccountName';
-import { useStateMessage } from '@/app/nodes/components/useStateMessage';
+import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
 import { CollapsibleSection } from '@/components/CollapsibleSection';
 import { Loader } from '@/components/Loader';
@@ -22,12 +23,13 @@ import {
   useStaleNote,
 } from '@/hooks/queries/useNodes';
 import type { Node, RunEvent, RunWithEvents } from '@/types/node';
-import { heldForUpdate } from '@/utils/nodeLinks';
+import { heldForUpdate, runnerPaused } from '@/utils/nodeLinks';
 import { ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
 import { ExportNotice } from './ExportNotice';
 import { ManagedDelete } from './ManagedDelete';
 import { RemoveFromDimo } from './RemoveFromDimo';
+import { RunnerPausedNotice } from './RunnerPausedNotice';
 import { useGcpConsent } from './useGcpConsent';
 
 // A row is a step nodectl reports, or a wait of node-control's own (a message key).
@@ -97,7 +99,9 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const staleRuns = useStaleNote(runs);
   const staleRun = useStaleNote(latestRun);
   const failed = neverLoaded(runs) || neverLoaded(latestRun);
-  const message = useStateMessage()(node.stateMessage);
+  const paused = runnerPaused(node);
+  const held = heldForUpdate(node);
+  const message = useNodeMessage()(node.stateMessage, { mode: node.mode });
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
   const loading = runs.isLoading || (!!latest && !run);
@@ -107,9 +111,8 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
       <NodeBreadcrumbs trail={[{ label: node.id }]} />
       <div className="flex flex-col gap-4">
         <ExportNotice exportUntil={node.exportUntil} />
-        {heldForUpdate(node) && (
-          <ConnectStep node={node} mode="update" consent={consent} />
-        )}
+        {paused && <RunnerPausedNotice node={node} />}
+        {held && <ConnectStep node={node} mode="update" consent={consent} />}
         <ProgressCard
           title={t(deleting ? 'progress.title.deleting' : 'progress.title.deploying', {
             id: node.id,
@@ -117,10 +120,11 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           progress={loading ? undefined : progressOf(node, run)}
           failed={failed}
           staleAt={staleRun.show ? staleRun.at : staleRuns.show ? staleRuns.at : null}
+          // Unless a panel above says it, and what to do.
           stateMessage={
-            message?.text ??
-            // Held for a newer runner, which on DIMO's cloud is DIMO's to update.
-            (!byo && node.stateMessage ? t('detail.managedUpdating') : undefined)
+            !paused &&
+            !held &&
+            message && <WithName text={message.text} name={SUPPORT_EMAIL} />
           }
           closing={node.stateMessage?.startsWith(CLOSING)}
         />
@@ -139,11 +143,14 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
         {byo && !deleting && <BoundTo node={node} />}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {byo && <Records node={node} />}
-          <NodeSection title={t('progress.leave.title')}>
-            <Body>
-              {t(deleting ? 'progress.leave.bodyDeleting' : 'progress.leave.body')}
-            </Body>
-          </NodeSection>
+          {/* Nothing keeps running while the runner is paused. */}
+          {!paused && (
+            <NodeSection title={t('progress.leave.title')}>
+              <Body>
+                {t(deleting ? 'progress.leave.bodyDeleting' : 'progress.leave.body')}
+              </Body>
+            </NodeSection>
+          )}
         </div>
         {!deleting && <ManagedDelete node={node} />}
       </div>
@@ -160,7 +167,7 @@ const ProgressCard: FC<{
   failed: boolean;
   // Since when nothing newer loaded.
   staleAt: number | null;
-  stateMessage?: string;
+  stateMessage?: React.ReactNode;
   // DIMO waits until AWS lets it close the account.
   closing?: boolean;
 }> = ({ title, progress, failed, staleAt, stateMessage, closing }) => {
@@ -169,6 +176,7 @@ const ProgressCard: FC<{
     return (
       <NodeSection title={title}>
         <ErrorLine>{t('progress.unavailable')}</ErrorLine>
+        {stateMessage && <Body>{stateMessage}</Body>}
       </NodeSection>
     );
   }
@@ -176,6 +184,7 @@ const ProgressCard: FC<{
     return (
       <NodeSection title={title}>
         <Loader isLoading />
+        {stateMessage && <Body>{stateMessage}</Body>}
       </NodeSection>
     );
   }

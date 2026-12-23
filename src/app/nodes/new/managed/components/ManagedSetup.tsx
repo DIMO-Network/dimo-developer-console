@@ -67,7 +67,11 @@ export const ManagedSetup: FC = () => {
           />
           <Hint>{t('managed.gcpLater')}</Hint>
         </div>
-        <RegionField registration={register('region')} cloud="aws" />
+        <RegionField
+          registration={register('region')}
+          cloud="aws"
+          error={errors.region?.message}
+        />
         <NotifyEmailField
           registration={register('notifyEmail', rules.notifyEmail)}
           error={errors.notifyEmail?.message}

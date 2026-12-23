@@ -10,6 +10,7 @@ jest.mock('@/hooks/useGlobalAccount', () => ({
   }),
 }));
 
+import en from '../../../../messages/en/nodes.json';
 import { ByoSetup } from '@/app/nodes/new/byo/components/ByoSetup';
 import { BEFORE_YOU_START_URL } from '@/app/nodes/components/docs';
 import {
@@ -34,23 +35,20 @@ const fill = () => {
 };
 
 const ACCOUNT = 'AWS account ID (optional)';
-const ARN = 'Admin role or user ARN (recommended)';
 
 describe('BYO setup', () => {
   afterAll(() => {
     global.fetch = originalFetch;
   });
 
-  it('asks for a project on Google Cloud and an optional account id and ARN on AWS', () => {
+  it('asks for a project on Google Cloud and an optional account id on AWS', () => {
     renderWithQuery(<ByoSetup />);
     expect(screen.getByLabelText(ACCOUNT)).toBeInTheDocument();
-    expect(screen.getByLabelText(ARN)).toBeInTheDocument();
     expect(screen.queryByLabelText('Project ID')).toBeNull();
     expect(screen.getByLabelText('Region')).toHaveValue('us-east-2');
     chooseGoogle();
     expect(screen.getByLabelText('Project ID')).toBeInTheDocument();
     expect(screen.queryByLabelText(ACCOUNT)).toBeNull();
-    expect(screen.queryByLabelText(ARN)).toBeNull();
     expect(screen.getByLabelText('Region')).toHaveValue('us-central1');
   });
 
@@ -72,11 +70,9 @@ describe('BYO setup', () => {
     expect(container.textContent).not.toMatch(NO_PRICE);
   });
 
-  it('says why to name an admin, and how to find the ARN', () => {
+  it("asks for no admin: that is for AWS's page", () => {
     const { container } = renderWithQuery(<ByoSetup />);
-    expect(container.textContent).toMatch(
-      /Without it, you can't restore a backup or run the node without DIMO.*open IAM in the AWS console.*Users or Roles/,
-    );
+    expect(container.textContent).not.toMatch(/ARN|admin/i);
   });
 
   it('shows where services will answer as the hostname is typed', () => {
@@ -92,7 +88,6 @@ describe('BYO setup', () => {
   it.each([
     ['Hostname', 'acme.com', /Use a subdomain, such as/],
     [ACCOUNT, '1234', 'An AWS account ID is 12 digits, without dashes or spaces.'],
-    [ARN, 'admin', /Enter the full ARN/],
   ])('rejects a bad %s', async (label, value, message) => {
     const { writes } = mockApi({});
     renderWithQuery(<ByoSetup />);
@@ -129,10 +124,6 @@ describe('BYO setup', () => {
   it.each([
     [{}, {}],
     [{ [ACCOUNT]: '441023871190' }, { awsAccountId: '441023871190' }],
-    [
-      { [ARN]: 'arn:aws:iam::441023871190:role/Admin' },
-      { adminPrincipalArn: 'arn:aws:iam::441023871190:role/Admin' },
-    ],
   ])('posts byo aws with %j set', async (typed, extra) => {
     const { sent } = mockApi({ [CREATE]: CREATED });
     renderWithQuery(<ByoSetup />);
@@ -165,6 +156,48 @@ describe('BYO setup', () => {
       "You've reached the node limit for your account.",
     );
   });
+
+  it.each([
+    ['hostname', 'hostname is used by another node', en.validation.hostname.taken],
+    [
+      'hostname',
+      'use a name below your domain, such as nodes.acme.co.uk',
+      en.validation.hostname.tooShallow,
+    ],
+    [
+      'hostname',
+      'use a hostname on a domain of your own',
+      en.validation.hostname.reserved,
+    ],
+    ['hostname', 'something new', en.validation.refused],
+    ['region', 'region must be one of us-east-1', en.validation.region],
+    [
+      'notifyEmail',
+      'an email address is required, with only letters, digits and . _ % + - before the @',
+      en.validation.notifyEmail.plain,
+    ],
+  ])('says why node-control refused the %s: %s', async (field, message, copy) => {
+    mockApi({ [CREATE]: refusal(400, 'invalid', { field, message }) });
+    renderWithQuery(<ByoSetup />);
+    fill();
+    next();
+    expect(await screen.findByText(copy)).toHaveClass('error-message');
+  });
+
+  it.each([
+    ['mode', 'managed mode is not available yet', en.errors.managedUnavailable],
+    ['cloud', 'cloud must be aws or gcp', en.errors.refused],
+    [undefined, 'unknown field x', en.errors.refused],
+  ])(
+    'says so by the button when it is about no field: %s',
+    async (field, message, copy) => {
+      mockApi({ [CREATE]: refusal(400, 'invalid', { field, message }) });
+      renderWithQuery(<ByoSetup />);
+      fill();
+      next();
+      expect(await screen.findByRole('alert')).toHaveTextContent(copy);
+    },
+  );
 
   it("shows node-control's refused hostname under the field", async () => {
     mockApi({ [CREATE]: refusal(400, 'invalid', { field: 'hostname' }) });

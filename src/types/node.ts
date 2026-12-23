@@ -98,7 +98,6 @@ export interface CreateNodeInput {
   notifyEmail: string; // required (R35); the console defaults it to the account email
   hostname?: string;
   gcpProject?: string;
-  adminPrincipalArn?: string;
   awsAccountId?: string;
 } // BYO AWS only (R43): enrollment binds only this account
 export interface ConnectInfo {

@@ -10,6 +10,7 @@ import { useCreateNode } from '@/hooks/useNodeActions';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import type { CreateNodeInput } from '@/types/node';
 import { validateEmail, validateNodeId } from '@/utils/nodeValidation';
+import { INVALID_KEY, invalidKey } from '@/utils/nodeErrors';
 import { asNodeError, mayHaveWorked } from '@/utils/nodeRequest';
 import {
   currentNodes,
@@ -26,6 +27,16 @@ export interface CommonFields {
   region: string;
   notifyEmail: string;
 }
+
+// The fields that show an error of their own.
+const SHOWN = [
+  'nodeId',
+  'region',
+  'hostname',
+  'gcpProject',
+  'awsAccountId',
+  'notifyEmail',
+];
 
 /**
  * What both create forms share: the account's email as the default for
@@ -155,9 +166,14 @@ export const useCreateNodeForm = <T extends CommonFields>(
       const mine = (await currentNodes(client))?.some(({ id }) => id === values.nodeId);
       const message = mine ? t('errors.idYours') : errorText(error, 'create');
       setError('nodeId' as Path<T>, { message }, { shouldFocus: true });
-    } else if (error.code === 'invalid' && error.field && error.field in values) {
-      const message = t('validation.refused');
-      setError(error.field as Path<T>, { message }, { shouldFocus: true });
+    } else if (error.code === 'invalid') {
+      const key = invalidKey(error.field ?? '', error.upstreamMessage);
+      if (error.field && SHOWN.includes(error.field) && error.field in values) {
+        setError(error.field as Path<T>, { message: t(key) }, { shouldFocus: true });
+      } else {
+        // Nothing on the form to point at.
+        setFormError(t(key === INVALID_KEY ? 'errors.refused' : key));
+      }
     } else {
       setFormError(errorText(error, 'create'));
     }

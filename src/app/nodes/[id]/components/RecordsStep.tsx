@@ -13,7 +13,9 @@ import { nodeKeys } from '@/hooks/queries/useNodes';
 import { useCheckRecords } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
 import { RATE_LIMIT_COOLDOWN_MS } from '@/utils/nodeErrors';
+import { hostnameTaken } from '@/utils/nodeLinks';
 import { CancelSetup } from './CancelSetup';
+import { StateNote } from './StateNote';
 
 export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
@@ -36,6 +38,9 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
   const allFound =
     node.records.length > 0 && node.records.every(({ status }) => status === 'found');
 
+  // No record brings this one further.
+  const taken = hostnameTaken(node);
+
   return (
     <WizardLayout
       trail={[{ label: node.id }]}
@@ -43,6 +48,7 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
       steps={BYO_STEPS}
       current={2}
     >
+      <StateNote node={node} />
       <RecordsTable
         records={node.records}
         hostname={node.hostname ?? node.id}
@@ -65,26 +71,31 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
           </div>
         }
       />
-      <p className="flex items-center gap-3 rounded-card bg-control px-4 py-3 text-body-sm text-fg">
-        <InformationCircleIcon
-          aria-hidden="true"
-          className="size-5 shrink-0 text-muted"
-        />
-        {t('records.unlocks')}
-      </p>
+      {!taken && (
+        <p className="flex items-center gap-3 rounded-card bg-control px-4 py-3 text-body-sm text-fg">
+          <InformationCircleIcon
+            aria-hidden="true"
+            className="size-5 shrink-0 text-muted"
+          />
+          {t('records.unlocks')}
+        </p>
+      )}
       <Hint>{t('records.setupExpires')}</Hint>
       <div className="mt-2 flex flex-wrap justify-between gap-4">
         <CancelSetup id={node.id} />
         {/* The page moves on by itself once node-control sees the records. */}
-        <Button
-          className="min-w-40"
-          disabled={!allFound}
-          onClick={() =>
-            void client.invalidateQueries({ queryKey: nodeKeys.node(node.id) })
-          }
-        >
-          {tCommon('actions.next')}
-        </Button>
+        {!taken && (
+          <Button
+            className="min-w-40"
+            // Found or not, something else holds the node up.
+            disabled={!allFound || !!node.stateMessage}
+            onClick={() =>
+              void client.invalidateQueries({ queryKey: nodeKeys.node(node.id) })
+            }
+          >
+            {tCommon('actions.next')}
+          </Button>
+        )}
       </div>
     </WizardLayout>
   );

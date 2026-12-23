@@ -546,8 +546,9 @@ the list's address and status, sit under the name in place of their own columns.
 Addresses, DNS values and commands go through `BreakableText`: they wrap after a
 dot or between words, never inside one. What to do on another site is a numbered
 list (`Steps`), with that site's own names in bold. node-control's fixed messages
-are translated (`useStateMessage`); anything else it or a run said is shown as
-written, in a `font-mono text-code` well or a muted line. A link or a command
+are translated (`useNodeMessage`, from the table in `utils/nodeMessages.ts`), and
+every one shows on the screen of its state; anything else it or a run said is
+shown as written, in a `font-mono text-code` well or a muted line. A link or a command
 that lets someone act on the node takes `secret`, which keeps it out of Session
 Replay.
 

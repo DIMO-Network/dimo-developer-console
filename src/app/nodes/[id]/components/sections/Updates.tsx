@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { useNodeJob, useUpdateNode } from '@/hooks/useNodeActions';
 import type { MaintenanceWindow, Node } from '@/types/node';
 import { runnerPaused } from '@/utils/nodeLinks';
+import type { NodeActionError } from '@/utils/nodeRequest';
 import { newerRelease } from './Overview';
 
 export const Updates: FC<{ node: Node }> = ({ node }) => {
@@ -25,8 +26,17 @@ export const Updates: FC<{ node: Node }> = ({ node }) => {
   );
 };
 
+/** Why a setting wasn't saved, where there is more to say than that. */
+const useSaveError = () => {
+  const t = useTranslations('nodes');
+  const errorText = useNodeErrorText();
+  return (error: NodeActionError) =>
+    error.status === 429 ? errorText(error, 'update') : t('errors.save');
+};
+
 const Channel: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
+  const saveError = useSaveError();
   const update = useUpdateNode(node.id);
   const settable = node.channel === 'regular' || node.channel === 'slow';
   return (
@@ -43,7 +53,7 @@ const Channel: FC<{ node: Node }> = ({ node }) => {
                 { channel: channel as 'regular' | 'slow' },
                 {
                   onSuccess: () => toast.success(t('updates.saved')),
-                  onError: () => toast.error(t('errors.save')),
+                  onError: (error) => toast.error(saveError(error)),
                 },
               );
             }}
@@ -77,6 +87,7 @@ const dayOf = (weekday: number) => new Date(Date.UTC(2023, 0, 1 + weekday));
 
 const Window: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
+  const saveError = useSaveError();
   const tCommon = useTranslations('common');
   const format = useFormatter();
   const update = useUpdateNode(node.id);
@@ -147,7 +158,7 @@ const Window: FC<{ node: Node }> = ({ node }) => {
                   setDraft(null);
                   toast.success(t('updates.saved'));
                 },
-                onError: () => toast.error(t('errors.save')),
+                onError: (error) => toast.error(saveError(error)),
               },
             )
           }

@@ -57,8 +57,6 @@
     "beforeYouStart": "開始之前",
     "awsAccount": "AWS帳號ID（選填）",
     "awsAccountHelp": "您的AWS帳號的12位數字。填寫後，只有該帳號可以連線此節點。如果由他人代您完成AWS部分的操作，請填寫此項。",
-    "adminArn": "管理員角色或使用者的ARN（建議）",
-    "adminArnHelp": "這是可以開啟節點Kubernetes叢集（執行其軟體的系統）的AWS使用者或角色。如果不填寫，您將無法還原備份，也無法脫離DIMO自行執行節點。",
     "gcpProject": "專案ID",
     "gcpProjectHelp": "用於此節點的Google Cloud專案的ID。Google Cloud會將其顯示在專案名稱旁邊。",
     "hostname": "主機名稱",
@@ -76,8 +74,7 @@
       "aws": "AWS會限制新帳號可執行的資源。您的節點需要至少22個vCPU的配額，以及同時執行一個CodeBuild建置的配額。查看方式以及如何向AWS申請提高配額，請見：",
       "gcp": "您的節點以6台e2-standard-2類型的伺服器啟動，總數在3到10台之間。需要準備的項目："
     },
-    "duration": "帳號連線後，部署大約需要40分鐘，期間您可以離開此頁面。",
-    "adminArnFind": "如需尋找ARN，請在AWS主控台中開啟IAM。選擇<b>Users</b>或<b>Roles</b>，再選擇您使用的那一個。ARN位於其頁面頂端，以<code>arn:aws:iam::</code>開頭。"
+    "duration": "帳號連線後，部署大約需要40分鐘，期間您可以離開此頁面。"
   },
   "form": {
     "nodeId": "節點名稱",
@@ -133,7 +130,14 @@
     "intro": "請在您的DNS供應商處新增這些記錄，任何供應商都可以。只需設定一次。新記錄最多可能需要一小時才會生效。",
     "nameHint": "有些供應商會自動在名稱後加上您的網域。如果您的供應商會這樣做，請去掉名稱結尾的網域，否則記錄會落在網域重複的位址上，永遠無法找到。",
     "unlocks": "找到全部三筆記錄後即可進行連線。",
-    "setupExpires": "設定若14天仍未完成，DIMO會將其移除，且該名稱無法再次使用。"
+    "setupExpires": "設定若14天仍未完成，DIMO會將其移除，且該名稱無法再次使用。",
+    "taken": {
+      "title": "{hostname}已屬於另一個節點",
+      "body": "DIMO已找到您的記錄。但另一個節點先證明了對此主機名稱的所有權，而一個主機名稱只能屬於一個節點。變更記錄無法解決此問題。",
+      "yours": "另一個節點是您的嗎？請在<link>節點清單</link>中將其刪除或從DIMO移除。之後此頁面會自動繼續。",
+      "other": "如果不是，請使用其他主機名稱：在下方取消此設定，然後建立新節點。新節點也需要新的名稱。",
+      "help": "網域屬於您，但您不了解另一個節點？請寄信至{email}。"
+    }
   },
   "runner": {
     "what": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。"
@@ -219,8 +223,12 @@
     "set": "將<b>{name}</b>設為<b>{value}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
     "setCopied": "將此值貼到<b>{name}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
     "wrongTemplate": "如果以其他內容開頭，請不要繼續，並寄信至{email}。",
-    "adminArn": "<b>AdminPrincipalArn</b>欄位為空。建議填寫您自己的AWS使用者或角色的ARN。",
-    "scrollDown": "其他欄位保持不變，向下捲動到底部。"
+    "adminArn": "DIMO會將<b>AdminPrincipalArn</b>留空。建議您填寫自己的AWS角色或使用者的ARN。如果其中已有內容，請不要繼續。",
+    "scrollDown": "其他欄位保持不變，向下捲動到底部。",
+    "adminArnWhy": "這是可以開啟節點Kubernetes叢集（執行其軟體的系統）的AWS使用者或角色。如果不填寫，您將無法還原備份，也無法脫離DIMO自行執行節點。",
+    "adminArnFind": "如需尋找ARN，請在AWS主控台中開啟IAM。選擇<b>Users</b>或<b>Roles</b>，再選擇您使用的那一個。ARN位於其頁面頂端，以<code>arn:aws:iam::</code>開頭。",
+    "nodeControl": "找到<b>NodeControlUrl</b>。它必須與下列內容完全一致：",
+    "wrongValue": "如果是其他內容，請不要繼續，並寄信至{email}。"
   },
   "gcp": {
     "openCloudShell": "在Cloud Shell中開啟",
@@ -233,7 +241,8 @@
     "run": "複製此命令，貼到終端機並按Enter：",
     "confirm": "指令碼會顯示即將執行的操作。如果沒有問題，請輸入<code>y</code>並按Enter。",
     "comeBack": "等待以<b>Connected</b>開頭的行出現，然後返回此頁面。執行器回報後，頁面會自動繼續。",
-    "noVersion": "執行器回報後，Cloud Shell的步驟會顯示在這裡。"
+    "noVersion": "執行器回報後，Cloud Shell的步驟會顯示在這裡。",
+    "confirmConnect": "指令碼會顯示即將執行的操作。<b>DIMO</b>旁邊必須顯示<code>{url}</code>。如果全部無誤，請輸入<code>y</code>並按Enter。"
   },
   "progress": {
     "title": {
@@ -294,7 +303,28 @@
     "capacityGivenUp": "AWS未在72小時內允許此帳號使用更多伺服器。請稍後重試。",
     "noBuilds": "AWS尚不允許此帳號執行設定所需的CodeBuild建置。請向AWS申請提高CodeBuild並行建置配額，然後重試。",
     "noAccount": "DIMO無法為此節點建立AWS帳號。",
-    "closing": "AWS允許在{date}關閉此帳號。"
+    "closing": "AWS允許在{date}關閉此帳號。",
+    "update": "DIMO需要較新版本的執行器才能繼續。如果一小時後仍顯示此訊息，請寄信至{email}。",
+    "signingKey": "您的執行器拒絕了DIMO最近的工作，因為它信任的簽署金鑰與DIMO的不同。您是否變更過JobSigningPublicKey或-job-signing-key？如果是，請改回原值。如果沒有，請寄信至{email}。",
+    "runnerGone": "您的執行器在開始部署之前停止回報。請重新連線，然後重試。",
+    "managedRunnerGone": "DIMO用於此節點的執行器在開始部署之前停止回報。請重試。",
+    "hostnameTaken": "此主機名稱屬於另一個節點。",
+    "nameServers": "{zone}的名稱伺服器尚未回應。請等待幾分鐘後重試。",
+    "creating": "DIMO正在為此節點建立AWS帳號。",
+    "accountCapacity": "正在等待AWS允許DIMO開立新帳號。DIMO會自動重試。",
+    "closureCapacity": "正在等待AWS允許DIMO關閉帳號。DIMO會自動重試。",
+    "removing": "DIMO正在移除此節點。",
+    "noRunner": "DIMO無法在此節點的AWS帳號中安裝執行器。",
+    "removeFailed": "DIMO無法完全移除此節點。",
+    "closeFailed": "DIMO無法關閉此節點的AWS帳號。",
+    "deleteCancelled": "刪除已取消。請重試，DIMO會檢查該節點。",
+    "deleteNotRun": "刪除未執行，因此未刪除任何內容。",
+    "deleteNotStarted": "您的執行器未及時開始刪除，因此未刪除任何內容。請重試。",
+    "cancelled": "此動作在執行前已取消。",
+    "notStarted": "執行器未在{minutes}分鐘內開始。",
+    "noReport": "執行器停止回報，因此DIMO不知道結果如何。",
+    "overran": "未在{hours}小時內完成。",
+    "noReason": "操作失敗，未提供原因。"
   },
   "detail": {
     "account": {
@@ -421,7 +451,7 @@
   },
   "paused": {
     "title": "帳號擁有者已暫停執行器",
-    "body": "暫停期間，DIMO無法更新、修復或刪除此節點。如需恢復：",
+    "body": "暫停期間，DIMO無法設定、更新、修復或刪除此節點。如需恢復：",
     "openCloudFormation": "開啟CloudFormation",
     "why": "暫停執行器是為了讓您自行執行DIMO的命令列工具nodectl。完成後請恢復。"
   },
@@ -503,23 +533,23 @@
       "required": "請輸入主機名稱。",
       "format": "此主機名稱無效。",
       "tooShallow": "請使用子網域，例如nodes.example.com，而不是網域本身。",
-      "reserved": "此網域屬於DIMO。請使用您自己的網域。"
+      "reserved": "此網域屬於DIMO。請使用您自己的網域。",
+      "taken": "另一個節點已在使用此主機名稱。請選擇其他主機名稱，或先刪除該節點。"
     },
     "gcpProject": {
       "required": "請輸入專案ID。",
       "format": "此Google Cloud專案ID無效。請使用ID，而不是專案名稱或編號。"
-    },
-    "adminPrincipalArn": {
-      "format": "請輸入IAM角色或使用者的完整ARN，例如arn:aws:iam::123456789012:role/Admin。"
     },
     "awsAccountId": {
       "format": "AWS帳號ID為12位數字，不含連字號或空格。"
     },
     "notifyEmail": {
       "required": "請輸入電子郵件地址。",
-      "format": "此電子郵件地址無效。"
+      "format": "此電子郵件地址無效。",
+      "plain": "請使用@之前僅包含字母、數字和 . _ % + - 的地址。"
     },
-    "refused": "DIMO未接受此值。請檢查後再試一次。"
+    "refused": "DIMO未接受此值。請檢查後再試一次。",
+    "region": "DIMO目前不提供此區域。請選擇其他區域。"
   },
   "errors": {
     "signIn": "您的工作階段已結束。請重新登入。",
@@ -544,7 +574,14 @@
     "save": "您的變更未儲存。請再試一次。",
     "idYours": "您已有同名節點。請從節點清單中開啟它，或換一個名稱。",
     "resumeFirst": "您的帳號已暫停執行器。請恢復後重試。",
-    "deleteFirst": "此節點的刪除中途停止。請再次刪除該節點以完成操作。"
+    "deleteFirst": "此節點的刪除中途停止。請再次刪除該節點以完成操作。",
+    "deleteLimit": "刪除、移除和取消設定的次數已超過DIMO每小時的上限。未做任何變更。請一小時後重試。",
+    "changeLimit": "過去一小時內對此節點的變更過多。請一小時後重試。",
+    "releaseHalted": "DIMO剛剛停止了此版本。請重試。",
+    "newerRelease": "此節點已執行過較新的版本，因此無法使用此版本。",
+    "beingRemoved": "此節點正在移除。",
+    "managedUnavailable": "尚無法在DIMO的雲端建立節點。",
+    "refused": "DIMO未接受此內容。請檢查您填寫的內容後重試。"
   },
   "refusal": {
     "destroyNotAllowed": "您的帳號拒絕了刪除：AllowDestroy已關閉，因此未移除任何內容。",

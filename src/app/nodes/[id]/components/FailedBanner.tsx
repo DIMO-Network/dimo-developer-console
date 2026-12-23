@@ -14,13 +14,14 @@ import {
   Verbatim,
   WithName,
 } from '@/app/nodes/components/ui';
-import { useStateMessage } from '@/app/nodes/components/useStateMessage';
+import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
 import { useNodeRun } from '@/hooks/queries/useNodes';
 import { useNodeJob } from '@/hooks/useNodeActions';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
 import { deleteStopped, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
+import { REFUSED } from '@/utils/nodeMessages';
 import { ownerRun } from '@/utils/nodePolling';
 
 interface Props {
@@ -108,8 +109,20 @@ const Banner: FC<Shown & { runsFailed: boolean }> = ({ node, lastRun, runsFailed
       ? t(`failed.titleAt.${run.command}`, { step: labelKey ? t(labelKey) : step })
       : t(`failed.title.${run.command}`);
   };
-  const stateMessage = useStateMessage()(
-    !partWay && node.stateMessage !== run?.message ? node.stateMessage : undefined,
+  const nodeMessage = useNodeMessage();
+  const { mode } = node;
+  // What the node says and what its run says, once each: one that never ran has
+  // nothing to add to the reason the node gives.
+  const said = [
+    run?.message === 'cancelled' && node.stateMessage
+      ? null
+      : nodeMessage(run?.message, { mode, command: run?.command }),
+    partWay || (run?.refusal && node.stateMessage?.startsWith(REFUSED))
+      ? null
+      : nodeMessage(node.stateMessage, { mode }),
+  ].filter((message) => message !== null);
+  const reasons = said.filter(
+    ({ text }, index) => said.findIndex((other) => other.text === text) === index,
   );
   const { lastPollAt } = node.connection;
 
@@ -120,14 +133,16 @@ const Banner: FC<Shown & { runsFailed: boolean }> = ({ node, lastRun, runsFailed
           <RefusalText refusal={run.refusal} message={run.message} />
         </p>
       )}
-      {run?.message && <Verbatim text={run.message} />}
-      {stateMessage &&
-        (stateMessage.verbatim ? (
-          <Verbatim text={stateMessage.text} />
+      {reasons.map(({ text, verbatim }) =>
+        verbatim ? (
+          <Verbatim key={text} text={text} />
         ) : (
-          <p className="text-body-sm text-fg">{stateMessage.text}</p>
-        ))}
-      {!node.stateMessage && !run?.refusal && !run?.message && (
+          <p key={text} className="text-body-sm text-fg">
+            {text}
+          </p>
+        ),
+      )}
+      {!reasons.length && !partWay && !run?.refusal && (
         <Body>{t(runsFailed ? 'failed.runsUnavailable' : 'failed.noDetail')}</Body>
       )}
       {node.state === 'failed' && needsReconnect(node) && (

@@ -35,18 +35,39 @@ const WRONG_STATE_KEYS = {
   'destroy:busy': 'errors.busy',
   'job:paused': 'errors.resumeFirst',
   'job:delete-stopped': 'errors.deleteFirst',
+  'job:halted': 'errors.releaseHalted',
+  'job:newer': 'errors.newerRelease',
+  'job:removing': 'errors.beingRemoved',
   'retire': 'errors.cantRemove',
   'connect': 'errors.noConnectNeeded',
   'records-check': 'errors.recordsDone',
 } as const;
 
+// How long a 429 lasts, by action: a minute for the DNS check, an hour for these.
+const RATE_LIMIT_KEYS: Partial<Record<NodeAction, string>> = {
+  destroy: 'errors.deleteLimit',
+  retire: 'errors.deleteLimit',
+  connect: 'errors.changeLimit',
+  update: 'errors.changeLimit',
+};
+
 export const NODE_ERROR_KEYS: Record<string, string> = {
   ...ERROR_KEYS,
   ...WRONG_STATE_KEYS,
-  unconfigured: 'errors.unavailable',
-  unreachable: 'errors.generic',
-  generic: 'errors.generic',
+  'rate-limited:delete': 'errors.deleteLimit',
+  'rate-limited:change': 'errors.changeLimit',
+  'unconfigured': 'errors.unavailable',
+  'unreachable': 'errors.generic',
+  'generic': 'errors.generic',
 };
+
+const JOB_REASONS = [
+  ['runner paused', 'job:paused'],
+  ['delete stopped', 'job:delete-stopped'],
+  ['release was halted', 'job:halted'],
+  ['already ran a newer release', 'job:newer'],
+  ['is being removed', 'job:removing'],
+] as const;
 
 export type DestroyRefusal = 'consent' | 'not-connected' | 'paused' | 'busy';
 
@@ -69,10 +90,8 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
         return WRONG_STATE_KEYS[`destroy:${destroyRefusalReason(err) ?? 'busy'}`];
       case 'job': {
         const message = err.upstreamMessage ?? '';
-        if (message.includes('runner paused')) return WRONG_STATE_KEYS['job:paused'];
-        return message.includes('delete stopped')
-          ? WRONG_STATE_KEYS['job:delete-stopped']
-          : ERROR_KEYS['wrong-state'];
+        const reason = JOB_REASONS.find(([part]) => message.includes(part))?.[1];
+        return reason ? WRONG_STATE_KEYS[reason] : ERROR_KEYS['wrong-state'];
       }
       case 'retire':
       case 'connect':
@@ -82,10 +101,40 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
         return ERROR_KEYS['wrong-state'];
     }
   }
+  if (err.code === 'rate-limited') {
+    return (action && RATE_LIMIT_KEYS[action]) ?? ERROR_KEYS['rate-limited'];
+  }
   return Object.hasOwn(NODE_ERROR_KEYS, err.code)
     ? NODE_ERROR_KEYS[err.code]
     : NODE_ERROR_KEYS.generic;
 };
+
+// Why node-control refuses a value, by the field and what it says about it. The
+// last one of a field, without words, is for a reason this build doesn't know.
+const INVALID_KEYS: Record<string, [part: string, key: string][]> = {
+  nodeId: [['', 'validation.nodeId.format']],
+  region: [['', 'validation.region']],
+  hostname: [
+    ['used by another node', 'validation.hostname.taken'],
+    ['a name below your domain', 'validation.hostname.tooShallow'],
+    ['a domain of your own', 'validation.hostname.reserved'],
+    ['a lowercase hostname', 'validation.hostname.format'],
+  ],
+  gcpProject: [['project id is required', 'validation.gcpProject.format']],
+  awsAccountId: [['12 digits', 'validation.awsAccountId.format']],
+  notifyEmail: [['only letters, digits', 'validation.notifyEmail.plain']],
+  mode: [['not available yet', 'errors.managedUnavailable']],
+};
+export const INVALID_KEY = 'validation.refused';
+export const INVALID_REASONS = Object.values(INVALID_KEYS).flatMap((reasons) =>
+  reasons.map(([, key]) => key),
+);
+
+/** The copy for a value node-control refused. */
+export const invalidKey = (field: string, message = ''): string =>
+  (Object.hasOwn(INVALID_KEYS, field) &&
+    INVALID_KEYS[field].find(([part]) => message.includes(part))?.[1]) ||
+  INVALID_KEY;
 
 export const REFUSAL_KEYS = {
   'destroy-not-allowed': 'refusal.destroyNotAllowed',

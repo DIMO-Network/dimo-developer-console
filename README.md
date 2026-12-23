@@ -119,7 +119,8 @@ NEXT_PUBLIC_NODES_MANAGED_ENABLED="false"
 NEXT_PUBLIC_NODES_CONNECT_PAGE_ENABLED="false"
 # The domain of nodes on DIMO's cloud, for the address preview. Unset hides it.
 NEXT_PUBLIC_NODES_ZONE=
-# Server-only: node-control's base URL.
+# Server-only: node-control's base URL. The setup steps name its https address as
+# the only one a runner may ask, and a link with another is refused.
 NODE_CONTROL_URL=<NODE_CONTROL_URL>
 # Server-only, for testing a runner template before it is published: the AWS
 # setup links may also take it from buckets named <this>-<region>. Ignored in

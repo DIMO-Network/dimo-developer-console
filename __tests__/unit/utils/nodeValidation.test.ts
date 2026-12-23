@@ -7,7 +7,6 @@ jest.mock('@/utils/featureFlags', () => ({
 
 import {
   managedHosts,
-  validateAdminArn,
   validateAwsAccountId,
   validateEmail,
   validateGcpProject,
@@ -59,14 +58,6 @@ describe('node form validation', () => {
     ['Acme', 'format'],
     ['', 'required'],
   ])('project %s: %s', (value, code) => expect(validateGcpProject(value)).toBe(code));
-
-  it.each([
-    ['arn:aws:iam::441023871190:role/Admin', null],
-    ['arn:aws:iam::441023871190:role/aws-reserved/sso.amazonaws.com/Admin_1', null],
-    ['', null],
-    ['arn:aws:iam::123:role/x', 'format'],
-    ['arn:aws:iam::441023871190:root', 'format'],
-  ])('ARN %s: %s', (value, code) => expect(validateAdminArn(value)).toBe(code));
 
   it.each([
     ['441023871190', null],

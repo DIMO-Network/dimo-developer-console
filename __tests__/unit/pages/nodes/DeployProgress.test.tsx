@@ -123,8 +123,11 @@ describe('deploy progress', () => {
     expect(
       await screen.findByText('AWS allows closing this account on January 4, 2027.'),
     ).toBeInTheDocument();
+    // Under the step in progress, once that is known.
     expect(
-      screen.getByText('Nothing more is needed from you. DIMO closes the account then.'),
+      await screen.findByText(
+        'Nothing more is needed from you. DIMO closes the account then.',
+      ),
     ).toBeInTheDocument();
     // The window is over: the node no longer answers.
     expect(screen.queryByText(/keeps serving its APIs/)).toBeNull();

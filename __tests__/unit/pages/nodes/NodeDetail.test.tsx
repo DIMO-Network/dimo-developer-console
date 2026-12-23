@@ -510,7 +510,7 @@ describe('node page', () => {
   });
 
   it('shows the stateMessage under the status', () => {
-    const stateMessage = 'connection changed: check the job-signing key';
+    const stateMessage = 'something node-control says from tomorrow on';
     show(byoNode({ stateMessage }));
     expect(screen.getByText(stateMessage)).toBeInTheDocument();
   });

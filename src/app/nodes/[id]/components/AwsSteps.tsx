@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl';
 import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { regionLabelKey } from '@/app/nodes/components/regions';
 import { ExternalButton, Hint, RICH, Steps, WithName } from '@/app/nodes/components/ui';
+import { useNodeControlUrl } from '@/app/nodes/NodeLinkSettings';
 import { BreakableText } from '@/components/BreakableText';
 import { CopyableRow } from '@/components/CopyableRow';
 import type { Node } from '@/types/node';
-import { cloudFormationStacksUrl, lacksAdmin, templateStart } from '@/utils/nodeLinks';
+import { cloudFormationStacksUrl, templateStart } from '@/utils/nodeLinks';
 
 // What to do in AWS's console, for someone who has never opened it. AWS's own
 // names stay as AWS writes them, in English, in every language: Quick create
@@ -52,18 +53,40 @@ const OpenConsole: FC<{ text: string; href: string }> = ({ text, href }) => {
   );
 };
 
+/** An address to compare with one on AWS's page. */
+const Address: FC<{ text: string }> = ({ text }) => (
+  <p className="rounded-control bg-control px-3 py-2 font-mono text-code text-fg">
+    <BreakableText text={text} long="break" />
+  </p>
+);
+
 /** The start of the template's address, which nobody but DIMO can publish under. */
 const TemplateCheck: FC<{ textKey: string; href: string }> = ({ textKey, href }) => {
   const t = useTranslations('nodes');
   return (
     <>
       <p>{t.rich(textKey, RICH)}</p>
-      <p className="rounded-control bg-control px-3 py-2 font-mono text-code text-fg">
-        <BreakableText text={templateStart(href)} long="break" />
-      </p>
+      <Address text={templateStart(href)} />
       <Hint>
         <WithName
           text={t('awsSteps.wrongTemplate', { email: SUPPORT_EMAIL })}
+          name={SUPPORT_EMAIL}
+        />
+      </Hint>
+    </>
+  );
+};
+
+/** Where the runner takes its jobs from: a link that says otherwise is refused, and the owner looks too. */
+const NodeControlCheck: FC = () => {
+  const t = useTranslations('nodes');
+  return (
+    <>
+      <p>{t.rich('awsSteps.nodeControl', RICH)}</p>
+      <Address text={useNodeControlUrl()} />
+      <Hint>
+        <WithName
+          text={t('awsSteps.wrongValue', { email: SUPPORT_EMAIL })}
           name={SUPPORT_EMAIL}
         />
       </Hint>
@@ -84,13 +107,12 @@ export const CreateStackSteps: FC<{
       <OpenConsole text={t(again ? 'awsSteps.openSame' : 'awsSteps.open')} href={href} />
       <RegionStep region={node.region} />
       <TemplateCheck textKey="awsSteps.filledIn" href={href} />
-      {lacksAdmin(href) && (
-        <>
-          <p>{t.rich('awsSteps.adminArn', RICH)}</p>
-          <Hint>{t('byo.adminArnHelp')}</Hint>
-          <Hint>{t.rich('byo.adminArnFind', RICH)}</Hint>
-        </>
-      )}
+      <NodeControlCheck />
+      <>
+        <p>{t.rich('awsSteps.adminArn', RICH)}</p>
+        <Hint>{t('awsSteps.adminArnWhy')}</Hint>
+        <Hint>{t.rich('awsSteps.adminArnFind', RICH)}</Hint>
+      </>
       <p>{t('awsSteps.scrollDown')}</p>
       <p>{t.rich('awsSteps.acknowledge', RICH)}</p>
       <p>{t.rich('awsSteps.create', RICH)}</p>

@@ -3,6 +3,7 @@
 import React, { useId, type FC } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ExternalButton, Hint, RICH, Steps } from '@/app/nodes/components/ui';
+import { useNodeControlUrl } from '@/app/nodes/NodeLinkSettings';
 import { Button } from '@/components/Button';
 import { CheckboxField } from '@/components/CheckboxField';
 import { CopyableRow } from '@/components/CopyableRow';
@@ -89,6 +90,7 @@ export const CloudShellCommand: FC<{
   secret?: boolean;
 }> = ({ href, command, connects, secret }) => {
   const t = useTranslations('nodes');
+  const nodeControlUrl = useNodeControlUrl();
   if (!href) return <Hint>{t('gcp.noVersion')}</Hint>;
   return (
     <Steps>
@@ -103,7 +105,11 @@ export const CloudShellCommand: FC<{
         <p>{t('gcp.run')}</p>
         <CopyableRow value={command} breakable secret={secret} />
       </>
-      <p>{t.rich('gcp.confirm', RICH)}</p>
+      {connects ? (
+        <p>{t.rich('gcp.confirmConnect', { ...RICH, url: nodeControlUrl })}</p>
+      ) : (
+        <p>{t.rich('gcp.confirm', RICH)}</p>
+      )}
       {connects && <p>{t.rich('gcp.comeBack', RICH)}</p>}
     </Steps>
   );

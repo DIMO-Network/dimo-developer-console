@@ -27,6 +27,7 @@ import { keyRotation, pasteSigningKey, safeCloudShellUrl } from '@/utils/nodeLin
 import { CreateStackSteps, stackNameOf, UpdateStackSteps } from './AwsSteps';
 import { CancelSetup } from './CancelSetup';
 import { GcpBootstrapCommand, GcpConsentControls } from './GcpConsent';
+import { StateNote } from './StateNote';
 import { useGcpConsent, type GcpConsentControl } from './useGcpConsent';
 
 interface Props {
@@ -130,6 +131,7 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
       steps={BYO_STEPS}
       current={3}
     >
+      <StateNote node={node} />
       <NodeSection title={gcp ? t('connect.gcp.title') : t('connect.aws.title')}>
         <Body>{gcp ? t('connect.gcp.body') : t('connect.aws.body')}</Body>
         {!gcp && (

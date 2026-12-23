@@ -2,10 +2,11 @@
 
 import React, { type FC, type PropsWithChildren } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { NodeStatusChip } from '@/app/nodes/components/NodeStatusChip';
-import { ErrorLine, Hint, NodeSection } from '@/app/nodes/components/ui';
-import { useStateMessage } from '@/app/nodes/components/useStateMessage';
+import { ErrorLine, Hint, NodeSection, WithName } from '@/app/nodes/components/ui';
+import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
 import { FreshnessDot } from '@/components/FreshnessDot';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
@@ -44,12 +45,16 @@ export const Overview: FC<{ node: Node }> = ({ node }) => {
   const format = useFormatter();
   const now = useMinuteClock();
   const runsOn = useRunsOn(node);
-  // The banner above has a failed node's message, and the paused notice its own.
-  const stateMessage = useStateMessage();
-  const message =
-    node.state !== 'failed' && !runnerPaused(node)
-      ? stateMessage(node.stateMessage)?.text
-      : undefined;
+  const nodeMessage = useNodeMessage();
+  // Unless the page says it above, with what to do about it: a failed node's
+  // banner, the paused notice, or the owner's panel to update the runner.
+  const saidAbove =
+    node.state === 'failed' ||
+    runnerPaused(node) ||
+    (node.mode === 'byo' && node.state === 'needs-connection-update');
+  const message = saidAbove
+    ? undefined
+    : nodeMessage(node.stateMessage, { mode: node.mode })?.text;
 
   return (
     <NodeSection title={t('detail.overview')}>
@@ -60,7 +65,11 @@ export const Overview: FC<{ node: Node }> = ({ node }) => {
             <span className="[&>span]:bg-highest">
               <NodeStatusChip state={node.state} mode={node.mode} />
             </span>
-            {message && <Hint>{message}</Hint>}
+            {message && (
+              <Hint>
+                <WithName text={message} name={SUPPORT_EMAIL} />
+              </Hint>
+            )}
           </span>
         </Item>
         <Item label={t('detail.runsOn')}>{runsOn}</Item>

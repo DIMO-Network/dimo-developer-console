@@ -11,7 +11,6 @@ import {
   Body,
   ExternalLink,
   Hint,
-  RICH,
   WithName,
   WizardLayout,
 } from '@/app/nodes/components/ui';
@@ -20,7 +19,6 @@ import { TextField } from '@/components/TextField';
 import type { CreateNodeInput, NodeCloud } from '@/types/node';
 import {
   normalizeHostname,
-  validateAdminArn,
   validateAwsAccountId,
   validateGcpProject,
   validateHostname,
@@ -39,7 +37,6 @@ interface ByoFields extends CommonFields {
   // Only while their cloud is chosen.
   gcpProject?: string;
   awsAccountId?: string;
-  adminPrincipalArn?: string;
 }
 
 const DEFAULTS: ByoFields = {
@@ -50,13 +47,11 @@ const DEFAULTS: ByoFields = {
   notifyEmail: '',
   gcpProject: '',
   awsAccountId: '',
-  adminPrincipalArn: '',
 };
 
 // The other cloud's fields, and the optional ones left empty, stay out.
 const toInput = (fields: ByoFields): CreateNodeInput => {
   const awsAccountId = fields.awsAccountId?.trim();
-  const adminPrincipalArn = fields.adminPrincipalArn?.trim();
   return {
     nodeId: fields.nodeId,
     mode: 'byo',
@@ -68,7 +63,6 @@ const toInput = (fields: ByoFields): CreateNodeInput => {
       ? { gcpProject: fields.gcpProject?.trim() }
       : {
           ...(awsAccountId && { awsAccountId }),
-          ...(adminPrincipalArn && { adminPrincipalArn }),
         }),
   };
 };
@@ -129,7 +123,12 @@ export const ByoSetup: FC = () => {
           error={errors.nodeId?.message}
         />
         {/* Its own options per cloud: remounted, so the select shows the new default. */}
-        <RegionField key={cloud} registration={register('region')} cloud={cloud} />
+        <RegionField
+          key={cloud}
+          registration={register('region')}
+          cloud={cloud}
+          error={errors.region?.message}
+        />
         {cloud === 'gcp' ? (
           <Field
             key="gcpProject"
@@ -162,26 +161,6 @@ export const ByoSetup: FC = () => {
                 {...code}
                 inputMode="numeric"
                 aria-invalid={!!errors.awsAccountId}
-              />
-            </Field>
-            <Field
-              key="adminPrincipalArn"
-              label={t('byo.adminArn')}
-              error={errors.adminPrincipalArn?.message}
-              help={
-                <>
-                  <span className="block">{t('byo.adminArnHelp')}</span>
-                  <span className="block">{t.rich('byo.adminArnFind', RICH)}</span>
-                </>
-              }
-            >
-              <TextField
-                {...register('adminPrincipalArn', {
-                  ...rule('adminPrincipalArn', trimmed(validateAdminArn)),
-                  shouldUnregister: true,
-                })}
-                {...code}
-                aria-invalid={!!errors.adminPrincipalArn}
               />
             </Field>
           </>

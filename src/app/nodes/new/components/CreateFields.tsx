@@ -34,14 +34,15 @@ export const NodeNameField: FC<FieldProps> = ({ registration, error }) => {
   );
 };
 
-export const RegionField: FC<{
-  registration: UseFormRegisterReturn;
-  cloud: NodeCloud;
-}> = ({ registration, cloud }) => {
+export const RegionField: FC<FieldProps & { cloud: NodeCloud }> = ({
+  registration,
+  error,
+  cloud,
+}) => {
   const t = useTranslations('nodes');
   return (
-    <Field label={t('form.region')}>
-      <NativeSelect {...registration}>
+    <Field label={t('form.region')} error={error}>
+      <NativeSelect {...registration} aria-invalid={!!error}>
         {REGIONS[cloud].map(({ id, labelKey }) => (
           <option key={id} value={id}>
             {t('form.regionOption', { id, place: t(labelKey) })}

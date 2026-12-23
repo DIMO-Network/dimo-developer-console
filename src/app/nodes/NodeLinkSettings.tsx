@@ -1,20 +1,51 @@
 'use client';
 
-import React, { createContext, useContext, type FC, type PropsWithChildren } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useMemo,
+  type FC,
+  type PropsWithChildren,
+} from 'react';
 import type { Node } from '@/types/node';
-import { safeAwsConsoleUrl } from '@/utils/nodeLinks';
+import { linkedNodeControl, safeAwsConsoleUrl } from '@/utils/nodeLinks';
 
-const TestBucket = createContext<string | null>(null);
+interface Settings {
+  // A bucket the links may take the runner's template from besides DIMO's.
+  testBucket: string | null;
+  // Where the runner has to ask for its jobs, and nowhere else.
+  nodeControlUrl: string;
+}
 
-/** What the server allows the setup links besides the published template. */
-export const NodeLinkSettings: FC<PropsWithChildren<{ testBucket: string | null }>> = ({
+const LinkSettings = createContext<Settings>({
+  testBucket: null,
+  nodeControlUrl: 'https://node-control.dimo.xyz',
+});
+
+/** What the server knows about the setup links, for the pages that check them. */
+export const NodeLinkSettings: FC<PropsWithChildren<Settings>> = ({
   testBucket,
+  nodeControlUrl,
   children,
-}) => <TestBucket.Provider value={testBucket}>{children}</TestBucket.Provider>;
+}) => {
+  const settings = useMemo(
+    () => ({ testBucket, nodeControlUrl }),
+    [testBucket, nodeControlUrl],
+  );
+  return <LinkSettings.Provider value={settings}>{children}</LinkSettings.Provider>;
+};
 
-/** Checks node-control's link to a node's stack; null when it isn't one. */
+export const useNodeControlUrl = (): string => useContext(LinkSettings).nodeControlUrl;
+
+/**
+ * Checks node-control's link to a node's stack; null when it isn't one, or
+ * when it would have the runner take its jobs from somewhere else.
+ */
 export const useSafeAwsUrl = (node: Node) => {
-  const testBucket = useContext(TestBucket);
-  return (page: 'create' | 'update', url: string | undefined) =>
-    safeAwsConsoleUrl(url, page, node, testBucket);
+  const { testBucket, nodeControlUrl } = useContext(LinkSettings);
+  return (page: 'create' | 'update', url: string | undefined): string | null => {
+    const safe = safeAwsConsoleUrl(url, page, node, testBucket);
+    const asks = safe && linkedNodeControl(safe);
+    return asks && asks !== nodeControlUrl ? null : safe;
+  };
 };
