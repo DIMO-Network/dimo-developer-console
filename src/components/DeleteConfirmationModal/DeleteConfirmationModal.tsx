@@ -10,6 +10,8 @@ interface Props {
   isOpen: boolean;
   title: string;
   subtitle?: string;
+  // Names the action on its button, instead of "Confirm".
+  confirmLabel?: string;
   loadingLabel?: string;
   error?: string | null;
   onConfirm: () => void | Promise<void>;
@@ -21,6 +23,7 @@ export const DeleteConfirmationModal: FC<Props> = ({
   isOpen,
   title,
   subtitle,
+  confirmLabel,
   loadingLabel,
   error,
   onConfirm,
@@ -64,7 +67,7 @@ export const DeleteConfirmationModal: FC<Props> = ({
             loading={isLoading}
             onClick={handleConfirm}
           >
-            {t('actions.confirm')}
+            {confirmLabel ?? t('actions.confirm')}
           </Button>
           <Button
             variant="secondary"
