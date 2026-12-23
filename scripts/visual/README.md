@@ -7,6 +7,7 @@ screenshots of styling work. Dev-only; nothing here ships.
     npm run visual:shoot -- --label=after   # all routes, dark+light, desktop+mobile
     npm run visual:shoot -- --label=wip --only='^license' --themes=light
     npm run visual:check -- src/app/license # legacy colors/casing in those paths
+    npm run visual:shoot -- --label=loc --only='^node' --locales=en,es,ja,zh-Hans,zh-Hant
     npm run visual:shoot -- --label=dbg --only='^settings$' --debug  # browser errors
 
 Output: scripts/visual/out/<label>/<route>--<theme>--<viewport>.png. A failed

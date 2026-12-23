@@ -1,5 +1,7 @@
 // Screenshots every harness route. Usage:
-//   node scripts/visual/shoot.mjs --label=after [--themes=dark,light] [--viewports=desktop,mobile] [--only=<regex>] [--debug]
+//   node scripts/visual/shoot.mjs --label=after [--themes=dark,light] [--viewports=desktop,mobile] [--only=<regex>] [--locales=en,es] [--debug]
+// --locales shoots other languages too: a route's texts are looked up in messages/,
+// and the language is part of the file name (none for English).
 // --debug prints browser console errors and failed requests for each shot.
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -17,6 +19,7 @@ const args = Object.fromEntries(
 const label = args.label ?? 'after';
 const themes = (args.themes ?? 'dark,light').split(',');
 const viewports = (args.viewports ?? 'desktop,mobile').split(',');
+const locales = (args.locales ?? 'en').split(',');
 const only = args.only ? new RegExp(args.only) : null;
 const BASE = args.base ?? 'http://localhost:3000';
 const debug = 'debug' in args;
@@ -28,6 +31,74 @@ const MAX_HEIGHT = 8000;
 const SIZES = {
   desktop: { width: 1440, height: 900 },
   mobile: { width: 390, height: 844 },
+  // Only when asked for: between the phone and the desktop layouts.
+  tablet: { width: 820, height: 1100 },
+  laptop: { width: 1100, height: 800 },
+};
+
+const readMessages = async (locale) => {
+  const dir = new URL(`../../messages/${locale}/`, import.meta.url);
+  const files = (await fs.readdir(dir)).filter((f) => f.endsWith('.json')).sort();
+  return Promise.all(
+    files.map(async (f) => JSON.parse(await fs.readFile(new URL(f, dir), 'utf8'))),
+  );
+};
+/** Text of a route, as the page has it in a language; what isn't copy stays. */
+const translator = async (locale) => {
+  if (locale === 'en') return { exactly: (text) => text, anyOf: (text) => text };
+  const [en, other] = await Promise.all(['en', locale].map(readMessages));
+  const pairs = [];
+  const pair = (a, b) =>
+    Object.entries(a).forEach(([k, v]) =>
+      typeof v === 'string' ? pairs.push([v, b?.[k]]) : pair(v, b?.[k] ?? {}),
+    );
+  en.forEach((area, i) => pair(area, other[i]));
+  const segments = (message) =>
+    message.split(/\{[^{}]*\}|<\/?\w+>/).map((part) => part.trim());
+  // The longest stretch without a placeholder or a tag.
+  const plain = (message) =>
+    segments(message).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const escaped = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "Step 6 of 8" is "Step {index} of {total}", filled in. Of the messages it
+  // fits, those with the most words of their own: "{a} {b}" fits anything.
+  const filled = (text) => {
+    const literal = (v) => segments(v).join('').length;
+    const fits = pairs.flatMap(([v, o]) => {
+      if (!o || !plain(v) || !/^[^{}<>]*(\{\w+\}[^{}<>]*)+$/.test(v)) return [];
+      const names = [...v.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+      const m = text.match(
+        new RegExp(
+          `^${v
+            .split(/\{\w+\}/)
+            .map(escaped)
+            .join('(.+)')}$`,
+        ),
+      );
+      const fill = () =>
+        names.reduce((t, n, i) => t.replace(`{${n}}`, say.exactly(m[i + 1])), o);
+      return m ? [{ size: literal(v), fill }] : [];
+    });
+    const most = Math.max(...fits.map(({ size }) => size));
+    return fits.filter(({ size }) => size === most).map(({ fill }) => fill());
+  };
+  const say = {
+    // The whole message, as a selector has it.
+    exactly: (text) =>
+      pairs.find(([v, o]) => v === text && o)?.[1] ?? filled(text)[0] ?? text,
+    // Anything the text may be: two parts of the console can word it differently.
+    anyOf: (text) => {
+      const same = pairs.filter(([v, o]) => v === text && o).map(([, o]) => o);
+      const whole = same.length ? same : filled(text);
+      const parts = whole.length
+        ? whole
+        : pairs
+            .filter(([v, o]) => o && segments(v).some((x) => x.includes(text)))
+            .map(([, o]) => o);
+      const found = [...new Set(parts.map(plain))];
+      return found.length ? new RegExp(found.map(escaped).join('|')) : text;
+    },
+  };
+  return say;
 };
 
 const outDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'out', label);
@@ -41,7 +112,10 @@ const errorsFile = path.join(outDir, 'errors.json');
 const pageErrors = [];
 const shotKey = (e) => `${e.route} ${e.theme} ${e.viewport}`;
 
-async function prepare(context, route, theme) {
+async function prepare(context, route, theme, locale) {
+  await context.addCookies([
+    { name: 'NEXT_LOCALE', value: locale, domain: 'localhost', path: '/' },
+  ]);
   // Copy buttons write to the clipboard; without the grant headless Chromium
   // rejects and the success toast never shows.
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
@@ -197,9 +271,9 @@ function devOverlayProblem() {
   return null;
 }
 
-async function shootOnce(route, theme, vp, file, errors) {
+async function shootOnce(route, theme, vp, locale, say, file, errors) {
   const context = await browser.newContext({ viewport: SIZES[vp], bypassCSP: true });
-  await prepare(context, route, theme);
+  await prepare(context, route, theme, locale);
   const page = await context.newPage();
   const hydrationErrors = [];
   // Every console error / page error text, to match against knownConsoleWarning.
@@ -210,7 +284,7 @@ async function shootOnce(route, theme, vp, file, errors) {
   };
   page.on('pageerror', (e) => {
     errors.push({
-      route: route.name,
+      route: locale === 'en' ? route.name : `${route.name}--${locale}`,
       theme,
       viewport: vp,
       message: e.message.split('\n')[0],
@@ -244,15 +318,20 @@ async function shootOnce(route, theme, vp, file, errors) {
     if (new URL(page.url()).pathname !== expected)
       throw new Error(`redirected to ${page.url()}`);
     if (route.ready)
-      await page.getByText(route.ready).first().waitFor({ timeout: 30_000 });
+      await page.getByText(say.anyOf(route.ready)).first().waitFor({ timeout: 30_000 });
     for (const [selector, value] of Object.entries(route.fill ?? {}))
       await page.locator(selector).first().fill(value);
     for (const selector of [route.click ?? []].flat()) {
-      await page.locator(selector).first().click();
+      await page
+        .locator(
+          selector.replace(/^text="(.*)"$/, (_, text) => `text="${say.exactly(text)}"`),
+        )
+        .first()
+        .click();
       await page.waitForTimeout(600);
     }
     if (route.after)
-      await page.getByText(route.after).first().waitFor({ timeout: 30_000 });
+      await page.getByText(say.anyOf(route.after)).first().waitFor({ timeout: 30_000 });
     await page.waitForTimeout(400);
     const overlay = await page.evaluate(devOverlayProblem);
     // knownConsoleWarning {pattern, reason}: messages matching the pattern are
@@ -297,33 +376,39 @@ async function shootOnce(route, theme, vp, file, errors) {
   }
 }
 
-for (const route of ROUTES) {
-  if (only && !only.test(route.name)) continue;
-  for (const theme of themes) {
-    for (const vp of viewports) {
-      if (route.viewports && !route.viewports.includes(vp)) continue;
-      const file = path.join(outDir, `${route.name}--${theme}--${vp}.png`);
-      let error;
-      let errors;
-      // One retry: another agent's save can hot-reload the shared dev server mid-run
-      // (hydration and dev-overlay errors are final; see shootOnce).
-      for (let attempt = 0; attempt < 2; attempt++) {
-        errors = [];
-        try {
-          await shootOnce(route, theme, vp, file, errors);
-          error = null;
-          break;
-        } catch (e) {
-          error = e;
-          if (e.final) break;
-          if (attempt === 0)
-            console.log(`    retrying after: ${e.message.split('\n')[0].slice(0, 200)}`);
+for (const locale of locales) {
+  const say = await translator(locale);
+  for (const route of ROUTES) {
+    if (only && !only.test(route.name)) continue;
+    for (const theme of themes) {
+      for (const vp of viewports) {
+        if (route.viewports && !route.viewports.includes(vp)) continue;
+        const name = locale === 'en' ? route.name : `${route.name}--${locale}`;
+        const file = path.join(outDir, `${name}--${theme}--${vp}.png`);
+        let error;
+        let errors;
+        // One retry: another agent's save can hot-reload the shared dev server mid-run
+        // (hydration and dev-overlay errors are final; see shootOnce).
+        for (let attempt = 0; attempt < 2; attempt++) {
+          errors = [];
+          try {
+            await shootOnce(route, theme, vp, locale, say, file, errors);
+            error = null;
+            break;
+          } catch (e) {
+            error = e;
+            if (e.final) break;
+            if (attempt === 0)
+              console.log(
+                `    retrying after: ${e.message.split('\n')[0].slice(0, 200)}`,
+              );
+          }
         }
+        pageErrors.push({ route: name, theme, viewport: vp, errors });
+        if (error)
+          failures.push(`${name} ${theme} ${vp}: ${error.message.split('\n')[0]}`);
+        console.log(`${error ? '✗' : '✓'} ${name} ${theme} ${vp}`);
       }
-      pageErrors.push({ route: route.name, theme, viewport: vp, errors });
-      if (error)
-        failures.push(`${route.name} ${theme} ${vp}: ${error.message.split('\n')[0]}`);
-      console.log(`${error ? '✗' : '✓'} ${route.name} ${theme} ${vp}`);
     }
   }
 }

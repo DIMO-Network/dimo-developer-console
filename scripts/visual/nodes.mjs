@@ -147,6 +147,28 @@ export const NODES = Object.fromEntries(
       state: 'needs-connection-update',
       availableRelease: NEXT_RELEASE,
     }),
+    byo('old-stack', {
+      state: 'needs-connection-update',
+      availableRelease: NEXT_RELEASE,
+      stateMessage: 'update your connection: this job needs runner template v3',
+    }),
+    byo('evil-link', {
+      ...FRESH,
+      state: 'pending-connect',
+      connection: NOT_CONNECTED,
+      aws: { accountId: null, stackName: 'dimo-node-evil-link' },
+    }),
+    byo('runs-down', { ...FRESH, state: 'deploying' }),
+    // Long names, for how they wrap.
+    byo('northwind-logistics1', {
+      hostname: 'nodes.fleet-operations.northwind-logistics.example',
+      hostnameState: 'moved',
+      records: recordsFor(
+        'northwind-logistics1',
+        'nodes.fleet-operations.northwind-logistics.example',
+        { ownership: 'missing', traffic: 'missing', certificate: 'mismatch' },
+      ),
+    }),
     managed('demo-lab'),
     byo('broken', { state: 'failed' }),
     byo('gone', {
@@ -227,7 +249,23 @@ const RUNS = {
     events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
   },
   'northwind': { state: 'succeeded' },
-  'broken': { command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' },
+  'broken': [
+    {
+      command: 'upgrade',
+      state: 'failed',
+      queuedAt: at(-60 * MINUTE),
+      message: 'timed out waiting for din to become ready',
+      events: [
+        {
+          state: 'failed',
+          step: 'verify',
+          message: 'timed out waiting for din to become ready',
+          time: at(-40 * MINUTE),
+        },
+      ],
+    },
+    { command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' },
+  ],
   'cap-wait': { state: 'failed', message: NO_BUILDS },
   'byo-no-codebuild': { state: 'failed', message: NO_BUILDS },
   'failed-gone': {
@@ -244,7 +282,10 @@ const RUNS = {
     ],
   },
 };
-const runs = Object.entries(RUNS).map(([nodeId, run], index) => ({
+const RUN_LIST = Object.entries(RUNS).flatMap(([nodeId, nodeRuns]) =>
+  [nodeRuns].flat().map((run) => [nodeId, run]),
+);
+const runs = RUN_LIST.map(([nodeId, run], index) => ({
   runId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
   nodeId,
   command: 'create',
@@ -256,15 +297,31 @@ const runs = Object.entries(RUNS).map(([nodeId, run], index) => ({
   ...run,
 }));
 
-const CONSOLE =
-  'https://us-east-2.console.aws.amazon.com/cloudformation/home?region=us-east-2#/stacks';
-const TEMPLATE = encodeURIComponent(
-  'https://dimo-node-runner.s3.amazonaws.com/v3/runner.yaml',
-);
-const quickCreate = (id) =>
-  `${CONSOLE}/create/review?templateURL=${TEMPLATE}&stackName=dimo-node-${id}&param_NodeId=${id}&param_EnrollmentToken=harness`;
-const stackUpdate = (id) =>
-  `${CONSOLE}/update/template?stackId=dimo-node-${id}&templateURL=${TEMPLATE}&param_JobSigningPublicKey=${encodeURIComponent('MCowBQYDK2VwAyEAq7Xk2mPz9LwR4tNcHarnessKeyOnly0000000000=')}`;
+// The exact links the console takes (src/utils/nodeLinks.ts): anything else shows
+// its refusal. evil-link has one.
+const consoleUrl = ({ region }, page, params) =>
+  `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks/${page}?${new URLSearchParams(params)}`;
+const templateUrl = ({ id, region }) =>
+  id === 'evil-link'
+    ? 'https://evil.s3.amazonaws.com/x.yaml'
+    : `https://dimo-node-public-${region}.s3.${region}.amazonaws.com/runner/v3/runner.yaml`;
+const KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHarnessKeyOnly0000000000000000000000==';
+const quickCreate = (node) =>
+  consoleUrl(node, 'create/review', {
+    templateURL: templateUrl(node),
+    stackName: `dimo-node-${node.id}`,
+    param_NodeId: node.id,
+    param_EnrollmentToken: 'harness',
+    param_JobSigningPublicKey: KEY,
+    param_Region: node.region,
+    param_AllowDestroy: 'false',
+  });
+const stackUpdate = (node) =>
+  consoleUrl(node, 'update/template', {
+    stackId: `dimo-node-${node.id}`,
+    templateURL: templateUrl(node),
+    param_JobSigningPublicKey: KEY,
+  });
 const cloudShell = (version) =>
   `https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=${encodeURIComponent('https://github.com/DIMO-Network/dimo-node-runner')}&cloudshell_git_branch=runner-v${version}&show=terminal`;
 
@@ -275,14 +332,14 @@ const connectFor = (node) => {
       gcpCloudShellURL: cloudShell(update ? 3 : 2),
       gcpCloudShellCommand: update
         ? node.gcp.bootstrapCommand
-        : `${node.gcp.bootstrapCommand} -token harness`,
+        : `${node.gcp.bootstrapCommand} -enrollment-token harness`,
     };
   }
   return node.state === 'pending-connect'
-    ? { awsQuickCreateURL: quickCreate(node.id) }
+    ? { awsQuickCreateURL: quickCreate(node) }
     : {
-        awsQuickCreateURL: quickCreate(node.id),
-        awsStackUpdateURL: stackUpdate(node.id),
+        awsQuickCreateURL: quickCreate(node),
+        awsStackUpdateURL: stackUpdate(node),
       };
 };
 
@@ -309,7 +366,11 @@ export const NODE_CONTROL_ROUTES = [
   [
     'GET',
     route(String.raw`${ID}\/runs`),
-    withNode((node) => runs.filter(({ nodeId }) => nodeId === node.id)),
+    withNode((node) =>
+      node.id === 'runs-down'
+        ? refuse(500, 'internal')
+        : runs.filter(({ nodeId }) => nodeId === node.id),
+    ),
   ],
   [
     'GET',
@@ -320,20 +381,27 @@ export const NODE_CONTROL_ROUTES = [
     'POST',
     route(String.raw`\/nodes`),
     (m, url, req, body) =>
-      body?.nodeId === 'limit-test'
-        ? refuse(409, 'limit-reached')
-        : {
-            mockStatus: 201,
-            body: {
-              nodeId: body?.nodeId,
-              enrollmentToken: 'harness',
-              records: body?.hostname ? recordsFor(body.nodeId, body.hostname) : [],
-              connect:
-                body?.mode === 'byo' && body.cloud === 'aws'
-                  ? { awsQuickCreateURL: quickCreate(body.nodeId) }
-                  : {},
-            },
-          },
+      ({
+        'limit-test': refuse(409, 'limit-reached'),
+        // The answer to this one gets lost.
+        'lost-test': refuse(500, 'internal'),
+      })[body?.nodeId] ?? {
+        mockStatus: 201,
+        body: {
+          nodeId: body?.nodeId,
+          enrollmentToken: 'harness',
+          records: body?.hostname ? recordsFor(body.nodeId, body.hostname) : [],
+          connect:
+            body?.mode === 'byo' && body.cloud === 'aws'
+              ? {
+                  awsQuickCreateURL: quickCreate({
+                    id: body.nodeId,
+                    region: body.region,
+                  }),
+                }
+              : {},
+        },
+      },
   ],
   ['PATCH', route(ID), withNode((node, body) => ({ ...node, ...body }))],
   [
