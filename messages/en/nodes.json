@@ -31,6 +31,19 @@
       "body": "A node takes in data from your vehicles, stores it and answers your apps' queries."
     }
   },
+  "choose": {
+    "title": "Where should your node run?",
+    "intro": "Both run the same software and get the same updates.",
+    "managed": {
+      "title": "On DIMO's cloud",
+      "body": "Pick a region. DIMO sets it up and runs it in an AWS account of its own. Addresses on DIMO's node domain."
+    },
+    "byo": {
+      "title": "In your cloud, on your domain",
+      "body": "Your AWS account or Google Cloud project, at a hostname you choose. You add three DNS records."
+    },
+    "managedLater": "Coming soon"
+  },
   "wizard": {
     "newNode": "New node",
     "where": "Where it runs",
