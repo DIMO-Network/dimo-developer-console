@@ -54,12 +54,16 @@ const KEYS: Record<string, string[]> = {
     'managed',
     'byo',
     'form',
+    'create',
     'wizard',
     'records',
+    'runner',
     'connect',
+    'awsSteps',
     'gcp',
     'progress',
     'failed',
+    'stateMessage',
     'detail',
     'connectVehicles',
     'updates',
@@ -124,34 +128,46 @@ const shapeOf = (message: string): Shape => {
   return shape;
 };
 
-describe.each(Object.keys(KEYS))('new copy in %s', (area) => {
-  const en = messages('en', area);
-  const keys = listed(area);
+/** What is wrong with one translated message, in words; nothing when it is right. */
+const problems = (locale: string, key: string, en: string, other?: string): string[] => {
+  if (typeof other !== 'string') return [`${key}: missing`];
+  const expected = shapeOf(en);
+  const actual = shapeOf(other);
+  const plurals = Object.keys(expected.plurals).join();
+  return [
+    other === en && !SAME_AS_EN[locale].includes(key) && 'still the English text',
+    actual.args.join() !== expected.args.join() &&
+      `has {${actual.args.join()}}, not {${expected.args.join()}}`,
+    Object.keys(actual.plurals).join() !== plurals && `needs the plurals {${plurals}}`,
+    Object.values(actual.plurals).some((branches) => !branches.includes('other')) &&
+      'has a plural without "other"',
+  ].flatMap((problem) => (problem ? [`${key}: ${problem}`] : []));
+};
 
-  it('lists keys', () => expect(keys.length).toBeGreaterThan(0));
-
-  describe.each(TRANSLATED)('%s', (locale) => {
+// One test per language: a failure lists every message to fix, by its key.
+it.each(TRANSLATED)('the new copy is complete in %s', (locale) => {
+  const found = Object.keys(KEYS).flatMap((area) => {
+    const en = messages('en', area);
     const other = messages(locale, area);
-
-    it.each(keys)('%s exists', (key) => {
-      expect(other[key]).toEqual(expect.any(String));
-    });
-
-    it.each(keys)('%s is translated, not the English text', (key) => {
-      if (SAME_AS_EN[locale].includes(`${area}.${key}`)) return;
-      expect(other[key]).not.toBe(en[key]);
-    });
-
-    it.each(keys)('%s keeps the placeholders and plural arguments', (key) => {
-      const expected = shapeOf(en[key]);
-      const actual = shapeOf(other[key]);
-      expect(actual.args).toEqual(expected.args);
-      expect(Object.keys(actual.plurals)).toEqual(Object.keys(expected.plurals));
-      Object.values(actual.plurals).forEach((branches) =>
-        expect(branches).toContain('other'),
-      );
-    });
+    return listed(area).flatMap((key) =>
+      problems(locale, `${area}.${key}`, en[key], other[key]),
+    );
   });
+  expect(found).toEqual([]);
+});
+
+it.each(Object.keys(KEYS))('finds new copy in %s', (area) => {
+  expect(listed(area).length).toBeGreaterThan(0);
+});
+
+it('names each problem of a message', () => {
+  const EN = '{count, plural, one {# car} other {# cars}} at {place}';
+  expect(problems('es', 'a.b', EN)).toEqual(['a.b: missing']);
+  expect(problems('es', 'a.b', EN, EN)).toEqual(['a.b: still the English text']);
+  expect(problems('es', 'a.b', EN, '{count} coches en {lugar}')).toEqual([
+    'a.b: has {count,lugar}, not {count,place}',
+    'a.b: needs the plurals {count}',
+  ]);
 });
 
 it('lists every part of the nodes copy', () => {
