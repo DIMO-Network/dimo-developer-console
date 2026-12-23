@@ -1,0 +1,87 @@
+import React from 'react';
+import { act, screen } from '@testing-library/react';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+
+import { NodeView } from '@/app/nodes/[id]/components/NodeView';
+import {
+  byoNode,
+  mockApi,
+  nodeRoutes,
+  records,
+  refusal,
+  renderWithQuery,
+} from '@/app/nodes/__fixtures__/nodes';
+import type { Node, RunWithEvents } from '@/types/node';
+
+const originalFetch = global.fetch;
+const show = (node: Node, runs: RunWithEvents[] = []) => {
+  const api = mockApi(nodeRoutes(node, runs));
+  renderWithQuery(<NodeView id={node.id} />);
+  return api;
+};
+
+describe('node page', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('pending-records shows the records screen', async () => {
+    show(
+      byoNode({
+        state: 'pending-records',
+        records: records('acme-fleet', 'nodes.acme.com', 'missing'),
+      }),
+    );
+    expect(await screen.findByText('DNS records for nodes.acme.com')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check now' })).toBeInTheDocument();
+  });
+
+  it('byo pending-connect shows the connect screen', async () => {
+    show(byoNode({ state: 'pending-connect' }));
+    expect(
+      await screen.findByRole('button', { name: 'Get a new setup link' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows Node not found on 404', async () => {
+    mockApi({});
+    renderWithQuery(<NodeView id="acme-fleet" />);
+    expect(await screen.findByText('Node not found.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to nodes' })).toHaveAttribute(
+      'href',
+      '/nodes',
+    );
+  });
+
+  it('says so when the node could not be loaded', async () => {
+    mockApi({ 'GET /api/nodes/acme-fleet': refusal(503, 'unavailable') });
+    renderWithQuery(<NodeView id="acme-fleet" />);
+    expect(
+      await screen.findByText('Nodes are temporarily unavailable.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('shows the stale note after a failed refresh', async () => {
+    jest.useFakeTimers();
+    try {
+      const node = byoNode({ state: 'pending-connect' });
+      let failing = false;
+      mockApi({
+        'GET /api/nodes/acme-fleet': () => (failing ? refusal(502, 'unreachable') : node),
+      });
+      renderWithQuery(<NodeView id="acme-fleet" />);
+      await act(() => jest.advanceTimersByTimeAsync(10));
+      expect(screen.queryByText(/Couldn't refresh/)).toBeNull();
+      failing = true;
+      await act(() => jest.advanceTimersByTimeAsync(5010));
+      expect(screen.getByText(/Couldn't refresh, showing data from/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Get a new setup link' }),
+      ).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
