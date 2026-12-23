@@ -3,6 +3,7 @@
 import http from 'node:http';
 import { loadKeys } from './keys.mjs';
 import * as fx from './fixtures.mjs';
+import { NODE_CONTROL_ROUTES } from './nodes.mjs';
 
 const PORT = 3001;
 const DCX_BALANCE = BigInt(process.env.HARNESS_DCX ?? '250') * 10n ** 18n;
@@ -154,6 +155,7 @@ const routes = [
   ['POST', /^\/turnkey\/public\/v1\/query\/list_private_keys$/, () => fx.TK_PRIVATE_KEYS],
   ['GET', /^\/events\/(?:v1\/)?webhooks$/, () => fx.WEBHOOKS],
   ['GET', /^\/events\/(?:v1\/)?webhooks\/[^/]+$/, () => fx.WEBHOOK_ASSETS],
+  ...NODE_CONTROL_ROUTES,
 ];
 
 http
@@ -170,7 +172,8 @@ http
     for (const [method, re, handler] of routes) {
       const m = url.pathname.match(re);
       if (!m || req.method !== method) continue;
-      const out = handler(m, url, req);
+      const body = req.method === 'GET' ? null : await readBody(req);
+      const out = handler(m, url, req, body);
       return out?.mockStatus ? send(res, out.mockStatus, out.body) : send(res, 200, out);
     }
     console.log(`[mock] unhandled ${req.method} ${url.pathname}${url.search}`);

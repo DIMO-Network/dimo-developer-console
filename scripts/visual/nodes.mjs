@@ -1,0 +1,360 @@
+// node-control's console API for the harness: NODES by id, and the routes the
+// console's server calls under /node-control/v1. Shapes follow
+// src/types/node.ts. Two domains, never mixed: nodes on DIMO's cloud answer at
+// dimonodes.net, and customers' records point at node-delegation.net.
+
+const DAY = 86_400_000;
+const at = (offsetMs) => new Date(Date.now() + offsetMs).toISOString();
+const MINUTE = 60_000;
+
+const RELEASE = { seq: 12, name: '2026.12.18', createdAt: '2026-12-18T00:00:00Z' };
+const NEXT_RELEASE = { seq: 13, name: '2026.12.30', createdAt: '2026-12-30T00:00:00Z' };
+const ACCOUNT = '441023871190';
+const SERVICES = ['dq', 'din', 'dauth', 'vt', 'storage-node'];
+const hostsAt = (domain, services = SERVICES) =>
+  services.map((service) => ({ service, url: `https://${service}.${domain}` }));
+
+const recordsFor = (id, hostname, statuses = {}) =>
+  [
+    ['ownership', 'TXT', `_dimo-verify.${hostname}`, 'dimo-verify=q7Xk2mPz9LwR4tNc'],
+    ['traffic', 'CNAME', `*.${hostname}`, `edge.${id}.node-delegation.net`],
+    [
+      'certificate',
+      'CNAME',
+      `_acme-challenge.${hostname}`,
+      `_acme-challenge.${id}.node-delegation.net`,
+    ],
+  ].map(([purpose, type, name, value]) => ({
+    purpose,
+    type,
+    name,
+    value,
+    status: statuses[purpose] ?? 'found',
+    checkedAt: at(-2 * MINUTE),
+  }));
+
+const CONNECTED = {
+  state: 'connected',
+  lastPollAt: at(-MINUTE),
+  allowDestroy: null,
+  paused: false,
+};
+const NOT_CONNECTED = { ...CONNECTED, state: 'not-connected', lastPollAt: null };
+
+const common = (id) => ({
+  id,
+  state: 'running',
+  region: 'us-east-2',
+  release: RELEASE,
+  availableRelease: null,
+  channel: 'regular',
+  maintenanceWindow: null,
+  connection: CONNECTED,
+  templateVersion: 2,
+  lastHeartbeatAt: at(-MINUTE),
+  certificateNotAfter: at(38 * DAY),
+  createdAt: at(-20 * DAY),
+  exportUntil: null,
+  notifyEmail: 'ops@acme.com',
+});
+
+const byo = (id, { hostname = 'nodes.acme.com', ...over } = {}) => ({
+  ...common(id),
+  mode: 'byo',
+  cloud: 'aws',
+  hostname,
+  hostnameState: 'active',
+  hosts: hostsAt(hostname),
+  records: recordsFor(id, hostname),
+  aws: { accountId: ACCOUNT, stackName: `dimo-node-${id}` },
+  ...over,
+});
+
+const byoGcp = (id, over = {}) => {
+  const node = byo(id, {
+    cloud: 'gcp',
+    region: 'us-central1',
+    gcp: {
+      project: 'acme-dimo-node',
+      bootstrapCommand: `deploy/gcp/bootstrap.sh -project acme-dimo-node -id ${id} -region us-central1`,
+    },
+    ...over,
+  });
+  delete node.aws;
+  return node;
+};
+
+const managed = (id, over = {}) => ({
+  ...common(id),
+  mode: 'managed',
+  cloud: 'aws',
+  region: 'us-west-2',
+  hostname: null,
+  hostnameState: null,
+  hosts: hostsAt(`${id}.dimonodes.net`, SERVICES.slice(0, 4)),
+  records: [],
+  ...over,
+});
+
+// Not running yet: nothing answers and nothing is released.
+const FRESH = {
+  release: null,
+  hosts: [],
+  lastHeartbeatAt: null,
+  certificateNotAfter: null,
+};
+const CAPACITY = 'waiting for AWS capacity; this retries by itself';
+const PAUSED = 'runner paused by the account owner';
+
+export const NODES = Object.fromEntries(
+  [
+    byo('northwind', {
+      hostname: 'nodes.northwind.io',
+      availableRelease: NEXT_RELEASE,
+      connection: { ...CONNECTED, allowDestroy: false },
+      connectUrl: 'https://login.dimo.org/connect-node?code=7Qx2k9Fp41aZ',
+    }),
+    byo('acme-fleet', { ...FRESH, state: 'deploying' }),
+    byo('acme-dns', { ...FRESH, state: 'deploying' }),
+    byo('rec-pending', {
+      ...FRESH,
+      state: 'pending-records',
+      hostnameState: 'pending',
+      records: recordsFor('rec-pending', 'nodes.acme.com', { certificate: 'missing' }),
+      connection: NOT_CONNECTED,
+      aws: { accountId: null, stackName: 'dimo-node-rec-pending' },
+    }),
+    byo('conn-aws', {
+      ...FRESH,
+      state: 'pending-connect',
+      connection: NOT_CONNECTED,
+      aws: { accountId: null, stackName: 'dimo-node-conn-aws' },
+    }),
+    byoGcp('conn-gcp', {
+      ...FRESH,
+      state: 'pending-connect',
+      connection: NOT_CONNECTED,
+    }),
+    byo('moved-host', {
+      hostnameState: 'moved',
+      records: recordsFor('moved-host', 'nodes.acme.com', {
+        ownership: 'missing',
+        traffic: 'missing',
+        certificate: 'mismatch',
+      }),
+    }),
+    byoGcp('old-template', {
+      state: 'needs-connection-update',
+      availableRelease: NEXT_RELEASE,
+    }),
+    managed('demo-lab'),
+    byo('broken', { state: 'failed' }),
+    byo('gone', {
+      state: 'disconnected',
+      connection: { ...CONNECTED, state: 'disconnected', lastPollAt: at(-2 * DAY) },
+    }),
+    byo('stale-conn', {
+      connection: { ...CONNECTED, state: 'stale', lastPollAt: at(-40 * MINUTE) },
+    }),
+    managed('wind-down', { state: 'destroying', exportUntil: at(30 * DAY) }),
+    managed('export-window', {
+      exportUntil: at(24 * DAY),
+      availableRelease: NEXT_RELEASE,
+    }),
+    managed('vend-failed', {
+      ...FRESH,
+      state: 'failed',
+      connection: NOT_CONNECTED,
+      stateMessage: "DIMO could not create this node's AWS account",
+    }),
+    managed('vend-wait', {
+      ...FRESH,
+      state: 'pending-connect',
+      connection: NOT_CONNECTED,
+      stateMessage: CAPACITY,
+    }),
+    managed('cap-wait', { ...FRESH, state: 'deploying', stateMessage: CAPACITY }),
+    byo('byo-no-codebuild', {
+      ...FRESH,
+      state: 'failed',
+      stateMessage:
+        'AWS is not letting this account run CodeBuild builds yet. Ask AWS to raise the CodeBuild concurrent-build quota, then retry.',
+    }),
+    byo('failed-gone', {
+      ...FRESH,
+      state: 'failed',
+      connection: { ...CONNECTED, state: 'disconnected', lastPollAt: at(-DAY) },
+    }),
+    byo('left', { state: 'retired', hostnameState: 'retired', notifyEmail: undefined }),
+    managed('closing-wait', {
+      state: 'destroying',
+      exportUntil: at(-DAY),
+      stateMessage: 'AWS allows closing this account on 2027-01-04',
+    }),
+    managed('managed-update', { state: 'needs-connection-update' }),
+    byo('paused-aws', {
+      connection: { ...CONNECTED, paused: true },
+      stateMessage: PAUSED,
+    }),
+  ].map((node) => [node.id, node]),
+);
+
+const CREATE_STEPS = [
+  'kube-cluster',
+  'cloud-dependencies',
+  'operators',
+  'infra',
+  'certificates',
+  'apps',
+];
+// Four minutes a step, the last one now.
+const stepEvents = (count, stepTotal) =>
+  CREATE_STEPS.slice(0, count).map((step, index) => ({
+    state: 'running',
+    step,
+    stepIndex: index + 1,
+    stepTotal,
+    time: at((index - count) * 4 * MINUTE),
+  }));
+
+const NO_BUILDS =
+  'CodeBuild capacity in us-east-2: Cannot have more than 0 builds in queue for the account';
+
+const RUNS = {
+  'acme-fleet': { state: 'running', events: stepEvents(6, 8) },
+  'acme-dns': {
+    state: 'succeeded',
+    events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
+  },
+  'northwind': { state: 'succeeded' },
+  'broken': { command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' },
+  'cap-wait': { state: 'failed', message: NO_BUILDS },
+  'byo-no-codebuild': { state: 'failed', message: NO_BUILDS },
+  'failed-gone': {
+    state: 'failed',
+    message: 'DNS01: _acme-challenge.nodes.acme.com not found',
+    events: [
+      ...stepEvents(5, 8),
+      {
+        state: 'failed',
+        step: 'certificates',
+        message: 'DNS01: _acme-challenge.nodes.acme.com not found',
+        time: at(-MINUTE),
+      },
+    ],
+  },
+};
+const runs = Object.entries(RUNS).map(([nodeId, run], index) => ({
+  runId: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+  nodeId,
+  command: 'create',
+  releaseSeq: 12,
+  queuedAt: at(-30 * MINUTE),
+  startedAt: at(-29 * MINUTE),
+  endedAt: run.state === 'running' ? null : at(-MINUTE),
+  events: [],
+  ...run,
+}));
+
+const CONSOLE =
+  'https://us-east-2.console.aws.amazon.com/cloudformation/home?region=us-east-2#/stacks';
+const TEMPLATE = encodeURIComponent(
+  'https://dimo-node-runner.s3.amazonaws.com/v3/runner.yaml',
+);
+const quickCreate = (id) =>
+  `${CONSOLE}/create/review?templateURL=${TEMPLATE}&stackName=dimo-node-${id}&param_NodeId=${id}&param_EnrollmentToken=harness`;
+const stackUpdate = (id) =>
+  `${CONSOLE}/update/template?stackId=dimo-node-${id}&templateURL=${TEMPLATE}&param_JobSigningPublicKey=${encodeURIComponent('MCowBQYDK2VwAyEAq7Xk2mPz9LwR4tNcHarnessKeyOnly0000000000=')}`;
+const cloudShell = (version) =>
+  `https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=${encodeURIComponent('https://github.com/DIMO-Network/dimo-node-runner')}&cloudshell_git_branch=runner-v${version}&show=terminal`;
+
+const connectFor = (node) => {
+  if (node.cloud === 'gcp') {
+    const update = node.state === 'needs-connection-update';
+    return {
+      gcpCloudShellURL: cloudShell(update ? 3 : 2),
+      gcpCloudShellCommand: update
+        ? node.gcp.bootstrapCommand
+        : `${node.gcp.bootstrapCommand} -token harness`,
+    };
+  }
+  return node.state === 'pending-connect'
+    ? { awsQuickCreateURL: quickCreate(node.id) }
+    : {
+        awsQuickCreateURL: quickCreate(node.id),
+        awsStackUpdateURL: stackUpdate(node.id),
+      };
+};
+
+const refuse = (mockStatus, code, message = '') => ({
+  mockStatus,
+  body: { code, message },
+});
+const withNode = (handler) => (m, url, req, body) => {
+  const node = NODES[m[1]];
+  return node ? handler(node, body) : refuse(404, 'not-found');
+};
+const accepted = (body = {}) => ({ mockStatus: 202, body });
+
+const V1 = String.raw`^\/node-control\/v1`;
+const route = (path) => new RegExp(`${V1}${path}$`);
+const ID = String.raw`\/nodes\/([a-z0-9-]+)`;
+
+// Rows of mock-server.mjs's route table. Nothing is stored: a write answers as
+// node-control would and the fixtures stay as they are.
+export const NODE_CONTROL_ROUTES = [
+  ['GET', route(String.raw`\/me\/nodes`), () => ({ allowed: true })],
+  ['GET', route(String.raw`\/nodes`), () => Object.values(NODES)],
+  ['GET', route(ID), withNode((node) => node)],
+  [
+    'GET',
+    route(String.raw`${ID}\/runs`),
+    withNode((node) => runs.filter(({ nodeId }) => nodeId === node.id)),
+  ],
+  [
+    'GET',
+    route(String.raw`\/runs\/([0-9a-f-]+)`),
+    (m) => runs.find(({ runId }) => runId === m[1]) ?? refuse(404, 'not-found'),
+  ],
+  [
+    'POST',
+    route(String.raw`\/nodes`),
+    (m, url, req, body) =>
+      body?.nodeId === 'limit-test'
+        ? refuse(409, 'limit-reached')
+        : {
+            mockStatus: 201,
+            body: {
+              nodeId: body?.nodeId,
+              enrollmentToken: 'harness',
+              records: body?.hostname ? recordsFor(body.nodeId, body.hostname) : [],
+              connect:
+                body?.mode === 'byo' && body.cloud === 'aws'
+                  ? { awsQuickCreateURL: quickCreate(body.nodeId) }
+                  : {},
+            },
+          },
+  ],
+  ['PATCH', route(ID), withNode((node, body) => ({ ...node, ...body }))],
+  [
+    'POST',
+    route(String.raw`${ID}\/connect`),
+    withNode((node) =>
+      node.mode === 'managed'
+        ? refuse(409, 'wrong-state')
+        : { enrollmentToken: 'harness', connect: connectFor(node) },
+    ),
+  ],
+  [
+    'POST',
+    route(String.raw`${ID}\/jobs`),
+    withNode((node, body) =>
+      node.id === 'stale-conn' && body?.command === 'destroy'
+        ? refuse(409, 'wrong-state', 'delete is not allowed in your account')
+        : accepted(),
+    ),
+  ],
+  ['POST', route(String.raw`${ID}\/records\/check`), withNode(() => accepted())],
+  ['POST', route(String.raw`${ID}\/retire`), withNode((node) => node)],
+  ['POST', route(String.raw`${ID}\/connect-code`), withNode((node) => node)],
+];

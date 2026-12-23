@@ -54,6 +54,9 @@ editing it, since the mock server reads it at startup). Groups:
   `NEXT_PUBLIC_TEMPLATE_EDITOR_ENABLED=true`; production has it off),
   settings, support, and the guest pages (sign-in, sign-up flows, email
   recovery). `not-found` is Next's built-in 404.
+- Nodes: the list, the create pages, and `/nodes/[id]` in every state a node can
+  be in. The mock answers for node-control (`nodes.mjs`), one node per state; it
+  stores nothing, so a write leaves the page as it was. No confirm is clicked.
 
 There is no add-credits state: master has that button commented out.
 
