@@ -82,6 +82,14 @@ async function prepare(context, route, theme) {
       sameSite: 'Lax',
     },
   ];
+  cookies.push({
+    name: 'account-session',
+    value: keys.sessionJwt,
+    domain: 'localhost',
+    path: '/',
+    httpOnly: true,
+    sameSite: 'Lax',
+  });
   // The active team travels to the mock as X-Team-Id (contracts C4).
   if (route.team)
     cookies.push({
@@ -103,8 +111,25 @@ async function prepare(context, route, theme) {
   await context.addCookies(cookies);
 
   await context.addInitScript(
-    ({ session, embedded, devJwtKey, devJwts, signerKey, memberJwtKey, memberJwts }) => {
+    ({
+      session,
+      embedded,
+      devJwtKey,
+      devJwts,
+      signerKey,
+      memberJwtKey,
+      memberJwts,
+      wallet,
+    }) => {
       sessionStorage.setItem('globalAccount', JSON.stringify(session));
+      localStorage.setItem(
+        'globalAccountSession',
+        JSON.stringify({ ...session, role: 'owner', eKey: embedded, hasPasskey: true }),
+      );
+      localStorage.setItem(
+        'signerProof',
+        JSON.stringify({ wallet: wallet, expiry: session.expiry, state: 'done' }),
+      );
       localStorage.setItem('GlobalAccountEmbeddedKey', JSON.stringify(embedded));
       localStorage.setItem(devJwtKey, JSON.stringify(devJwts));
       // Wallet registration (C6) runs once per session and needs a Turnkey
@@ -123,6 +148,7 @@ async function prepare(context, route, theme) {
       devJwtKey: `devJwt_${fx.LICENSE.clientId}_list_v1`,
       devJwts: [{ token: keys.devJwt, createdAt: Date.parse('2026-09-20T14:30:00Z') }],
       signerKey: `signerRegistered:${fx.WALLET}`,
+      wallet: fx.WALLET,
       // Members keep developer JWTs per wallet (src/utils/devJwt.ts).
       memberJwtKey: `devJwt_${fx.LICENSE.clientId}_${fx.WALLET}_list_v1`,
       memberJwts: route.memberJwt

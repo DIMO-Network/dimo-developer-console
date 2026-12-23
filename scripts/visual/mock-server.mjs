@@ -69,6 +69,21 @@ const routes = [
   ['GET', /^\/ga\/api\/account\/[^/]+$/, () => fx.SUB_ORG],
   [
     'GET',
+    /^\/ga\/api\/v2\/me$/,
+    () => ({
+      did: null,
+      email: fx.USER.email ?? fx.USER_EMAIL,
+      emailVerified: true,
+      subOrganizationId: fx.SUB_ORG.subOrganizationId,
+      walletAddress: fx.WALLET,
+      smartAccount: { address: fx.WALLET, chain: 'POLYGON' },
+      hasPasskey: true,
+      credentialIds: ['harness'],
+      hasPhone: false,
+    }),
+  ],
+  [
+    'GET',
     /^\/api\/my\/apps$/,
     () => ({ data: fx.APPS, totalItems: fx.APPS.length, totalPages: 1 }),
   ],
