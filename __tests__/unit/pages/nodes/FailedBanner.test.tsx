@@ -1,0 +1,294 @@
+import React from 'react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import en from '../../../../messages/en/nodes.json';
+import { FailedBanner } from '@/app/nodes/[id]/components/FailedBanner';
+import { RUN_NODECTL_URL } from '@/app/nodes/components/docs';
+import {
+  byoNode,
+  connection,
+  managedNode,
+  mockApi,
+  nodeRoutes,
+  refusal,
+  renderWithQuery,
+  run,
+} from '@/app/nodes/__fixtures__/nodes';
+import type { JobCommand, Node, RunWithEvents } from '@/types/node';
+import { ownerRun } from '@/utils/nodePolling';
+
+const originalFetch = global.fetch;
+const jobs = (node: Node) => `POST /api/nodes/${node.id}/jobs`;
+
+const show = (node: Node, runs: RunWithEvents[] = [], job: unknown = {}) => {
+  const api = mockApi({ ...nodeRoutes(node, runs), [jobs(node)]: job });
+  const view = renderWithQuery(<FailedBanner node={node} lastRun={ownerRun(runs)} />);
+  return { ...api, ...view };
+};
+const failed = (command: RunWithEvents['command'], over: Partial<RunWithEvents> = {}) =>
+  run({ command, state: 'failed', message: 'it broke', ...over });
+const button = (name: string) => screen.queryByRole('button', { name });
+const byoFailed = (over: Partial<Node> = {}) =>
+  byoNode({ state: 'failed', release: null, ...over });
+const STOPPED = 'the delete stopped part way: some resources are still in your account';
+
+describe('failure banner', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('names the failed step and shows its message', async () => {
+    const message = 'DNS01: _acme-challenge not found';
+    show(byoFailed(), [
+      failed('create', {
+        message,
+        events: [
+          { state: 'running', step: 'infra', time: '2026-12-18T13:40:00Z' },
+          {
+            state: 'failed',
+            step: 'certificates',
+            message,
+            time: '2026-12-18T13:45:00Z',
+          },
+        ],
+      }),
+    ]);
+    expect(await screen.findByText('Create failed at Issue certificates')).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+    expect(
+      screen.getByText("Stuck? Email developer-support@dimo.org with the node's name."),
+    ).toBeVisible();
+  });
+
+  it('shows the raw step id for an unknown step', async () => {
+    show(byoFailed(), [
+      failed('create', {
+        events: [{ state: 'failed', step: 'warp-drive', time: '2026-12-18T13:45:00Z' }],
+      }),
+    ]);
+    expect(await screen.findByText('Create failed at warp-drive')).toBeVisible();
+  });
+
+  it('Retry queues a create job', async () => {
+    const node = byoFailed();
+    const { sent } = show(node, [failed('create')]);
+    fireEvent.click(button('Retry')!);
+    await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'create' }]));
+  });
+
+  it('shows the stateMessage and Retry for a failed managed node with no run', async () => {
+    const stateMessage = "DIMO could not create this node's AWS account";
+    const node = managedNode({ state: 'failed', release: null, stateMessage });
+    const { sent } = show(node);
+    expect(screen.getByText('Setup failed')).toBeVisible();
+    expect(screen.getByText(stateMessage)).toBeVisible();
+    fireEvent.click(button('Retry')!);
+    await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'create' }]));
+  });
+
+  it('says there are no details yet without a run or a stateMessage', () => {
+    show(managedNode({ state: 'failed' }));
+    expect(screen.getByText('No details yet.')).toBeVisible();
+  });
+
+  it('offers Retry on a managed node whose last run was a destroy', () => {
+    show(managedNode({ state: 'failed' }), [failed('destroy')]);
+    expect(button('Retry')).toBeEnabled();
+  });
+
+  it.each(['deploying', 'destroying', 'pending-connect', 'retired'] as const)(
+    'is hidden while %s, whatever the last run',
+    (state) => {
+      const { container } = show(byoNode({ state }), [failed('create')]);
+      expect(container).toBeEmptyDOMElement();
+    },
+  );
+
+  it('ignores drift and preview runs', () => {
+    const drift = failed('drift', { queuedAt: '2026-12-20T00:00:00Z' });
+    const { container, unmount } = show(byoNode(), [drift]);
+    expect(container).toBeEmptyDOMElement();
+    unmount();
+    show(byoFailed(), [drift, failed('create')]);
+    expect(screen.getByText('Create failed')).toBeVisible();
+    expect(button('Retry')).toBeEnabled();
+  });
+
+  it("a BYO node AWS won't let build shows what to ask for and Retry", async () => {
+    const message = 'CodeBuild capacity in us-east-2: Cannot have more than 0 builds';
+    const stateMessage =
+      'AWS is not letting this account run CodeBuild builds yet. Ask AWS to raise the CodeBuild concurrent-build quota, then retry.';
+    const node = byoFailed({ stateMessage });
+    const { sent } = show(node, [failed('create', { message })]);
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.getByText(stateMessage)).toBeVisible();
+    fireEvent.click(button('Retry')!);
+    await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'create' }]));
+  });
+
+  const COMMANDS: (JobCommand | 'none')[] = [
+    'none',
+    'create',
+    'upgrade',
+    'verify',
+    'destroy',
+  ];
+  const { release } = byoNode();
+  it.each(
+    COMMANDS.flatMap((command) =>
+      (['managed', 'byo'] as const).flatMap((mode) =>
+        [release, null].map((r) => [mode, command, r?.name ?? 'no release', r] as const),
+      ),
+    ),
+  )('every failed node has a button: %s, last run %s, %s', (mode, command, _name, r) => {
+    const over = { state: 'failed', release: r } as const;
+    show(
+      mode === 'managed' ? managedNode(over) : byoNode(over),
+      command === 'none' ? [] : [failed(command)],
+    );
+    const retryCreate = mode === 'managed' || !r;
+    expect(!!button('Retry')).toBe(retryCreate);
+    expect(!!button('Check again')).toBe(!retryCreate);
+    expect(!!button('Retry update')).toBe(!retryCreate && command === 'upgrade');
+  });
+
+  it('a failed BYO node whose runner is gone points at the reconnect panel', () => {
+    show(byoFailed({ connection: connection({ state: 'disconnected' }) }), [
+      failed('create'),
+    ]);
+    expect(
+      screen.getByText(
+        /A retry starts only once it checks in again\. Reconnect it above/,
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/deploy a new one/i)).toBeNull();
+    expect(button('Retry')).toBeEnabled();
+  });
+
+  it.each([
+    ['destroy failed', [failed('destroy')]],
+    [
+      'destroy refused',
+      [run({ command: 'destroy', state: 'refused', refusal: 'expired' })],
+    ],
+    ['verify failed', [failed('verify')]],
+    ['none', []],
+  ] as [string, RunWithEvents[]][])(
+    'a delete that stopped part way offers Delete again and Check again, never Retry: %s',
+    async (_name, runs) => {
+      const node = byoNode({ state: 'failed', stateMessage: STOPPED });
+      const { sent, unmount } = show(node, runs);
+      expect(screen.getByRole('heading', { name: STOPPED })).toBeVisible();
+      expect(screen.getAllByText(STOPPED)).toHaveLength(1);
+      expect(screen.getByRole('link', { name: 'Delete again' })).toHaveAttribute(
+        'href',
+        '#delete-node',
+      );
+      expect(button('Retry')).toBeNull();
+      expect(button('Retry update')).toBeNull();
+      fireEvent.click(button('Check again')!);
+      await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'verify' }]));
+      unmount();
+      show({ ...node, release: null }, runs);
+      expect(button('Check again')).toBeNull();
+      expect(button('Retry')).toBeNull();
+    },
+  );
+
+  it('a managed node with the same message gets Retry as before', () => {
+    show(managedNode({ state: 'failed', stateMessage: STOPPED }));
+    expect(button('Retry')).toBeEnabled();
+    expect(screen.queryByRole('link', { name: 'Delete again' })).toBeNull();
+  });
+
+  it('Retry update and Check again queue their jobs on a running node', async () => {
+    const node = byoNode();
+    const upgrade = show(node, [failed('upgrade')]);
+    fireEvent.click(button('Retry update')!);
+    await waitFor(() =>
+      expect(upgrade.sent(jobs(node))).toEqual([{ command: 'upgrade' }]),
+    );
+    expect(button('Check again')).toBeNull();
+    upgrade.unmount();
+    const verify = show(node, [failed('verify')]);
+    fireEvent.click(button('Check again')!);
+    await waitFor(() => expect(verify.sent(jobs(node))).toEqual([{ command: 'verify' }]));
+  });
+
+  it.each([
+    ['disconnected', byoNode({ state: 'disconnected' })],
+    ['needs-connection-update', byoNode({ state: 'needs-connection-update' })],
+    ['paused', byoNode({ connection: connection({ paused: true }) })],
+  ])('offers no Retry update or Check again on a %s node', (_name, node) => {
+    show(node, [failed('upgrade')]);
+    expect(screen.getByText('Update failed')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('an expired run shows no report from the runner', async () => {
+    show(byoFailed(), [failed('create', { message: 'no report from the runner' })]);
+    expect(screen.getByText('Create failed')).toBeVisible();
+    expect(screen.getByText('no report from the runner')).toBeVisible();
+  });
+
+  it.each([
+    ['destroy-not-allowed', en.refusal.destroyNotAllowed],
+    ['release-floor', en.refusal.releaseFloor],
+    ['bad-signature', en.refusal.badSignature],
+    ['bad-image', en.refusal.badImage],
+    ['expired', en.refusal.expired],
+    ['bad-job', en.refusal.badJob],
+  ] as const)('shows the refusal copy for %s', (code, copy) => {
+    show(byoNode(), [
+      run({
+        command: 'upgrade',
+        state: 'refused',
+        refusal: code,
+        message: 'flag -foo not allowed',
+      }),
+    ]);
+    expect(screen.getByText(copy)).toBeVisible();
+    expect(screen.getByText('flag -foo not allowed')).toBeVisible();
+  });
+
+  it('a job refused because of a lock says how to clear it', () => {
+    show(byoNode(), [
+      run({
+        command: 'upgrade',
+        state: 'refused',
+        refusal: 'bad-job',
+        message: 'a nodectl run outside DIMO holds the lock',
+      }),
+    ]);
+    expect(screen.getByText(/Another nodectl run holds this node's lock/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Run nodectl yourself' })).toHaveAttribute(
+      'href',
+      RUN_NODECTL_URL,
+    );
+    expect(screen.queryByText(/malformed/)).toBeNull();
+  });
+
+  it('leaves a refused delete of a running node to the delete section', () => {
+    const { container } = show(byoNode(), [
+      run({ command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' }),
+    ]);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('a failed node whose delete was refused still gets its way out here', () => {
+    show(byoNode({ state: 'failed' }), [
+      run({ command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' }),
+    ]);
+    expect(screen.getByText('This node needs attention')).toBeVisible();
+    expect(screen.queryByText(en.refusal.destroyNotAllowed)).toBeNull();
+    expect(button('Check again')).toBeEnabled();
+  });
+
+  it.each([
+    [refusal(409, 'wrong-state'), 'Already in progress.'],
+    [refusal(401, 'SESSION_EXPIRED'), 'Your session ended. Sign in again.'],
+  ])('words a refused retry', async (answer, copy) => {
+    show(byoFailed(), [failed('create')], answer);
+    fireEvent.click(button('Retry')!);
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy);
+  });
+});

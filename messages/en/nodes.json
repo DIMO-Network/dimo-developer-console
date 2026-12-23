@@ -179,6 +179,31 @@
     "supportUntil": "Let DIMO support look at the node until",
     "clearSupport": "Clear"
   },
+  "failed": {
+    "title": {
+      "create": "Create failed",
+      "upgrade": "Update failed",
+      "verify": "Check failed",
+      "destroy": "Delete failed"
+    },
+    "titleAt": {
+      "create": "Create failed at {step}",
+      "upgrade": "Update failed at {step}",
+      "verify": "Check failed at {step}",
+      "destroy": "Delete failed at {step}"
+    },
+    "setupTitle": "Setup failed",
+    "nodeTitle": "This node needs attention",
+    "noDetail": "No details yet.",
+    "retry": "Retry",
+    "retryUpdate": "Retry update",
+    "checkAgain": "Check again",
+    "deleteAgain": "Delete again",
+    "checkAgainDelete": "If nothing was deleted, a passing check puts the node back to running.",
+    "runnerAway": "Your runner last checked in {time}. A retry starts only once it checks in again. Reconnect it above first.",
+    "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
+    "help": "Stuck? Email {email} with the node's name."
+  },
   "detail": {
     "account": {
       "aws": "AWS account {accountId}",
