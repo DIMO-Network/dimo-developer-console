@@ -63,6 +63,30 @@ describe('delete', () => {
     expect(section('Delete node')).toHaveTextContent('gcloud auth login');
   });
 
+  it('shows no command that node-control changed, on any section', () => {
+    const bootstrapCommand = `${GCP_BASE} -allow-destroy`;
+    show(gcpNode({ gcp: { project: 'acme-dimo-node', bootstrapCommand } }));
+    fireEvent.click(button('Grant support access')!);
+    for (const title of ['Delete node', 'Support access']) {
+      expect(section(title)).toHaveTextContent(/can't confirm that this is DIMO's/);
+      expect(section(title).querySelector('.copyable-row')).toBeNull();
+    }
+    // This one the console writes by itself.
+    expect(command('Cloud access')).toMatch(/ -remove$/);
+  });
+
+  it('never carries a token: only the connect steps have one', () => {
+    const bootstrapCommand = `${GCP_BASE} -enrollment-token 't1'`;
+    show(gcpNode({ gcp: { project: 'acme-dimo-node', bootstrapCommand } }));
+    expect(section('Delete node').querySelector('.copyable-row')).toBeNull();
+  });
+
+  it("leaves the delete consent off where only node-control says it's on", () => {
+    show(gcpNode({ connection: connection({ allowDestroy: true }) }));
+    expect(command('Delete node')).toBe(GCP_BASE);
+    expect(section('Delete node')).toHaveTextContent(/This command turns that off/);
+  });
+
   it('drops the steps once the account allows the delete', () => {
     show(byoNode({ connection: connection({ allowDestroy: true }) }));
     expect(section('Delete node')).toHaveTextContent(en.delete.allowed);
@@ -268,7 +292,9 @@ describe('cloud access', () => {
 
   it('shows how to remove the runner on Google Cloud', () => {
     show(gcpNode());
-    expect(command('Cloud access')).toBe(`${GCP_BASE} -remove`);
+    expect(command('Cloud access')).toBe(
+      'deploy/gcp/bootstrap.sh -project acme-dimo-node -region us-central1 -remove',
+    );
   });
 
   it('managed nodes show no support, disconnect, remove or AllowDestroy copy', () => {

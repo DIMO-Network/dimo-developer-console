@@ -70,13 +70,18 @@ const byo = (id, { hostname = 'nodes.acme.com', ...over } = {}) => ({
   ...over,
 });
 
+const KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHarnessKeyOnly0000000000000000000000==';
+// As node-control writes it: the console shows nothing else.
+const gcpCommand = (id) =>
+  `deploy/gcp/bootstrap.sh -project 'acme-dimo-node' -id '${id}' -node-control-url 'https://node-control.dimo.xyz' -dns 'nodes.acme.com' -delegation-zone 'node-delegation.net' -region 'us-central1' -job-signing-key '${KEY}'`;
+
 const byoGcp = (id, over = {}) => {
   const node = byo(id, {
     cloud: 'gcp',
     region: 'us-central1',
     gcp: {
       project: 'acme-dimo-node',
-      bootstrapCommand: `deploy/gcp/bootstrap.sh -project acme-dimo-node -id ${id} -region us-central1`,
+      bootstrapCommand: gcpCommand(id),
     },
     ...over,
   });
@@ -135,6 +140,12 @@ export const NODES = Object.fromEntries(
       state: 'pending-connect',
       connection: NOT_CONNECTED,
     }),
+    byoGcp('changed-gcp', {
+      ...FRESH,
+      state: 'pending-connect',
+      connection: NOT_CONNECTED,
+    }),
+    byoGcp('run-gcp', { connection: { ...CONNECTED, allowDestroy: true } }),
     byo('moved-host', {
       hostnameState: 'moved',
       records: recordsFor('moved-host', 'nodes.acme.com', {
@@ -323,7 +334,6 @@ const templateUrl = ({ id, region }) =>
   id === 'evil-link'
     ? 'https://evil.s3.amazonaws.com/x.yaml'
     : `https://dimo-node-public-${region}.s3.${region}.amazonaws.com/runner/v3/runner.yaml`;
-const KEY = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEHarnessKeyOnly0000000000000000000000==';
 const quickCreate = (node) =>
   consoleUrl(node, 'create/review', {
     templateURL: templateUrl(node),
@@ -351,7 +361,8 @@ const connectFor = (node) => {
       gcpCloudShellURL: cloudShell(update ? 3 : 2),
       gcpCloudShellCommand: update
         ? node.gcp.bootstrapCommand
-        : `${node.gcp.bootstrapCommand} -enrollment-token harness`,
+        : // One of them is not what node-control writes: the page must refuse it.
+          `${node.gcp.bootstrapCommand} -enrollment-token 'harness'${node.id === 'changed-gcp' ? ' -allow-destroy' : ''}`,
     };
   }
   return node.state === 'pending-connect'

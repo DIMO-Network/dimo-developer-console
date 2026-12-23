@@ -451,7 +451,9 @@ describe('node page', () => {
       show(gcpNode(paused));
       expect(
         screen.getByText(
-          whole('deploy/gcp/bootstrap.sh -project acme-dimo-node -resume'),
+          whole(
+            'deploy/gcp/bootstrap.sh -project acme-dimo-node -region us-central1 -resume',
+          ),
         ),
       ).toBeInTheDocument();
     });

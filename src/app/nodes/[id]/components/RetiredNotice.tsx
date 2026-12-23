@@ -8,7 +8,7 @@ import { CUSTOMER_DOCS_URL } from '@/app/nodes/components/docs';
 import { Body, ExternalLink, NodeSection } from '@/app/nodes/components/ui';
 import { useNodesAccess } from '@/hooks/queries/useNodes';
 import type { Node } from '@/types/node';
-import { cloudShellOpenUrl, gcpRemoveCommand } from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpRunnerCommand } from '@/utils/nodeLinks';
 import { OpenStack } from './AwsSteps';
 import { CloudShellCommand } from './GcpConsent';
 
@@ -29,7 +29,7 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
           {node.gcp && (
             <CloudShellCommand
               href={cloudShellOpenUrl(node.templateVersion)}
-              command={gcpRemoveCommand(node.gcp.bootstrapCommand)}
+              command={gcpRunnerCommand(node, 'remove')}
             />
           )}
           <p className="text-body-sm">

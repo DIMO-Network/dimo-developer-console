@@ -8,7 +8,12 @@ import React, {
   type PropsWithChildren,
 } from 'react';
 import type { Node } from '@/types/node';
-import { linkedNodeControl, safeAwsConsoleUrl } from '@/utils/nodeLinks';
+import {
+  linkedNodeControl,
+  safeAwsConsoleUrl,
+  safeGcpCommand,
+  type GcpConsentState,
+} from '@/utils/nodeLinks';
 
 interface Settings {
   // A bucket the links may take the runner's template from besides DIMO's.
@@ -48,4 +53,11 @@ export const useSafeAwsUrl = (node: Node) => {
     const asks = safe && linkedNodeControl(safe);
     return asks && asks !== nodeControlUrl ? null : safe;
   };
+};
+
+/** Checks node-control's setup command for a node on Google Cloud, and adds the consents. */
+export const useSafeGcpCommand = (node: Node) => {
+  const nodeControlUrl = useNodeControlUrl();
+  return (sent: string | undefined, consent: GcpConsentState, mayHaveToken?: boolean) =>
+    safeGcpCommand(sent, node, nodeControlUrl, consent, mayHaveToken);
 };

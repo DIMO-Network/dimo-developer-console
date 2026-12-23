@@ -99,9 +99,10 @@ const GcpGrant: FC<Props & { date: string }> = ({ node, control, date }) => {
         <>
           <p className="text-body-sm text-fg">{t('support.gcpRun')}</p>
           <GcpBootstrapCommand
+            node={node}
             href={cloudShellOpenUrl(node.templateVersion)}
-            base={node.gcp!.bootstrapCommand}
-            consent={consent}
+            sent={node.gcp!.bootstrapCommand}
+            control={control}
           />
           <Hint>{t('support.gcpKeepsConsent')}</Hint>
         </>

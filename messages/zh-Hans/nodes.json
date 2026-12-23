@@ -242,7 +242,9 @@
     "confirm": "脚本会显示即将执行的操作。如果没有问题，请输入<code>y</code>并按Enter。",
     "comeBack": "等待以<b>Connected</b>开头的行出现，然后返回此页面。运行器上报后，页面会自动继续。",
     "noVersion": "运行器上报后，Cloud Shell的步骤会显示在这里。",
-    "confirmConnect": "脚本会显示即将执行的操作。<b>DIMO</b>旁边必须显示<code>{url}</code>。如果全部无误，请输入<code>y</code>并按Enter。"
+    "confirmConnect": "脚本会显示即将执行的操作。<b>DIMO</b>旁边必须显示<code>{url}</code>。如果全部无误，请输入<code>y</code>并按Enter。",
+    "badCommand": "此页面无法确认这是DIMO用于此节点的设置命令，因此未显示。请发送邮件至{email}。",
+    "destroyAllowedNow": "您的运行器目前允许DIMO删除此节点。此命令会将其关闭。如需保留，请在此页面勾选“允许DIMO删除此节点”。"
   },
   "progress": {
     "title": {

@@ -129,7 +129,12 @@ export const whole =
     return !!element && matches(element) && ![...element.children].some(matches);
   };
 
-export const GCP_BASE = 'deploy/gcp/bootstrap.sh -project acme-dimo-node -id acme-fleet';
+// Exactly what node-control's connect.GCPBootstrapCommand writes.
+export const GCP_BASE =
+  "deploy/gcp/bootstrap.sh -project 'acme-dimo-node' -id 'acme-fleet'" +
+  " -node-control-url 'https://node-control.dimo.xyz' -dns 'nodes.acme.com'" +
+  " -delegation-zone 'node-delegation.net' -region 'us-central1'" +
+  " -job-signing-key 'MFkwEwYH+/A==,MFkwEwYH+/B=='";
 
 export const gcpNode = (over: Partial<Node> = {}): Node => {
   const node = byoNode({

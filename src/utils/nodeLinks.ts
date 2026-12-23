@@ -1,5 +1,10 @@
 import type { ConnectInfo, Node } from '@/types/node';
-import { NODE_REGIONS, validateGcpProject } from '@/utils/nodeValidation';
+import {
+  isDomainName,
+  NODE_ID_RE,
+  NODE_REGIONS,
+  validateGcpProject,
+} from '@/utils/nodeValidation';
 
 // Links and commands the node pages hand the owner. A link that node-control
 // sent is opened only after it is checked here: it carries a one-time token
@@ -171,27 +176,74 @@ export interface GcpConsentState {
   supportUntil: string | null;
 }
 
-/**
- * node-control's bootstrap command with the owner's consents. The script
- * applies exactly the flags it gets and turns off what is left out, so every
- * bootstrap command shown is built here from the whole state.
- */
-export const gcpConsentCommand = (
-  base: string,
-  { allowDestroy, supportUntil }: GcpConsentState,
-): string =>
-  [
-    base,
-    ...(allowDestroy ? ['-allow-destroy'] : []),
-    ...(supportUntil ? [`-support-until ${supportUntil}`] : []),
-  ].join(' ');
+// What the setup command has that only node-control knows. The rest of it is
+// this node's, or this console's.
+const GCP_SENT =
+  / -delegation-zone '([a-z0-9.-]{1,253})' -region '[a-z0-9-]+' -job-signing-key '([A-Za-z0-9+/=,]{1,2000})'( -acme-staging)?(?: -enrollment-token '([A-Za-z0-9._~-]{1,512})')?$/;
+const SUPPORT_UNTIL = /^\d{4}-\d{2}-\d{2}T23:59:59Z$/;
 
-export const gcpRemoveCommand = (base: string): string => `${base} -remove`;
+type GcpNode = Pick<Node, 'id' | 'region' | 'hostname' | 'gcp'>;
 
-export const gcpResumeCommand = (project: string): string | null =>
-  validateGcpProject(project) === null
-    ? `deploy/gcp/bootstrap.sh -project ${project} -resume`
+/** The script on this node's project and region; null when either isn't one. */
+const gcpTarget = ({ region, gcp }: GcpNode) =>
+  gcp && validateGcpProject(gcp.project) === null && NODE_REGIONS.gcp.includes(region)
+    ? { project: gcp.project, region }
     : null;
+
+/**
+ * The setup command for a node on Google Cloud, or null. The owner pastes it
+ * into a shell signed in as their project's owner, so it isn't node-control's
+ * text that they get: it is built here, from the node and this console's own
+ * node-control address, and node-control's command has to be the very same. That
+ * leaves no room for another flag, a second one, or anything a shell acts on.
+ *
+ * The consents are only ever the owner's own choice on the page: node-control's
+ * command has none. The script turns off what is left out, so both go in here.
+ */
+export const safeGcpCommand = (
+  sent: string | undefined,
+  node: GcpNode,
+  nodeControlUrl: string,
+  { allowDestroy, supportUntil }: GcpConsentState,
+  // Only the answer to a click on "connect" may carry a token.
+  mayHaveToken = false,
+): string | null => {
+  const target = gcpTarget(node);
+  const { id, hostname } = node;
+  const values = GCP_SENT.exec(sent ?? '');
+  if (!target || !values || !NODE_ID_RE.test(id)) return null;
+  if (!hostname || !isDomainName(hostname)) return null;
+  if (!/^https:\/\/[a-z0-9.-]+$/.test(nodeControlUrl)) return null;
+  if (supportUntil && !SUPPORT_UNTIL.test(supportUntil)) return null;
+
+  const [, zone, keys, staging = '', token] = values;
+  if (!isDomainName(zone) || !isSigningKeys(keys, node)) return null;
+  if (token && !mayHaveToken) return null;
+  const command =
+    `deploy/gcp/bootstrap.sh -project '${target.project}' -id '${id}'` +
+    ` -node-control-url '${nodeControlUrl}' -dns '${hostname}'` +
+    ` -delegation-zone '${zone}' -region '${target.region}'` +
+    ` -job-signing-key '${keys}'${staging}` +
+    (token ? ` -enrollment-token '${token}'` : '');
+  if (sent !== command) return null;
+  return (
+    command +
+    (allowDestroy ? ' -allow-destroy' : '') +
+    (supportUntil ? ` -support-until ${supportUntil}` : '')
+  );
+};
+
+/** Disconnects the project, or resumes its runner. Nothing in it is node-control's text. */
+export const gcpRunnerCommand = (
+  node: GcpNode,
+  action: 'remove' | 'resume',
+): string | null => {
+  const target = gcpTarget(node);
+  return (
+    target &&
+    `deploy/gcp/bootstrap.sh -project ${target.project} -region ${target.region} -${action}`
+  );
+};
 
 /** The end of a day the owner picked, as the consents take it. */
 export const endOfDayUtc = (date: string): string => `${date}T23:59:59Z`;

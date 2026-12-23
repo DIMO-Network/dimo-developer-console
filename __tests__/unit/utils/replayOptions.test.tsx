@@ -93,7 +93,7 @@ it('records neither the setup links nor the connect link, and does record the pa
     enrollmentToken: TOKEN,
     connect: {
       gcpCloudShellURL: cloudShellOpenUrl(2)!,
-      gcpCloudShellCommand: `${GCP_BASE} -enrollment-token ${TOKEN}`,
+      gcpCloudShellCommand: `${GCP_BASE.replace('acme-fleet', gcp.id)} -enrollment-token '${TOKEN}'`,
     },
   });
   const connectUrl = `https://login.dimo.org/connect-node?code=${CODE}&node=acme-fleet`;
@@ -146,7 +146,7 @@ it('an error or a breadcrumb that names one leaves without it', async () => {
     createStackUrl(aws, { param_EnrollmentToken: TOKEN }),
     updateStackUrl(aws),
     `https://login.dimo.org/connect-node?code=${CODE}&node=acme-fleet`,
-    `${GCP_BASE} -enrollment-token '${TOKEN}'`,
+    `${GCP_BASE.replace('acme-fleet', gcp.id)} -enrollment-token '${TOKEN}'`,
   ];
   sent.length = 0;
   for (const url of urls) {

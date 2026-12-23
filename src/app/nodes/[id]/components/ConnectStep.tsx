@@ -16,7 +16,7 @@ import {
   WizardLayout,
 } from '@/app/nodes/components/ui';
 import { useAccountName } from '@/app/nodes/components/useAccountName';
-import { useSafeAwsUrl } from '@/app/nodes/NodeLinkSettings';
+import { useSafeAwsUrl, useSafeGcpCommand } from '@/app/nodes/NodeLinkSettings';
 import { Button } from '@/components/Button';
 import { CheckIcon } from '@/components/Icons';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -57,22 +57,24 @@ interface ModeProps {
 
 /** The script, with the consents to choose where the runner already had some. */
 const GcpConnect: FC<{
+  node: Node;
   connect: ConnectInfo;
   control: GcpConsentControl;
   withControls?: boolean;
-}> = ({ connect, control, withControls }) => {
+}> = ({ node, connect, control, withControls }) => {
+  const sent = connect.gcpCloudShellCommand;
+  const command = useSafeGcpCommand(node)(sent, control.consent, true);
   const href = safeCloudShellUrl(connect.gcpCloudShellURL);
-  if (!href || !connect.gcpCloudShellCommand) return <BadLink />;
+  if (!href || !command) return <BadLink command={!!href} />;
   return (
     <>
       {withControls && <GcpConsentControls {...control} />}
       <GcpBootstrapCommand
+        node={node}
         href={href}
-        base={connect.gcpCloudShellCommand}
-        consent={control.consent}
+        sent={sent}
+        control={control}
         connects
-        // It carries the enrollment token when one was made.
-        secret
       />
     </>
   );
@@ -120,9 +122,15 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
   const connect = info?.connect;
   const gcp = node.cloud === 'gcp';
   const awsUrl = useSafeAwsUrl(node)('create', connect?.awsQuickCreateURL);
-  // node-control sent a link this page won't show: nothing here can go on.
+  const gcpCommand = useSafeGcpCommand(node)(
+    connect?.gcpCloudShellCommand,
+    control.consent,
+    true,
+  );
+  // node-control sent something this page won't show: nothing here can go on.
   const refused =
-    !!connect && !(gcp ? safeCloudShellUrl(connect.gcpCloudShellURL) : awsUrl);
+    !!connect &&
+    !(gcp ? safeCloudShellUrl(connect.gcpCloudShellURL) && gcpCommand : awsUrl);
 
   return (
     <WizardLayout
@@ -148,10 +156,12 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
             <NewLink label={t('connect.newLink')} reconnect={reconnect} />
             <Hint>{t('connect.newLinkCancels')}</Hint>
           </div>
+        ) : gcp && refused ? (
+          <GcpConnect node={node} connect={connect} control={control} />
         ) : gcp ? (
           <>
             <Hint>{t('connect.gcp.tokenNote')}</Hint>
-            <GcpConnect connect={connect} control={control} />
+            <GcpConnect node={node} connect={connect} control={control} />
             <Hint>{t('connect.gcpConsentLater')}</Hint>
           </>
         ) : awsUrl ? (
@@ -231,7 +241,7 @@ const Update: FC<ModeProps> = ({ node, control }) => {
       )}
       {connect &&
         (gcp ? (
-          <GcpConnect connect={connect} control={control} withControls />
+          <GcpConnect node={node} connect={connect} control={control} withControls />
         ) : awsUrl ? (
           <UpdateStackSteps
             node={node}
@@ -290,7 +300,7 @@ const ReconnectLinks: FC<ModeProps & { connect: ConnectInfo }> = ({
   const safeUrl = useSafeAwsUrl(node);
   const [chosen, setChosen] = useState<'update' | 'create'>('update');
   if (node.cloud === 'gcp') {
-    return <GcpConnect connect={connect} control={control} withControls />;
+    return <GcpConnect node={node} connect={connect} control={control} withControls />;
   }
   const urls = {
     update: safeUrl('update', connect.awsStackUpdateURL),

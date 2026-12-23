@@ -242,7 +242,9 @@
     "confirm": "El script muestra lo que va a hacer. Si es correcto, escribe la letra <code>y</code> y presiona Enter.",
     "comeBack": "Espera la línea que empieza con <b>Connected</b>. Luego vuelve a esta página. Avanza por sí sola cuando el ejecutor se reporta.",
     "noVersion": "Los pasos para Cloud Shell aparecen aquí cuando tu ejecutor se haya reportado.",
-    "confirmConnect": "El script muestra lo que va a hacer. Junto a <b>DIMO</b> debe decir <code>{url}</code>. Si todo es correcto, escribe la letra <code>y</code> y presiona Enter."
+    "confirmConnect": "El script muestra lo que va a hacer. Junto a <b>DIMO</b> debe decir <code>{url}</code>. Si todo es correcto, escribe la letra <code>y</code> y presiona Enter.",
+    "badCommand": "Esta página no puede confirmar que este sea el comando de configuración de DIMO para este nodo, así que no se muestra. Escribe a {email}.",
+    "destroyAllowedNow": "Ahora tu ejecutor permite que DIMO elimine este nodo. Este comando lo desactiva. Para mantenerlo, marca «Permitir que DIMO elimine este nodo» en esta página."
   },
   "progress": {
     "title": {

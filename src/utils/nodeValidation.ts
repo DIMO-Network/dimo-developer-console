@@ -22,6 +22,16 @@ export const validateNodeId = (value: string): 'required' | 'format' | null => {
   return NODE_ID_RE.test(value) ? null : 'format';
 };
 
+/** A full lowercase domain name, and nothing around it. */
+export const isDomainName = (value: string): boolean => {
+  const labels = value.split('.');
+  return (
+    value.length <= 253 &&
+    labels.length > 1 &&
+    labels.every((label) => LABEL_RE.test(label))
+  );
+};
+
 export const normalizeHostname = (value: string) =>
   value.trim().toLowerCase().replace(/\.$/, '');
 

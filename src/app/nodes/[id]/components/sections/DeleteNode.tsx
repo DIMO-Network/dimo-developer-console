@@ -135,9 +135,10 @@ const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
             <>
               <AllowDestroyCheckbox {...control} />
               <GcpBootstrapCommand
+                node={node}
                 href={cloudShellOpenUrl(node.templateVersion)}
-                base={node.gcp.bootstrapCommand}
-                consent={control.consent}
+                sent={node.gcp.bootstrapCommand}
+                control={control}
               />
             </>
           )}

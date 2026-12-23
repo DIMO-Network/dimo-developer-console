@@ -242,7 +242,9 @@
     "confirm": "The script shows what it is about to do. If that looks right, type <code>y</code> and press Enter.",
     "comeBack": "Wait for the line that starts with <b>Connected</b>. Then come back to this page. It moves on by itself when the runner checks in.",
     "noVersion": "The steps for Cloud Shell show here once your runner has checked in.",
-    "confirmConnect": "The script shows what it is about to do. Next to <b>DIMO</b> it must say <code>{url}</code>. If all of it looks right, type <code>y</code> and press Enter."
+    "confirmConnect": "The script shows what it is about to do. Next to <b>DIMO</b> it must say <code>{url}</code>. If all of it looks right, type <code>y</code> and press Enter.",
+    "badCommand": "This page can't confirm that this is DIMO's setup command for this node, so it isn't shown. Email {email}.",
+    "destroyAllowedNow": "Your runner allows DIMO to delete this node now. This command turns that off. To keep it, tick “Allow DIMO to delete this node” on this page."
   },
   "progress": {
     "title": {

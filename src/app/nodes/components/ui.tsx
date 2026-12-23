@@ -140,12 +140,12 @@ export const ExternalButton: FC<
 );
 
 /** In place of a link or a command that node-control sent and the page refused. */
-export const BadLink: FC = () => {
+export const BadLink: FC<{ command?: boolean }> = ({ command }) => {
   const t = useTranslations('nodes');
   return (
     <ErrorLine>
       <WithName
-        text={t('connect.badLink', { email: SUPPORT_EMAIL })}
+        text={t(command ? 'gcp.badCommand' : 'connect.badLink', { email: SUPPORT_EMAIL })}
         name={SUPPORT_EMAIL}
       />
     </ErrorLine>

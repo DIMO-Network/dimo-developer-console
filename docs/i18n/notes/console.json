@@ -1027,6 +1027,8 @@
   "nodes.gcp.comeBack": "numbered step the customer follows on another site; <b> names stay exactly as that site writes them, in English",
   "nodes.gcp.noVersion": "small note in place of the steps",
   "nodes.gcp.confirmConnect": "numbered step; <code> is typed or shown as it is; {url} is an address",
+  "nodes.gcp.badCommand": "error in place of a command the page refused to show",
+  "nodes.gcp.destroyAllowedNow": "small note under a command; quotes the label of the checkbox nodes.gcp.allowDestroy",
   "nodes.progress.title.deploying": "card title; {id} is the node name",
   "nodes.progress.title.deleting": "card title; {id} is the node name",
   "nodes.progress.counter": "small note beside the title: how far the deploy is",

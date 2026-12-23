@@ -6,7 +6,7 @@ import { Body, NodeSection, WithName } from '@/app/nodes/components/ui';
 import { StatusChip, type StatusTone } from '@/components/StatusChip/StatusChip';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node, NodeConnection } from '@/types/node';
-import { cloudShellOpenUrl, gcpRemoveCommand } from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpRunnerCommand } from '@/utils/nodeLinks';
 import { OpenStack } from '../AwsSteps';
 import { CloudShellCommand } from '../GcpConsent';
 import { RemoveFromDimo } from '../RemoveFromDimo';
@@ -52,7 +52,7 @@ export const CloudAccess: FC<{ node: Node }> = ({ node }) => {
           <Body>{t('cloudAccess.disconnectGcp')}</Body>
           <CloudShellCommand
             href={cloudShellOpenUrl(node.templateVersion)}
-            command={gcpRemoveCommand(node.gcp.bootstrapCommand)}
+            command={gcpRunnerCommand(node, 'remove')}
           />
         </>
       )}

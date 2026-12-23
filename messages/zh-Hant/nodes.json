@@ -242,7 +242,9 @@
     "confirm": "指令碼會顯示即將執行的操作。如果沒有問題，請輸入<code>y</code>並按Enter。",
     "comeBack": "等待以<b>Connected</b>開頭的行出現，然後返回此頁面。執行器回報後，頁面會自動繼續。",
     "noVersion": "執行器回報後，Cloud Shell的步驟會顯示在這裡。",
-    "confirmConnect": "指令碼會顯示即將執行的操作。<b>DIMO</b>旁邊必須顯示<code>{url}</code>。如果全部無誤，請輸入<code>y</code>並按Enter。"
+    "confirmConnect": "指令碼會顯示即將執行的操作。<b>DIMO</b>旁邊必須顯示<code>{url}</code>。如果全部無誤，請輸入<code>y</code>並按Enter。",
+    "badCommand": "此頁面無法確認這是DIMO用於此節點的設定命令，因此未顯示。請寄信至{email}。",
+    "destroyAllowedNow": "您的執行器目前允許DIMO刪除此節點。此命令會將其關閉。如需保留，請在此頁面勾選「允許DIMO刪除此節點」。"
   },
   "progress": {
     "title": {

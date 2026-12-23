@@ -604,6 +604,18 @@ export const ROUTES = [
     after: "can't confirm that the setup link",
   },
   {
+    name: 'node-connect-gcp-refused',
+    path: '/nodes/changed-gcp',
+    ready: 'Get a new setup link',
+    click: 'text="Get a new setup link"',
+    after: "This page can't confirm that this is DIMO's setup command for this node",
+  },
+  {
+    name: 'node-detail-gcp',
+    path: '/nodes/run-gcp',
+    ready: 'This command turns that off.',
+  },
+  {
     name: 'node-connect-gcp',
     path: '/nodes/conn-gcp',
     ready: 'Get a new setup link',
