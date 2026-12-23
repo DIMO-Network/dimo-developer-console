@@ -6,7 +6,7 @@ import { cookieName } from '@/services/dimoDevAPI';
 import { NODES_ENABLED } from '@/utils/featureFlags';
 import { PRIVATE_HEADERS } from '@/utils/routeResponses';
 import type { NodeControlError } from '@/types/node';
-import type { NodeControlResult } from './client';
+import { nodeControlRequest, type NodeControlResult } from './client';
 
 const NODE_ID_RE = /^[a-z][a-z0-9-]{1,18}[a-z0-9]$/;
 
@@ -62,3 +62,39 @@ export const withNodeControl = async (
     'Could not reach node-control',
   );
 };
+
+export type NodeRouteParams = { params: Promise<{ id: string }> };
+
+/** withNodeControl for a route under /api/nodes/[id]: a bad id is refused here. */
+export const withNode = async (
+  request: NextRequest,
+  { params }: NodeRouteParams,
+  run: (token: string, id: string) => Promise<NodeControlResult<unknown>>,
+  opts?: { write?: boolean },
+): Promise<NextResponse> => {
+  const id = nodeIdParam((await params).id);
+  return withNodeControl(
+    request,
+    async (token) => (id === null ? invalid('id') : run(token, id)),
+    opts,
+  );
+};
+
+/** A value the console refuses itself, before node-control is asked. */
+export const invalid = (field: string): NodeControlResult<never> => ({
+  ok: false,
+  status: 400,
+  code: 'invalid',
+  message: '',
+  field,
+});
+
+/** POST /api/nodes/[id]/<action>, which takes no arguments. */
+export const nodeAction =
+  (action: string) => (request: NextRequest, context: NodeRouteParams) =>
+    withNode(
+      request,
+      context,
+      (token, id) => nodeControlRequest(token, 'POST', `/v1/nodes/${id}/${action}`, {}),
+      { write: true },
+    );
