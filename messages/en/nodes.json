@@ -44,6 +44,23 @@
     },
     "managedLater": "Coming soon"
   },
+  "managed": {
+    "cloud": "Cloud",
+    "gcpLater": "Google Cloud is coming later.",
+    "addresses": "Addresses",
+    "addressesLive": "They go live when the deploy finishes.",
+    "addressesLater": "Your node's addresses show here once it's created.",
+    "duration": "Takes about 40 minutes, and you can leave this page while it runs."
+  },
+  "form": {
+    "nodeId": "Node name",
+    "nodeIdHelp": "Lowercase letters, numbers and hyphens. It becomes part of every address.",
+    "region": "Region",
+    "regionOption": "{id} ({place})",
+    "notifyEmail": "Email for node notices",
+    "notifyEmailHelp": "DIMO writes here when your node needs you: an expiring certificate, a lost connection, a finished delete, or a security advisory.",
+    "deployNode": "Deploy node"
+  },
   "wizard": {
     "newNode": "New node",
     "where": "Where it runs",
@@ -137,6 +154,33 @@
     "us-east4": "N. Virginia",
     "europe-west1": "Belgium",
     "europe-west3": "Frankfurt"
+  },
+  "validation": {
+    "nodeId": {
+      "required": "Enter a name.",
+      "format": "Use 3 to 20 lowercase letters, numbers and hyphens. Start with a letter, and don't end with a hyphen."
+    },
+    "hostname": {
+      "required": "Enter a hostname.",
+      "format": "This isn't a valid hostname.",
+      "tooShallow": "Use a subdomain, such as nodes.example.com, not the domain itself.",
+      "reserved": "This domain belongs to DIMO. Use one of your own."
+    },
+    "gcpProject": {
+      "required": "Enter the project ID.",
+      "format": "This isn't a valid Google Cloud project ID. Use the ID, not the project's name or number."
+    },
+    "adminPrincipalArn": {
+      "format": "Enter the full ARN of an IAM role or user, such as arn:aws:iam::123456789012:role/Admin."
+    },
+    "awsAccountId": {
+      "format": "An AWS account ID is 12 digits, without dashes or spaces."
+    },
+    "notifyEmail": {
+      "required": "Enter an email address.",
+      "format": "This isn't a valid email address."
+    },
+    "refused": "DIMO didn't accept this value. Check it and try again."
   },
   "errors": {
     "signIn": "Your session ended. Sign in again.",

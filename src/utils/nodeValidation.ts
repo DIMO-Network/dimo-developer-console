@@ -1,0 +1,58 @@
+import { NODES_ZONE } from '@/utils/featureFlags';
+
+// The checks a node form makes before it asks node-control, which checks
+// again. Each answers a code, worded as nodes validation.<field>.<code>.
+
+export const NODE_ID_RE = /^[a-z][a-z0-9-]{1,18}[a-z0-9]$/;
+const LABEL_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+const GCP_PROJECT_RE = /^[a-z][a-z0-9-]{4,28}[a-z0-9]$/;
+const ADMIN_ARN_RE = /^arn:aws:iam::\d{12}:(role|user)\/[\w+=,.@/-]{1,512}$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_HOSTNAME = 200;
+const MAX_EMAIL = 254;
+
+export const validateNodeId = (value: string): 'required' | 'format' | null => {
+  if (!value) return 'required';
+  return NODE_ID_RE.test(value) ? null : 'format';
+};
+
+export const normalizeHostname = (value: string) =>
+  value.trim().toLowerCase().replace(/\.$/, '');
+
+export const validateHostname = (
+  value: string,
+): 'required' | 'format' | 'tooShallow' | 'reserved' | null => {
+  const hostname = normalizeHostname(value);
+  if (!hostname) return 'required';
+  const labels = hostname.split('.');
+  if (hostname.length > MAX_HOSTNAME || !labels.every((label) => LABEL_RE.test(label))) {
+    return 'format';
+  }
+  // DIMO's own domains, and the one nodes on DIMO's cloud answer at.
+  const reserved = ['dimo.xyz', 'dimo.zone', NODES_ZONE].filter(Boolean);
+  if (reserved.some((zone) => hostname === zone || hostname.endsWith(`.${zone}`))) {
+    return 'reserved';
+  }
+  return labels.length < 3 ? 'tooShallow' : null;
+};
+
+export const validateGcpProject = (value: string): 'required' | 'format' | null => {
+  if (!value) return 'required';
+  return GCP_PROJECT_RE.test(value) ? null : 'format';
+};
+
+export const validateAdminArn = (value: string): 'format' | null =>
+  !value || ADMIN_ARN_RE.test(value) ? null : 'format';
+
+export const validateAwsAccountId = (value: string): 'format' | null =>
+  !value || /^\d{12}$/.test(value) ? null : 'format';
+
+export const validateEmail = (value: string): 'required' | 'format' | null => {
+  const email = value.trim();
+  if (!email) return 'required';
+  return email.length <= MAX_EMAIL && EMAIL_RE.test(email) ? null : 'format';
+};
+
+/** Where a node on DIMO's cloud will answer, before it exists. */
+export const managedHosts = (nodeId: string, zone: string): string[] =>
+  ['dq', 'din', 'dauth', 'vt'].map((service) => `${service}.${nodeId}.${zone}`);
