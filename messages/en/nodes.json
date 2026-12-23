@@ -9,6 +9,103 @@
     "createDescription": "You can still see, update and delete the nodes you have.",
     "backToNodes": "Back to nodes"
   },
+  "list": {
+    "title": "Nodes"
+  },
+  "wizard": {
+    "newNode": "New node",
+    "where": "Where it runs",
+    "nameRegion": "Name and region",
+    "cloudHostname": "Your cloud and hostname",
+    "records": "DNS records",
+    "connect": "Connect your cloud",
+    "deploy": "Deploy"
+  },
+  "records": {
+    "title": "DNS records for {hostname}",
+    "checked": "Checked {time}",
+    "notChecked": "Not checked yet",
+    "checkNow": "Check now",
+    "columns": {
+      "record": "Record",
+      "type": "Type",
+      "name": "Name",
+      "value": "Value",
+      "status": "Status"
+    },
+    "copyName": "Copy the name of the {type} record",
+    "copyValue": "Copy the value of the {type} record",
+    "purpose": {
+      "ownership": "Proves you own the domain",
+      "traffic": "Sends traffic to your node",
+      "certificate": "Lets the node renew its certificate"
+    },
+    "short": {
+      "ownership": "Ownership",
+      "traffic": "Traffic",
+      "certificate": "Certificate"
+    },
+    "moved": {
+      "title": "The records for {hostname} are gone",
+      "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider."
+    }
+  },
+  "state": {
+    "pending-records": "Waiting for DNS records",
+    "pending-connect": "Waiting for your cloud",
+    "deploying": "Deploying",
+    "running": "Running",
+    "needs-connection-update": "Needs a connection update",
+    "disconnected": "Disconnected",
+    "failed": "Failed",
+    "destroying": "Deleting",
+    "retired": "Retired"
+  },
+  "hostnameState": {
+    "pending": "Pending",
+    "active": "Active",
+    "moved": "Records gone",
+    "retired": "Retired"
+  },
+  "recordStatus": {
+    "found": "Found",
+    "missing": "Not found yet",
+    "mismatch": "Wrong value"
+  },
+  "services": {
+    "dq": "Query API",
+    "din": "Device ingest",
+    "dauth": "Sign-in",
+    "vt": "Vehicle triggers",
+    "storage-node": "Node info"
+  },
+  "steps": {
+    "kube-cluster": "Create the Kubernetes cluster",
+    "cloud-dependencies": "Set up cloud resources",
+    "operators": "Install operators",
+    "infra": "Install shared services",
+    "certificates": "Issue certificates",
+    "apps": "Deploy the node's services",
+    "verify": "Check the node",
+    "smoke": "Run smoke tests",
+    "snapshot": "Snapshot volumes",
+    "refresh": "Read current state",
+    "crds": "Update resource definitions",
+    "apply": "Apply the update",
+    "destroy": "Delete resources"
+  },
+  "regions": {
+    "us-east-1": "N. Virginia",
+    "us-east-2": "Ohio",
+    "us-west-2": "Oregon",
+    "eu-central-1": "Frankfurt",
+    "eu-west-1": "Ireland",
+    "us-central1": "Iowa",
+    "us-east1": "South Carolina",
+    "us-east4": "N. Virginia",
+    "europe-west1": "Belgium",
+    "europe-west3": "Frankfurt"
+  },
   "errors": {
     "signIn": "Your session ended. Sign in again.",
     "notAllowed": "Your account can't deploy nodes yet.",
