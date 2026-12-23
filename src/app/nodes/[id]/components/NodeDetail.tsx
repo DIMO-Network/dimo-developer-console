@@ -17,9 +17,12 @@ import { FailedBanner } from './FailedBanner';
 import { RetiredNotice } from './RetiredNotice';
 import { RunnerPausedNotice } from './RunnerPausedNotice';
 import { Addresses } from './sections/Addresses';
+import { CloudAccess } from './sections/CloudAccess';
 import { ConnectVehicles } from './sections/ConnectVehicles';
+import { DeleteNode } from './sections/DeleteNode';
 import { Notices } from './sections/Notices';
 import { Overview } from './sections/Overview';
+import { SupportAccess } from './sections/SupportAccess';
 import { Updates } from './sections/Updates';
 import { useGcpConsent, type GcpConsentControl } from './useGcpConsent';
 
@@ -43,12 +46,13 @@ export const NodeDetail: FC<{ node: Node }> = ({ node }) => (
 const LiveNode: FC<{ node: Node }> = ({ node }) => {
   const consent = useGcpConsent(node);
   const runs = useNodeRuns(node.id, { pollMs: nodePollMs(node.state) });
+  const lastRun = ownerRun(runs.data);
   const byo = node.mode === 'byo';
   const allFound = node.records.every(({ status }) => status === 'found');
   return (
     <>
       <Attention node={node} consent={consent} />
-      <FailedBanner node={node} lastRun={ownerRun(runs.data)} />
+      <FailedBanner node={node} lastRun={lastRun} />
       <Overview node={node} />
       <div
         className={classNames(
@@ -62,6 +66,9 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
       <ConnectVehicles node={node} />
       <Updates node={node} />
       <Notices node={node} />
+      <SupportAccess node={node} control={consent} />
+      {byo && <CloudAccess node={node} />}
+      <DeleteNode node={node} lastRun={lastRun} control={consent} />
     </>
   );
 };

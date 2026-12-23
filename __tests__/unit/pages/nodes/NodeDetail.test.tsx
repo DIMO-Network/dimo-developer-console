@@ -487,7 +487,8 @@ describe('node page', () => {
 
   it('shows the export notice on a running managed node in its window only', () => {
     const { unmount } = show(managedNode({ exportUntil: '2099-01-21T12:00:00Z' }));
-    expect(screen.getByText(/until January 21, 2099; export/)).toBeInTheDocument();
+    // At the top, and in place of the Delete button.
+    expect(screen.getAllByText(/until January 21, 2099; export/)).toHaveLength(2);
     unmount();
     show(managedNode());
     expect(screen.queryByText(/keeps serving its APIs until/)).toBeNull();

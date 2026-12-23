@@ -1,0 +1,272 @@
+import React from 'react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+import en from '../../../../messages/en/nodes.json';
+import { NodeDetail } from '@/app/nodes/[id]/components/NodeDetail';
+import {
+  byoNode,
+  connection,
+  GCP_BASE,
+  gcpNode,
+  managedNode,
+  mockApi,
+  nodeRoutes,
+  refusal,
+  renderWithQuery,
+  run,
+} from '@/app/nodes/__fixtures__/nodes';
+import type { Node, RunWithEvents } from '@/types/node';
+
+const originalFetch = global.fetch;
+const JOBS = 'POST /api/nodes/acme-fleet/jobs';
+const RETIRE = 'POST /api/nodes/acme-fleet/retire';
+const UNTIL = '2026-12-31T23:59:59Z';
+
+const show = (node: Node, routes: object = {}, runs: RunWithEvents[] = []) => {
+  const api = mockApi({ ...nodeRoutes(node, runs), ...routes });
+  return { ...api, ...renderWithQuery(<NodeDetail node={node} />) };
+};
+const button = (name: string) => screen.queryByRole('button', { name });
+const confirm = () =>
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }),
+  );
+const section = (title: string) =>
+  screen.getByRole('heading', { name: title }).closest('section')!;
+const command = (title: string) =>
+  section(title).querySelector('.copyable-row p')!.textContent;
+const refusedDestroy = (code: RunWithEvents['refusal']) =>
+  run({ command: 'destroy', state: 'refused', refusal: code });
+
+describe('delete', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('explains AllowDestroy before deleting a BYO AWS node', () => {
+    show(byoNode());
+    const text = section('Delete node').textContent;
+    expect(text).toMatch(/dimo-node-acme-fleet stack and set AllowDestroy to true/);
+    expect(section('Delete node').id).toBe('delete-node');
+  });
+
+  it('shows the -allow-destroy command for a BYO GCP node', () => {
+    show(gcpNode());
+    expect(command('Delete node')).toBe(GCP_BASE);
+    fireEvent.click(screen.getByRole('checkbox', { name: /Allow DIMO to delete/ }));
+    expect(command('Delete node')).toBe(`${GCP_BASE} -allow-destroy`);
+    expect(section('Delete node')).toHaveTextContent('gcloud auth login');
+  });
+
+  it('the page-level Delete node button is destructive-ghost', () => {
+    show(byoNode());
+    expect(button('Delete node')).toHaveClass('destructive-ghost');
+  });
+
+  it('deleting a connected BYO node queues a destroy job after confirming', async () => {
+    const { sent, writes } = show(byoNode(), { [JOBS]: {} });
+    fireEvent.click(button('Delete node')!);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Delete acme-fleet?');
+    expect(writes()).toEqual([]);
+    confirm();
+    await waitFor(() => expect(sent(JOBS)).toEqual([{ command: 'destroy' }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it.each(['stale', 'disconnected', 'not-connected'] as const)(
+    'offers no BYO Delete while the runner is %s',
+    (state) => {
+      show(byoNode({ connection: connection({ state }) }));
+      expect(button('Delete node')).toBeNull();
+      expect(section('Delete node')).toHaveTextContent('Reconnect your runner first.');
+    },
+  );
+
+  it('offers no BYO Delete while the runner is paused', () => {
+    show(byoNode({ connection: connection({ paused: true }) }));
+    expect(button('Delete node')).toBeNull();
+    expect(section('Delete node')).toHaveTextContent('Resume your runner first.');
+  });
+
+  it.each([
+    ['runner paused by the account owner', en.errors.runnerPaused],
+    ['node not connected', en.errors.reconnectFirst],
+    ['a job is running', en.errors.busy],
+  ])('a destroy refused with "%s" says so in the modal', async (message, copy) => {
+    show(byoNode(), { [JOBS]: refusal(409, 'wrong-state', { message }) });
+    fireEvent.click(button('Delete node')!);
+    confirm();
+    expect(
+      await within(screen.getByRole('dialog')).findByRole('alert'),
+    ).toHaveTextContent(copy);
+  });
+
+  it('a destroy refused for consent shows the AllowDestroy instructions', async () => {
+    const node = byoNode();
+    const { rerender } = show(node, {
+      [JOBS]: refusal(409, 'wrong-state', {
+        message: 'delete is not allowed in your account',
+      }),
+    });
+    fireEvent.click(button('Delete node')!);
+    confirm();
+    expect(
+      await screen.findByText('Your account refused the delete'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(section('Delete node')).toHaveTextContent(/set AllowDestroy to true/);
+    // Until the node next changes state.
+    rerender(<NodeDetail node={{ ...node, state: 'disconnected' }} />);
+    expect(screen.queryByText('Your account refused the delete')).toBeNull();
+  });
+
+  it.each([
+    ['destroy-not-allowed', en.delete.refusedBody],
+    ['bad-image', en.refusal.badImage],
+  ] as const)(
+    'shows the refusal banner when the last destroy was refused: %s',
+    async (code, copy) => {
+      show(byoNode(), {}, [refusedDestroy(code)]);
+      expect(
+        await screen.findByText('Your account refused the delete'),
+      ).toBeInTheDocument();
+      expect(screen.getByText(copy)).toBeInTheDocument();
+    },
+  );
+
+  it('deleting a managed node retires it after confirming', async () => {
+    const { writes } = show(managedNode(), { 'POST /api/nodes/demo-lab/retire': {} });
+    fireEvent.click(button('Delete node')!);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(/30 days.*export what you need through them/);
+    expect(dialog).toHaveTextContent(/closes the AWS account/);
+    confirm();
+    await waitFor(() => expect(writes()).toEqual(['POST /api/nodes/demo-lab/retire']));
+  });
+
+  it('a managed node in its export window shows the export notice and no Delete button', () => {
+    show(managedNode({ exportUntil: '2099-01-21T12:00:00Z' }));
+    expect(section('Delete node')).toHaveTextContent(/until January 21, 2099/);
+    expect(button('Delete node')).toBeNull();
+  });
+});
+
+describe('support access', () => {
+  const pickDate = () =>
+    fireEvent.change(screen.getByLabelText('Allow access until the end of (UTC)'), {
+      target: { value: '2026-12-31' },
+    });
+
+  it('builds the support-access value from the chosen date', () => {
+    const { unmount } = show(byoNode());
+    pickDate();
+    expect(command('Support access')).toBe(UNTIL);
+    expect(section('Support access')).toHaveTextContent(/dimo-node-acme-fleet stack/);
+    unmount();
+    show(gcpNode());
+    pickDate();
+    fireEvent.click(button('Grant support access')!);
+    expect(command('Support access')).toBe(`${GCP_BASE} -support-until ${UNTIL}`);
+  });
+
+  it('defaults to three days from now', () => {
+    show(byoNode());
+    const inThreeDays = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    expect(command('Support access')).toBe(`${inThreeDays}T23:59:59Z`);
+  });
+
+  it('GCP commands keep both consents', () => {
+    show(gcpNode());
+    const allow = screen.getByRole('checkbox', { name: /Allow DIMO to delete/ });
+    fireEvent.click(allow);
+    pickDate();
+    fireEvent.click(button('Grant support access')!);
+    const both = `${GCP_BASE} -allow-destroy -support-until ${UNTIL}`;
+    for (const title of ['Support access', 'Delete node']) {
+      expect(command(title)).toBe(both);
+      expect(section(title)).toHaveTextContent(
+        /delete allowed; DIMO support access until Dec 31, 2026/,
+      );
+    }
+    fireEvent.click(allow);
+    for (const title of ['Support access', 'Delete node']) {
+      expect(command(title)).toBe(`${GCP_BASE} -support-until ${UNTIL}`);
+    }
+    // Ending it takes a run of the script too.
+    fireEvent.click(button('End support access')!);
+    expect(command('Support access')).toBe(GCP_BASE);
+  });
+
+  it("GCP Open in Cloud Shell opens the node's runner tag", () => {
+    show(gcpNode({ templateVersion: 2 }));
+    for (const link of screen.getAllByRole('link', { name: 'Open in Cloud Shell' })) {
+      const href = link.getAttribute('href');
+      expect(href).toContain('cloudshell_git_branch=runner-v2');
+      expect(href).toContain(
+        'cloudshell_git_repo=https%3A%2F%2Fgithub.com%2FDIMO-Network%2Fdimo-node-runner&',
+      );
+    }
+  });
+
+  it('support copy never mentions tokens', () => {
+    show(gcpNode());
+    expect(section('Support access').textContent).not.toMatch(/token/i);
+    expect(section('Support access')).toHaveTextContent(en.support.gcpScope);
+    expect(JSON.stringify(en.support)).not.toMatch(/token/i);
+  });
+});
+
+describe('cloud access', () => {
+  it('offers Remove from DIMO on a running BYO node and warns before confirming', async () => {
+    const { writes } = show(byoNode(), { [RETIRE]: {} });
+    fireEvent.click(button('Remove from DIMO')!);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Your node will stop working.');
+    expect(dialog).toHaveTextContent('acme-fleet.node-delegation.net DNS delegation');
+    expect(writes()).toEqual([]);
+    confirm();
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
+    expect(writes()).toEqual([RETIRE]);
+  });
+
+  it.each(['disconnected', 'failed'] as const)(
+    'offers Remove from DIMO on a %s BYO node',
+    (state) => {
+      show(byoNode({ state }));
+      expect(button('Remove from DIMO')).toBeEnabled();
+    },
+  );
+
+  it('Remove answered 409 shows the remove copy', async () => {
+    show(byoNode(), { [RETIRE]: refusal(409, 'wrong-state') });
+    fireEvent.click(button('Remove from DIMO')!);
+    confirm();
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.cantRemove);
+  });
+
+  it.each([
+    ['connected', 'Connected'],
+    ['stale', /^Last seen /],
+    ['disconnected', 'Disconnected'],
+  ] as const)('says how the runner is: %s', (state, label) => {
+    show(byoNode({ connection: connection({ state }) }));
+    expect(within(section('Cloud access')).getByText(label)).toBeInTheDocument();
+  });
+
+  it('shows how to remove the runner on Google Cloud', () => {
+    show(gcpNode());
+    expect(command('Cloud access')).toBe(`${GCP_BASE} -remove`);
+  });
+
+  it('managed nodes show no support, disconnect, remove or AllowDestroy copy', () => {
+    const { container } = show(managedNode());
+    expect(section('Support access')).toHaveTextContent(en.support.managed);
+    expect(button('Remove from DIMO')).toBeNull();
+    expect(container.textContent).not.toMatch(
+      /AllowDestroy|SupportAccessUntil|Cloud access|runner|CloudFormation/i,
+    );
+  });
+});

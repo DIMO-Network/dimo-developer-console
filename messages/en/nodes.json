@@ -233,7 +233,6 @@
   "detail": {
     "account": {
       "aws": "AWS account {accountId}",
-      "awsUnbound": "AWS account",
       "gcp": "Google Cloud project {project}"
     },
     "overview": "Overview",
@@ -305,10 +304,45 @@
     "saved": "Notices now go to {email}",
     "save": "Save the email for notices"
   },
+  "support": {
+    "title": "Support access",
+    "managed": "DIMO support can reach managed nodes when you ask for help.",
+    "intro": "DIMO has no standing access to your node. To let DIMO support look at it, grant read-only access until a time you choose. It can't read secrets or data, and it shows in your audit logs.",
+    "gcpScope": "On Google Cloud, support gets DIMO's own read-only role, bound until the time you choose: the cluster, logs and the project's settings, but not the runner's jobs.",
+    "until": "Allow access until the end of (UTC)",
+    "awsSteps": "Open the {stackName} stack → Update → Use current template → set SupportAccessUntil to this value → submit:",
+    "awsEnd": "To end it early, clear SupportAccessUntil.",
+    "grant": "Grant support access",
+    "end": "End support access",
+    "gcpRun": "Run this in your project for it to take effect:",
+    "gcpKeepsConsent": "The script sets exactly the access you pass. This command keeps your delete permission as chosen below."
+  },
+  "cloudAccess": {
+    "title": "Cloud access",
+    "connection": "Runner",
+    "connected": "Connected",
+    "lastSeen": "Last seen {time}",
+    "disconnected": "Disconnected",
+    "notConnected": "Not connected",
+    "disconnectAws": "DIMO deploys and updates this node through a runner in your account. To remove it, delete the {stackName} stack. DIMO can then no longer update or repair the node, and it shows as disconnected here.",
+    "disconnectGcp": "DIMO deploys and updates this node through a runner in your project. To remove it, run the script with -remove. DIMO can then no longer update or repair the node, and it shows as disconnected here.",
+    "leave": "To take the node off DIMO for good, remove it from DIMO. It stops working, and its servers stay in your account."
+  },
   "delete": {
     "button": "Delete node",
     "title": "Delete {id}?",
-    "managed": "Your node keeps serving its APIs for 30 days after you delete it; export what you need through them. Then DIMO deletes the node and all its data and closes the AWS account it ran in. This can't be undone."
+    "managed": "Your node keeps serving its APIs for 30 days after you delete it; export what you need through them. Then DIMO deletes the node and all its data and closes the AWS account it ran in. This can't be undone.",
+    "section": "Delete node",
+    "started": "The delete has started.",
+    "byoAws": "Removes the node and all its data from your AWS account. This can't be undone. DIMO can only delete it after you allow it in your account: update the {stackName} stack and set AllowDestroy to true. Until then your account refuses the delete and nothing is removed.",
+    "byoGcp": "Removes the node and all its data from your Google Cloud project. This can't be undone. DIMO can only delete it after you allow it in your project: run the script with -allow-destroy. Until then your project refuses the delete and nothing is removed.",
+    "resumeFirst": "Resume your runner first. DIMO deletes the node through the runner in your account, and it is paused. The notice at the top of this page says how to resume it.",
+    "reconnectFirst": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it hasn't checked in since {time}.",
+    "reconnectFirstNever": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it isn't checking in.",
+    "reconnectAbove": "The top of this page says how to reconnect it.",
+    "reconnectLater": "If you removed the stack or ran the script with -remove, this page offers a new connection as soon as the node shows as disconnected.",
+    "refusedTitle": "Your account refused the delete",
+    "refusedBody": "AllowDestroy is off, so nothing was removed. Turn it on as described below, then press Delete node again."
   },
   "retire": {
     "button": "Remove from DIMO",
