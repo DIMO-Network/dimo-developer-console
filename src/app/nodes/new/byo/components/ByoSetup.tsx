@@ -203,7 +203,7 @@ const Prerequisites: FC<{ cloud: NodeCloud }> = ({ cloud }) => {
       <Body>{t(`byo.sets.${cloud}`)}</Body>
       <Body>{t(`byo.separate.${cloud}`)}</Body>
       <Body>
-        <WithName text={t(`byo.limits.${cloud}`)} name="e2-standard-2" />{' '}
+        <WithName text={t(`byo.limits.${cloud}`)} name="e2-highmem-2" />{' '}
         <ExternalLink href={BEFORE_YOU_START_URL}>{t('byo.beforeYouStart')}</ExternalLink>
       </Body>
       <Body>{t('byo.duration')}</Body>

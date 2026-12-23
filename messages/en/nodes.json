@@ -71,8 +71,8 @@
       "gcp": "Use a separate project with nothing else in it. DIMO's software can create and delete things there, so your other systems stay safe."
     },
     "limits": {
-      "aws": "AWS limits what a new account can run. Your node needs a limit of at least 22 vCPUs and one CodeBuild build at a time. Here is how to check, and how to ask AWS for more:",
-      "gcp": "Your node starts with 6 servers of the type e2-standard-2, and uses 3 to 10 in all. What to have ready:"
+      "aws": "AWS limits what a new account can run. Your node needs a limit of at least 32 vCPUs and one CodeBuild build at a time. Here is how to check, and how to ask AWS for more:",
+      "gcp": "Your node starts with 3 servers of the type e2-highmem-2, and uses 3 to 10 in all. What to have ready:"
     },
     "duration": "Once your account is connected, the deploy takes about 40 minutes. You can leave the page while it runs."
   },

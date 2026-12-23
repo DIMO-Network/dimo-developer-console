@@ -55,7 +55,7 @@ describe('BYO setup', () => {
   it('says what the node needs before asking for anything', () => {
     const { container } = renderWithQuery(<ByoSetup />);
     expect(container.textContent).toMatch(
-      /Use a separate AWS account.*at least 22 vCPUs.*CodeBuild.*about 40 minutes/,
+      /Use a separate AWS account.*at least 32 vCPUs.*CodeBuild.*about 40 minutes/,
     );
     expect(screen.getByRole('link', { name: 'Before you start' })).toHaveAttribute(
       'href',
@@ -64,7 +64,7 @@ describe('BYO setup', () => {
     expect(container.textContent).not.toMatch(NO_PRICE);
     chooseGoogle();
     expect(container.textContent).toMatch(
-      /Use a separate project.*starts with 6 servers of the type e2-standard-2, and uses 3 to 10 in all.*about 40 minutes/,
+      /Use a separate project.*starts with 3 servers of the type e2-highmem-2, and uses 3 to 10 in all.*about 40 minutes/,
     );
     expect(container.textContent).not.toMatch(/AWS account|vCPUs|CodeBuild/);
     expect(container.textContent).not.toMatch(NO_PRICE);

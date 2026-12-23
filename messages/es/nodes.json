@@ -71,8 +71,8 @@
       "gcp": "Usa un proyecto aparte, sin nada más en él. El software de DIMO puede crear y eliminar cosas allí, así que tus demás sistemas quedan a salvo."
     },
     "limits": {
-      "aws": "AWS limita lo que puede ejecutar una cuenta nueva. Tu nodo necesita un límite de al menos 22 vCPU y una compilación de CodeBuild a la vez. Aquí se explica cómo comprobarlo y cómo pedir más a AWS:",
-      "gcp": "Tu nodo empieza con 6 servidores del tipo e2-standard-2 y usa de 3 a 10 en total. Lo que debes tener listo:"
+      "aws": "AWS limita lo que puede ejecutar una cuenta nueva. Tu nodo necesita un límite de al menos 32 vCPU y una compilación de CodeBuild a la vez. Aquí se explica cómo comprobarlo y cómo pedir más a AWS:",
+      "gcp": "Tu nodo empieza con 3 servidores del tipo e2-highmem-2 y usa de 3 a 10 en total. Lo que debes tener listo:"
     },
     "duration": "Cuando tu cuenta esté conectada, el despliegue tarda unos 40 minutos. Puedes salir de la página mientras tanto."
   },

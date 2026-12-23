@@ -897,7 +897,7 @@
   "nodes.byo.separate.aws": "paragraph: why the account must be a separate one",
   "nodes.byo.separate.gcp": "paragraph: why the project must be a separate one",
   "nodes.byo.limits.aws": "paragraph; a link titled \"Before you start\" follows",
-  "nodes.byo.limits.gcp": "paragraph; e2-standard-2 stays as it is; a link titled \"Before you start\" follows",
+  "nodes.byo.limits.gcp": "paragraph; e2-highmem-2 stays as it is; a link titled \"Before you start\" follows",
   "nodes.byo.duration": "paragraph",
   "nodes.form.nodeId": "form label, about 25 characters",
   "nodes.form.nodeIdHelp": "help text under a form field",
