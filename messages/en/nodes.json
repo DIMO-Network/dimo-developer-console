@@ -8,5 +8,36 @@
     "createTitle": "Your account can't deploy new nodes",
     "createDescription": "You can still see, update and delete the nodes you have.",
     "backToNodes": "Back to nodes"
+  },
+  "errors": {
+    "signIn": "Your session ended. Sign in again.",
+    "notAllowed": "Your account can't deploy nodes yet.",
+    "notFound": "Node not found.",
+    "invalid": "Check the highlighted field.",
+    "idTaken": "That name is taken or reserved. Pick another.",
+    "limitReached": "You've reached the node limit for your account. Delete a node you no longer need, or email {email} to raise it.",
+    "rateLimited": "Try again in a minute.",
+    "unavailable": "Nodes are temporarily unavailable.",
+    "generic": "Something went wrong. Try again.",
+    "destroyConsent": "Your account doesn't allow deleting this node. Turn on AllowDestroy as described below, then try again. Nothing was removed.",
+    "reconnectFirst": "Your runner hasn't checked in for the last 10 minutes. Reconnect it, then try again.",
+    "runnerPaused": "Your runner is paused by your account. Resume it, then try again. Nothing was removed.",
+    "busy": "Another job is queued or running on this node. Try again when it finishes.",
+    "cantRemove": "This node can't be removed right now. Refresh the page to see its current state.",
+    "noConnectNeeded": "This node doesn't need a new connection right now.",
+    "recordsDone": "Setup has moved past the DNS check.",
+    "inProgress": "Already in progress.",
+    "load": "Your nodes didn't load.",
+    "stale": "Couldn't refresh, showing data from {time}."
+  },
+  "refusal": {
+    "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",
+    "releaseFloor": "Your runner refused an older release than the one it already runs.",
+    "badSignature": "Your runner refused the job: its signature didn't check out. DIMO has been told.",
+    "badImage": "Your runner refused the job: the software image wasn't signed by DIMO.",
+    "expired": "The job expired before your runner picked it up.",
+    "badJob": "Your runner refused a malformed job. DIMO has been told.",
+    "foreignLock": "Another nodectl run holds this node's lock, so nothing was changed. If you're running nodectl, let it finish. If nothing is running, an interrupted run left the lock behind: delete it as described in <link>Run nodectl yourself</link>, then try again.",
+    "unknown": "Your account's runner refused the job ({code})."
   }
 }

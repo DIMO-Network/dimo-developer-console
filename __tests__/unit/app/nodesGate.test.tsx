@@ -58,6 +58,23 @@ describe('nodes section gate', () => {
     expect(screen.getByText('nodes page')).toBeInTheDocument();
   });
 
+  it('says nodes are temporarily unavailable when access is not known', () => {
+    access.mockReturnValue({
+      allowed: false,
+      hasNodes: false,
+      isLoading: false,
+      isError: true,
+    });
+    flags.NODES_ENABLED = true;
+    render(
+      <Layout>
+        <p>nodes page</p>
+      </Layout>,
+    );
+    expect(screen.getByText('Nodes are temporarily unavailable.')).toBeInTheDocument();
+    expect(screen.queryByText(UNAVAILABLE)).not.toBeInTheDocument();
+  });
+
   it('shows the loader while access is loading', () => {
     renderSection({ allowed: false, hasNodes: false, isLoading: true });
     expect(screen.queryByText('nodes page')).not.toBeInTheDocument();
