@@ -14,6 +14,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 import { toast } from 'sonner';
 
+import en from '../../../../messages/en/nodes.json';
 import { NodeDetail } from '@/app/nodes/[id]/components/NodeDetail';
 import { NodeView } from '@/app/nodes/[id]/components/NodeView';
 import { USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
@@ -28,6 +29,7 @@ import {
   refusal,
   renderWithQuery,
   run,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 import { useReconnect } from '@/hooks/useNodeActions';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
@@ -148,10 +150,16 @@ describe('node page', () => {
       );
       expect(screen.getByText('Query API')).toBeInTheDocument();
       expect(screen.getByText('metrics')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'dq.nodes.acme.com' })).toHaveAttribute(
+      expect(screen.getByText(whole('dq.nodes.acme.com')).closest('a')).toHaveAttribute(
         'href',
         'https://dq.nodes.acme.com',
       );
+    });
+
+    it('links to nothing but https', () => {
+      show(byoNode({ hosts: [{ service: 'dq', url: 'http://dq.nodes.acme.com' }] }));
+      const address = screen.getByText(whole('dq.nodes.acme.com'));
+      expect(address.closest('a')).toBeNull();
     });
 
     it('says a new node has no data and links to Use your node', () => {
@@ -177,14 +185,14 @@ describe('node page', () => {
       (enabled, copy, link) => {
         flags.NODES_CONNECT_PAGE_ENABLED = enabled;
         show(byoNode({ connectUrl: OLD }));
-        expect(screen.getByText(OLD)).toBeInTheDocument();
+        expect(screen.getByText(whole(OLD))).toBeInTheDocument();
         expect(screen.getByText(copy)).toBeInTheDocument();
         expect(screen.getByRole('link', { name: link })).toHaveAttribute(
           'href',
           USE_YOUR_NODE_URL,
         );
         expect(
-          screen.getByText(/shows nodes\.acme\.com in DIMO's public directory/),
+          screen.getByText(whole(/shows nodes\.acme\.com in DIMO's public directory/)),
         ).toBeInTheDocument();
       },
     );
@@ -192,7 +200,9 @@ describe('node page', () => {
     it("names a managed node's own domain", () => {
       show(managedNode({ connectUrl: OLD }));
       expect(
-        screen.getByText(/shows demo-lab\.dimonodes\.net in DIMO's public directory/),
+        screen.getByText(
+          whole(/shows demo-lab\.dimonodes\.net in DIMO's public directory/),
+        ),
       ).toBeInTheDocument();
     });
 
@@ -212,8 +222,8 @@ describe('node page', () => {
       expect(dialog).toHaveTextContent('Replace the link?');
       expect(dialog).toHaveTextContent('Vehicles already connected stay.');
       expect(api.writes()).toEqual([]);
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
-      expect(await screen.findByText(NEW)).toBeInTheDocument();
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Replace link' }));
+      expect(await screen.findByText(whole(NEW))).toBeInTheDocument();
       expect(api.sent(REPLACE)).toEqual([{}]);
     });
 
@@ -335,7 +345,7 @@ describe('node page', () => {
 
     it('a Google Cloud node shows how to remove the runner', () => {
       show(gcpNode({ state: 'retired' }));
-      expect(screen.getByText(/bootstrap\.sh .* -remove$/)).toBeInTheDocument();
+      expect(screen.getByText(whole(/bootstrap\.sh .* -remove$/))).toBeInTheDocument();
     });
 
     it('a managed node says it is gone', () => {
@@ -430,7 +440,7 @@ describe('node page', () => {
     it('shows how to resume on AWS, without repeating the stateMessage', () => {
       show(byoNode(paused));
       expect(screen.getByText('Runner paused by the account owner')).toBeInTheDocument();
-      expect(screen.getByText(/set RunnerPaused to false/)).toBeInTheDocument();
+      expect(screen.getByText(whole(/^Set RunnerPaused to false/))).toBeInTheDocument();
       expect(
         screen.getAllByRole('link', { name: 'Open CloudFormation' })[0],
       ).toHaveAttribute('href', expect.stringContaining('dimo-node-acme-fleet'));
@@ -440,7 +450,9 @@ describe('node page', () => {
     it('shows the resume command on Google Cloud', () => {
       show(gcpNode(paused));
       expect(
-        screen.getByText('deploy/gcp/bootstrap.sh -project acme-dimo-node -resume'),
+        screen.getByText(
+          whole('deploy/gcp/bootstrap.sh -project acme-dimo-node -resume'),
+        ),
       ).toBeInTheDocument();
     });
 
@@ -458,7 +470,10 @@ describe('node page', () => {
       ],
     });
     await waitFor(() =>
-      expect(fetchMock).toHaveBeenCalledWith('/api/nodes/acme-fleet/runs'),
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/nodes/acme-fleet/runs',
+        expect.anything(),
+      ),
     );
     await act(async () => undefined);
     expect(container.textContent).not.toMatch(/drift|preview/i);
@@ -500,6 +515,27 @@ describe('node page', () => {
     expect(screen.getByText(stateMessage)).toBeInTheDocument();
   });
 
+  it.each([
+    [
+      'running',
+      'waiting for AWS capacity; this retries by itself',
+      en.stateMessage.capacity,
+    ],
+    // The panel above says it.
+    [
+      'needs-connection-update',
+      'update your connection: this job needs runner template v2',
+      null,
+    ],
+  ] as const)(
+    "says node-control's fixed messages in the owner's words: %s",
+    (state, stateMessage, copy) => {
+      show(byoNode({ state, stateMessage }));
+      if (copy) expect(screen.getByText(copy)).toBeInTheDocument();
+      expect(screen.queryByText(stateMessage)).toBeNull();
+    },
+  );
+
   it('a de-listed owner sees the full node page', () => {
     show(byoNode({ availableRelease: NEWER, connectUrl: 'https://x' }), {
       allowed: false,
@@ -507,13 +543,13 @@ describe('node page', () => {
     for (const title of [
       'Overview',
       'Addresses',
-      'DNS records for nodes.acme.com',
       'Connect vehicles',
       'Updates',
       'Notices',
     ]) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
+    expect(screen.getByText(whole('DNS records for nodes.acme.com'))).toBeVisible();
     expect(button('Update node')).toBeEnabled();
   });
 

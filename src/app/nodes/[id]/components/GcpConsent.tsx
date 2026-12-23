@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useId, type FC, type PropsWithChildren } from 'react';
+import React, { useId, type FC } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { ExternalButton, Hint } from '@/app/nodes/components/ui';
+import { ExternalButton, Hint, RICH, Steps } from '@/app/nodes/components/ui';
 import { Button } from '@/components/Button';
 import { CheckboxField } from '@/components/CheckboxField';
 import { CopyableRow } from '@/components/CopyableRow';
@@ -79,41 +79,33 @@ export const GcpConsentControls: FC<GcpConsentControl> = (control) => {
   );
 };
 
-// The number lines up with the first line or button beside it.
-const Step: FC<PropsWithChildren<{ number: number }>> = ({ number, children }) => (
-  <li className="flex gap-3">
-    <span aria-hidden="true" className="flex h-10 shrink-0 items-center text-muted">
-      {number}.
-    </span>
-    <div className="flex min-w-0 flex-1 flex-col gap-2">{children}</div>
-  </li>
-);
-
 /** One command to run in the Cloud Shell checkout of the runner repository. */
 export const CloudShellCommand: FC<{
+  // Null until the runner has said which version it is.
   href: string | null;
   command: string;
-  variant?: 'primary' | 'secondary';
-  note?: string;
-}> = ({ href, command, variant, note }) => {
+  // The command connects the runner: the page goes on once it is done.
+  connects?: boolean;
+  secret?: boolean;
+}> = ({ href, command, connects, secret }) => {
   const t = useTranslations('nodes');
+  if (!href) return <Hint>{t('gcp.noVersion')}</Hint>;
   return (
-    <ol className="flex flex-col gap-3 text-body-sm text-fg">
-      <Step number={1}>
-        <ExternalButton href={href} variant={variant}>
+    <Steps>
+      <>
+        <p>{t('gcp.open')}</p>
+        <ExternalButton href={href} variant={connects ? 'primary' : 'secondary'}>
           {t('gcp.openCloudShell')}
         </ExternalButton>
-        {note && <Hint>{note}</Hint>}
-      </Step>
-      <Step number={2}>
-        <p className="min-h-10 content-center">
-          {t.rich('gcp.signIn', {
-            code: (chunks) => <code className="font-mono text-code">{chunks}</code>,
-          })}
-        </p>
-        <CopyableRow value={command} />
-      </Step>
-    </ol>
+      </>
+      <p>{t.rich('gcp.signIn', RICH)}</p>
+      <>
+        <p>{t('gcp.run')}</p>
+        <CopyableRow value={command} breakable secret={secret} />
+      </>
+      <p>{t.rich('gcp.confirm', RICH)}</p>
+      {connects && <p>{t.rich('gcp.comeBack', RICH)}</p>}
+    </Steps>
   );
 };
 
@@ -122,8 +114,8 @@ export const GcpBootstrapCommand: FC<{
   href: string | null;
   base: string;
   consent: GcpConsentState;
-  variant?: 'primary' | 'secondary';
-  note?: string;
+  connects?: boolean;
+  secret?: boolean;
 }> = ({ base, consent, ...props }) => (
   <div className="flex flex-col gap-2">
     <CloudShellCommand command={gcpConsentCommand(base, consent)} {...props} />

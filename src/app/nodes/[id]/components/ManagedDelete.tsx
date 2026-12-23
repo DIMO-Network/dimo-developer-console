@@ -22,6 +22,7 @@ export const ManagedDelete: FC<{ node: Node }> = ({ node }) => {
       variant="destructive-ghost"
       title={t('delete.title', { id: node.id })}
       subtitle={t('delete.managed')}
+      confirmLabel={t('delete.button')}
       onConfirm={() => retire.mutateAsync()}
       errorText={(error) => errorText(error, 'retire')}
     />

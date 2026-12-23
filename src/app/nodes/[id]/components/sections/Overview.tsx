@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { NodeStatusChip } from '@/app/nodes/components/NodeStatusChip';
 import { ErrorLine, Hint, NodeSection } from '@/app/nodes/components/ui';
+import { useStateMessage } from '@/app/nodes/components/useStateMessage';
 import { Button } from '@/components/Button';
 import { FreshnessDot } from '@/components/FreshnessDot';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
@@ -44,8 +45,11 @@ export const Overview: FC<{ node: Node }> = ({ node }) => {
   const now = useMinuteClock();
   const runsOn = useRunsOn(node);
   // The banner above has a failed node's message, and the paused notice its own.
+  const stateMessage = useStateMessage();
   const message =
-    node.state !== 'failed' && !runnerPaused(node) ? node.stateMessage : undefined;
+    node.state !== 'failed' && !runnerPaused(node)
+      ? stateMessage(node.stateMessage)?.text
+      : undefined;
 
   return (
     <NodeSection title={t('detail.overview')}>

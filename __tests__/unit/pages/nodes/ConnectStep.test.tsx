@@ -4,23 +4,28 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
+import en from '../../../../messages/en/nodes.json';
 import { ConnectStep } from '@/app/nodes/[id]/components/ConnectStep';
 import {
   byoNode,
   connection,
+  createStackUrl,
   GCP_BASE,
   gcpNode,
   mockApi,
   refusal,
   renderWithQuery,
+  templateUrl,
+  updateStackUrl,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
+import { NodeLinkSettings } from '@/app/nodes/NodeLinkSettings';
 import { nodeKeys } from '@/hooks/queries/useNodes';
 import type { ConnectInfo, Node } from '@/types/node';
 
-const HOME =
-  'https://us-east-2.console.aws.amazon.com/cloudformation/home?region=us-east-2';
-const QUICK = `${HOME}#/stacks/create/review?stackName=dimo-node-acme-fleet&param_EnrollmentToken=t1`;
-const UPDATE = `${HOME}#/stacks/update/template?stackId=dimo-node-acme-fleet&param_JobSigningPublicKey=K3`;
+const NODE = { id: 'acme-fleet', region: 'us-east-2' };
+const QUICK = createStackUrl(NODE);
+const UPDATE = updateStackUrl(NODE);
 const shell = (branch: string, repo = 'dimo-node-runner') =>
   `https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=${encodeURIComponent(`https://github.com/DIMO-Network/${repo}`)}&cloudshell_git_branch=${branch}&show=terminal`;
 
@@ -51,7 +56,7 @@ const withLink = (node: Node, connect: ConnectInfo) => {
 const link = (name: string) => screen.getByRole('link', { name });
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const command = () => document.querySelector('.copyable-row p')!.textContent;
-const BAD_LINK = /This link doesn't look right/;
+const BAD_LINK = /can't confirm that the setup link leads to DIMO's setup/;
 
 afterAll(() => {
   global.fetch = originalFetch;
@@ -107,28 +112,80 @@ describe('connect', () => {
     await waitFor(() => expect(sent(CONNECT)).toHaveLength(2));
   });
 
-  it('says the AWS link carries a one-time token', () => {
+  it('explains the runner, the stack and the link, and every step in AWS in order', () => {
     withLink(pending(), { awsQuickCreateURL: QUICK });
-    expect(
-      screen.getByText(/carries a one-time setup token, valid for 24 hours/),
-    ).toBeInTheDocument();
+    const text = document.body.textContent!;
+    expect(text).toMatch(
+      /small DIMO program there, called the runner.*as a stack: a group of things.*dimo-node-acme-fleet.*works once, within 24 hours/s,
+    );
+    const steps = screen
+      .getAllByRole('listitem')
+      .map(({ textContent }) => textContent)
+      .filter((step) => /^\d\./.test(step!));
+    expect(steps).toHaveLength(9);
+    [
+      /sign in to the account this node should run in/,
+      /region at the top right.*us-east-2 \(Ohio\)/,
+      /Quick create stack.*must start with:https:\/\/dimo-node-public-us-east-2\.s3\.us-east-2\.amazonaws\.com\/runner\/If it starts with anything else, don't go on/,
+      /AdminPrincipalArn is empty.*restore a backup.*open IAM/,
+      /every other field as it is.*scroll down/,
+      /Capabilities.*I acknowledge/,
+      /Create stack/,
+      /CREATE_COMPLETE/,
+      /Come back to this page.*40 minutes/,
+    ].forEach((step, index) => expect(steps[index]).toMatch(step));
+  });
+
+  it('asks for no admin when the owner named one', () => {
+    const param_AdminPrincipalArn = 'arn:aws:iam::441023871190:role/Admin';
+    withLink(pending(), {
+      awsQuickCreateURL: createStackUrl(NODE, { param_AdminPrincipalArn }),
+    });
+    expect(screen.queryByText(whole(/AdminPrincipalArn/))).toBeNull();
+    expect(screen.getByText(/every other field as it is/)).toBeInTheDocument();
+  });
+
+  it('offers a new link when the first one led nowhere', async () => {
+    const OTHER = createStackUrl(NODE, { param_EnrollmentToken: 't2' });
+    const { sent } = mockApi({ [CONNECT]: { connect: { awsQuickCreateURL: OTHER } } });
+    withLink(pending(), { awsQuickCreateURL: QUICK });
+    expect(screen.getByText(whole(/ROLLBACK_COMPLETE or CREATE_FAILED/))).toBeVisible();
+    click('Get a new setup link');
+    await waitFor(() => expect(link('Open AWS console')).toHaveAttribute('href', OTHER));
+    expect(sent(CONNECT)).toHaveLength(1);
   });
 
   it('refuses a link that is not the AWS console', () => {
     withLink(pending(), { awsQuickCreateURL: 'https://evil.io/#/stacks/create/review' });
-    expect(screen.getByRole('button', { name: 'Open AWS console' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Open AWS console' })).toBeNull();
+    // A plain message, not a dead button or steps that lead nowhere.
+    expect(screen.queryByText('Open AWS console')).toBeNull();
+    expect(screen.queryByText(whole(/Quick create stack/))).toBeNull();
+    expect(screen.queryByText(/Waiting for the runner/)).toBeNull();
     expect(screen.getByText(BAD_LINK)).toHaveTextContent('developer-support@dimo.org');
     expect(document.body.innerHTML).not.toContain('evil.io');
+  });
+
+  it('takes a test template only where the server allows its bucket', () => {
+    const url = createStackUrl(NODE, {
+      templateURL: templateUrl('us-east-2', 'my-test'),
+    });
+    const { rerender } = withLink(pending(), { awsQuickCreateURL: url });
+    expect(screen.getByText(BAD_LINK)).toBeInTheDocument();
+    rerender(
+      <NodeLinkSettings testBucket="my-test">
+        <ConnectStep node={pending()} mode="connect" />
+      </NodeLinkSettings>,
+    );
+    expect(link('Open AWS console')).toHaveAttribute('href', url);
   });
 
   it('shows Open in Cloud Shell at the runner tag and the command to run inside it', () => {
     withLink(pendingGcp(), {
       gcpCloudShellURL: shell('runner-v2'),
-      gcpCloudShellCommand: `${GCP_BASE} -token t1`,
+      gcpCloudShellCommand: `${GCP_BASE} -enrollment-token t1`,
     });
     expect(link('Open in Cloud Shell')).toHaveAttribute('href', shell('runner-v2'));
-    expect(command()).toBe(`${GCP_BASE} -token t1`);
+    expect(command()).toBe(`${GCP_BASE} -enrollment-token t1`);
     expect(screen.getByText('gcloud auth login')).toBeInTheDocument();
     expect(
       screen.getByText(/delete not allowed; DIMO support access off/),
@@ -139,9 +196,10 @@ describe('connect', () => {
     undefined,
     'https://evil.io/cloudshell/editor',
     shell('runner-v2', 'dimo-node'),
-  ])('disables Open in Cloud Shell for %s', (gcpCloudShellURL) => {
+  ])('shows a message, not Open in Cloud Shell, for %s', (gcpCloudShellURL) => {
     withLink(pendingGcp(), { gcpCloudShellURL, gcpCloudShellCommand: GCP_BASE });
-    expect(screen.getByRole('button', { name: 'Open in Cloud Shell' })).toBeDisabled();
+    expect(screen.queryByText('Open in Cloud Shell')).toBeNull();
+    expect(document.querySelector('.copyable-row')).toBeNull();
     expect(screen.getByText(BAD_LINK)).toBeInTheDocument();
   });
 
@@ -168,7 +226,7 @@ describe('connect', () => {
   it('never mentions an external ID', () => {
     withLink(pending(), { awsQuickCreateURL: QUICK });
     expect(screen.queryByText(/external id/i)).toBeNull();
-    expect(screen.getByText(/capped by a permission boundary/)).toBeInTheDocument();
+    expect(screen.getByText(/which AWS calls a permission boundary/)).toBeInTheDocument();
   });
 });
 
@@ -197,16 +255,21 @@ describe('update', () => {
       UPDATE,
     );
     rerender(<ConnectStep node={outdated()} mode="update" />);
-    expect(screen.getByText(/^The next job needs a newer/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/^DIMO's next job on this node needs a newer/),
+    ).toBeInTheDocument();
     const stateMessage = 'update your connection: DIMO changed its job-signing key';
     rerender(<ConnectStep node={outdated({ stateMessage })} mode="update" />);
-    expect(screen.getByText(/changed the key that signs its jobs/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/changed the key it signs its jobs with/),
+    ).toBeInTheDocument();
   });
 
+  const withoutKey = UPDATE.replace(/&param_JobSigningPublicKey=[^&]*/, '');
   it.each([
     ['K1,K2', UPDATE, 'K1,K2'],
     [undefined, UPDATE, 'K3'],
-    [undefined, `${HOME}#/stacks/update/template?stackId=x`, null],
+    [undefined, withoutKey, null],
   ])(
     'shows the JobSigningPublicKey to paste beside the stack-update link: %s',
     async (jobSigningPublicKey, awsStackUpdateURL, shown) => {
@@ -291,10 +354,15 @@ describe('reconnect', () => {
     click('Get a new connection link');
     expect(await screen.findByRole('link', { name: 'Open AWS console' })).toHaveAttribute(
       'href',
-      QUICK,
+      UPDATE,
     );
-    expect(link('Update the stack')).toHaveAttribute('href', UPDATE);
     expect(command()).toBe('K3');
+    expect(screen.getByText(whole(/UPDATE_COMPLETE/))).toBeInTheDocument();
+    click('No, create it again');
+    expect(link('Open AWS console')).toHaveAttribute('href', QUICK);
+    expect(screen.getByText(whole(/CREATE_COMPLETE/))).toBeInTheDocument();
+    // The node runs: no deploy follows.
+    expect(document.body.textContent).not.toMatch(/40 minutes/);
     expect(writes()).toEqual([CONNECT]);
   });
 
@@ -306,8 +374,13 @@ describe('reconnect', () => {
     });
     renderWithQuery(<ConnectStep node={gone()} mode="reconnect" />);
     click('Get a new connection link');
-    await screen.findByRole('link', { name: 'Update the stack' });
-    expect(screen.queryByText(/create it again/)).toBeNull();
+    expect(await screen.findByRole('link', { name: 'Open AWS console' })).toHaveAttribute(
+      'href',
+      UPDATE,
+    );
+    expect(
+      screen.queryByRole('button', { name: en.connect.reconnect.create }),
+    ).toBeNull();
   });
 
   it('names the bound account', () => {

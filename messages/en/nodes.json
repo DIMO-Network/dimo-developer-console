@@ -55,17 +55,29 @@
   "byo": {
     "cloud": "Cloud",
     "beforeYouStart": "Before you start",
-    "prerequisitesAws": "Creates an EKS cluster with 5 to 10 t3.medium servers, a NAT gateway, a load balancer, a small Postgres database and storage volumes. You need an AWS account with no other DIMO node in it, a quota of 22 on-demand standard vCPUs and at least one concurrent CodeBuild build. Your cloud provider charges your account for what runs there.",
-    "prerequisitesGcp": "Creates a GKE cluster with 5 to 10 e2-standard-2 servers, a NAT gateway, a load balancer, a small Postgres database and storage volumes. You need a Google Cloud project just for this node. Your cloud provider charges your project for what runs there.",
     "awsAccount": "AWS account ID (optional)",
-    "awsAccountHelp": "If you set it, only this AWS account can connect the node. Set it if someone else runs the setup link for you.",
-    "adminArn": "Admin role or user ARN (optional)",
-    "adminArnHelp": "This IAM principal gets cluster-admin on the node, so you can run kubectl yourself.",
+    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you.",
+    "adminArn": "Admin role or user ARN (recommended)",
+    "adminArnHelp": "This is the AWS user or role that can open the node's Kubernetes cluster, the system that runs its software. Without it, you can't restore a backup or run the node without DIMO.",
     "gcpProject": "Project ID",
-    "gcpProjectHelp": "Use a project just for this node. Google Cloud has no permission boundaries, so the project is the boundary.",
+    "gcpProjectHelp": "The ID of the Google Cloud project for this node. Google Cloud shows it next to the project's name.",
     "hostname": "Hostname",
     "hostnameHelp": "A subdomain you control. Services answer at dq.{hostname}, din.{hostname} and so on.",
-    "hostnameDedicated": "Use a subdomain that nothing else uses. While the node exists, you can't issue your own DNS-validated certificates for it. The hostname, region and node name can't be changed later."
+    "hostnameDedicated": "Use a subdomain that nothing else uses. The hostname, region and node name can't be changed later. While the node exists, you can't get certificates of your own for this subdomain through DNS.",
+    "sets": {
+      "aws": "DIMO sets up servers, a database and storage in your AWS account. AWS charges you for them.",
+      "gcp": "DIMO sets up servers, a database and storage in your Google Cloud project. Google charges you for them."
+    },
+    "separate": {
+      "aws": "Use a separate AWS account with nothing else in it. DIMO's software can create and delete things there, so your other systems stay safe.",
+      "gcp": "Use a separate project with nothing else in it. DIMO's software can create and delete things there, so your other systems stay safe."
+    },
+    "limits": {
+      "aws": "AWS limits what a new account can run. Your node needs a limit of at least 22 vCPUs and one CodeBuild build at a time. Here is how to check, and how to ask AWS for more:",
+      "gcp": "Your node starts with 6 servers of the type e2-standard-2, and uses 3 to 10 in all. What to have ready:"
+    },
+    "duration": "Once your account is connected, the deploy takes about 40 minutes. You can leave the page while it runs.",
+    "adminArnFind": "To find the ARN, open IAM in the AWS console. Choose <b>Users</b> or <b>Roles</b>, then the one you use. The ARN is at the top of its page and starts with <code>arn:aws:iam::</code>."
   },
   "form": {
     "nodeId": "Node name",
@@ -75,6 +87,11 @@
     "notifyEmail": "Email for node notices",
     "notifyEmailHelp": "DIMO writes here when your node needs you: an expiring certificate, a lost connection, a finished delete, or a security advisory.",
     "deployNode": "Deploy node"
+  },
+  "create": {
+    "checking": "DIMO is taking longer than usual. Checking whether {id} was created. Keep this page open.",
+    "notCreated": "{id} was not created. Try again.",
+    "unknown": "DIMO isn't answering, so we can't tell whether {id} was created. Try again in a few minutes. This page looks for {id} first, so you won't get two nodes."
   },
   "wizard": {
     "newNode": "New node",
@@ -118,32 +135,36 @@
     "unlocks": "Connect unlocks once all three records are found.",
     "setupExpires": "DIMO removes a setup left unfinished for 14 days, and its name can't be used again."
   },
+  "runner": {
+    "what": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date."
+  },
   "connect": {
     "aws": {
-      "title": "Create the DIMO node stack",
-      "body": "Opens CloudFormation in your account with a ready-made stack, named {stackName}. It creates a deploy role that only works inside your account, a permission boundary, and a small runner that fetches signed jobs from DIMO.",
-      "tokenNote": "The link carries a one-time setup token, valid for 24 hours. It stays visible in the stack's parameters, but the stack uses it up within minutes and it can't be used again.",
-      "open": "Open AWS console"
+      "title": "Connect your AWS account",
+      "body": "DIMO never signs in to your AWS account. Instead, you create a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
+      "tokenNote": "The link works once, within 24 hours. Keep it to yourself: someone else could use it to connect their own account to your node.",
+      "open": "Open AWS console",
+      "stack": "AWS creates the runner as a stack: a group of things that you can update or delete together. This stack is named {stackName}."
     },
     "gcp": {
-      "title": "Run the setup script in Cloud Shell",
-      "openNote": "This opens DIMO's public node runner repository at the version your node needs."
+      "title": "Connect your Google Cloud project",
+      "body": "DIMO never signs in to your project. Instead, you run a script that creates a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
+      "tokenNote": "The command below works once, within 24 hours. Keep it to yourself: someone else could use it to connect their own project to your node."
     },
     "gcpConsentLater": "You can allow deleting and support access later, from the node page.",
     "newLinkIntro": "Your setup link isn't stored in this browser, or it has expired.",
     "newLink": "Get a new setup link",
-    "newLinkCancels": "This cancels any setup link you already opened. If a stack is being created from that link right now, wait for it to finish instead.",
-    "badLink": "This link doesn't look right, so it's not opened. Email {email}.",
+    "newLinkCancels": "This cancels any setup link you already opened. If AWS or Google is still working on that one, wait for it to finish instead.",
+    "badLink": "This page can't confirm that the setup link leads to DIMO's setup, so it isn't shown. Email {email}.",
     "waiting": "Waiting for the runner to check in…",
     "connected": "Connected",
-    "pasteKey": "If CloudFormation doesn't fill in JobSigningPublicKey, paste this value:",
     "update": {
       "title": "Update your connection",
-      "awsRelease": "Release {name} needs a newer version of the DIMO node stack. Updating shows you the IAM changes before you apply them.",
-      "awsNext": "The next job needs a newer version of the DIMO node stack. Updating shows you the IAM changes before you apply them.",
+      "awsRelease": "Release {name} needs a newer DIMO runner in your AWS account. You update it in AWS, which takes a few minutes. AWS shows you what changes before you apply it.",
+      "awsNext": "DIMO's next job on this node needs a newer DIMO runner in your AWS account. You update it in AWS, which takes a few minutes. AWS shows you what changes before you apply it.",
       "gcpRelease": "Release {name} needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
-      "gcpNext": "The next job needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
-      "keyAws": "DIMO changed the key that signs its jobs. Update the stack so your runner trusts the new one.",
+      "gcpNext": "DIMO's next job on this node needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
+      "keyAws": "DIMO changed the key it signs its jobs with. Update the runner in your AWS account so that it trusts the new one.",
       "keyGcp": "DIMO changed the key that signs its jobs. Run the setup script again so your runner trusts the new one."
     },
     "reconnect": {
@@ -152,32 +173,67 @@
       "neverSeen": "DIMO hasn't heard from the runner in your account.",
       "sameAccount": "Use the same {account}: DIMO accepts only the account this node is bound to.",
       "newLink": "Get a new connection link",
-      "recreate": "If you deleted the {stackName} stack, create it again:",
-      "updateStack": "If it still exists, update it:",
-      "openUpdate": "Update the stack",
-      "thenRetry": "Once your runner checks in, use the button below to try again."
+      "thenRetry": "Once your runner checks in, use the button below to try again.",
+      "which": "Is the stack {stackName} still in your AWS account?",
+      "update": "Yes, update it",
+      "create": "No, create it again"
     },
     "can": {
       "title": "What DIMO can and can't do",
-      "manage": "Create, update and delete this node's resources through a role that exists only inside your account.",
-      "boundary": "Every role the deploy creates is capped by a permission boundary that blocks reading secrets and data outside the node.",
-      "noKeys": "DIMO holds no keys and no access to your account. A runner in your account pulls jobs that DIMO signs, and checks every job and image before running it.",
-      "consent": "Deleting the node needs your consent in your own account: AllowDestroy on the stack, or -allow-destroy on the script.",
-      "removeAccess": "Remove access any time by deleting the stack (or running the script with -remove). DIMO can then no longer update or repair the node."
+      "manage": "DIMO creates, updates and deletes this node's parts through a role that exists only inside your account.",
+      "boundary": "Every role it creates has a limit, which AWS calls a permission boundary. It blocks reading secrets and data that don't belong to the node.",
+      "noKeys": "DIMO has no keys to your account and can't sign in to it. The runner fetches jobs that DIMO has signed, and checks each one before it runs.",
+      "consentAws": "DIMO can't delete the node until you allow it in your own account, with the stack's AllowDestroy setting.",
+      "consentGcp": "DIMO can't delete the node until you allow it in your own project, by adding <code>-allow-destroy</code> to the setup command.",
+      "removeAws": "You can end DIMO's access at any time by deleting the stack. DIMO can then no longer update or repair the node.",
+      "removeGcp": "You can end DIMO's access at any time by running the setup command with <code>-remove</code>. DIMO can then no longer update or repair the node."
     },
     "cancel": {
       "button": "Cancel setup",
       "title": "Cancel the setup of {id}?",
       "body": "DIMO removes this setup, and the name can't be used again. If you already created anything in your cloud account, delete it there."
+    },
+    "trouble": {
+      "title": "If something goes wrong",
+      "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, get a new setup link here and start again.",
+      "gcp": "If the script stops with an error, run the same command again. If it says that the token was used or has expired, get a new setup link here."
     }
+  },
+  "awsSteps": {
+    "open": "Open the AWS console. If AWS asks, sign in to the account this node should run in, as an administrator.",
+    "openSame": "Open the AWS console. If AWS asks, sign in to the account this node runs in, as an administrator.",
+    "region": "Check the region at the top right of the AWS page. It must be <b>{region}</b>.",
+    "filledIn": "You see a page named <b>Quick create stack</b>. DIMO has filled it in. Check the template address near the top. It must start with:",
+    "acknowledge": "Under <b>Capabilities</b>, tick the box that starts with <b>I acknowledge</b>. It lets AWS create the roles that the runner works with.",
+    "create": "Choose <b>Create stack</b>.",
+    "waitCreate": "Wait until the status says <b>CREATE_COMPLETE</b>. This takes a few minutes.",
+    "comeBack": "Come back to this page. It moves on by itself when the runner checks in. The deploy then takes about 40 minutes.",
+    "newTemplate": "You see the page that updates the stack. DIMO has filled in the new version. Check the template address. It must start with the text below. Then choose <b>Next</b>.",
+    "signingKey": "Find <b>JobSigningPublicKey</b>. If its value differs from the one below, paste this one in. Leave everything else as it is and choose <b>Next</b>.",
+    "keepSettings": "Leave the settings as they are and choose <b>Next</b>.",
+    "acknowledgeNext": "Under <b>Capabilities</b>, tick the box that starts with <b>I acknowledge</b>, and choose <b>Next</b>.",
+    "submit": "Choose <b>Submit</b>, and wait until the status says <b>UPDATE_COMPLETE</b>.",
+    "comeBackUpdate": "Come back to this page. It moves on by itself when the runner checks in.",
+    "openStack": "Open CloudFormation, the part of AWS that manages stacks. Sign in to the account this node runs in, and choose the stack <b>{stackName}</b>.",
+    "update": "Choose <b>Update</b>, then <b>Make a direct update</b>. Choose <b>Use existing template</b>, then <b>Next</b>.",
+    "set": "Set <b>{name}</b> to <b>{value}</b>. Leave everything else as it is and choose <b>Next</b>.",
+    "setCopied": "Paste this value into <b>{name}</b>. Leave everything else as it is and choose <b>Next</b>.",
+    "wrongTemplate": "If it starts with anything else, don't go on. Email {email}.",
+    "adminArn": "The field <b>AdminPrincipalArn</b> is empty. We recommend filling it in with the ARN of your own AWS user or role.",
+    "scrollDown": "Leave every other field as it is, and scroll down to the end."
   },
   "gcp": {
     "openCloudShell": "Open in Cloud Shell",
-    "signIn": "In the Cloud Shell terminal, sign in with <code>gcloud auth login</code>, then run:",
+    "signIn": "In the terminal, type <code>gcloud auth login</code> and press Enter. Answer <code>Y</code> if it asks whether to continue. Open the link it shows, sign in with the Google account that owns the project, and paste the code you get back into the terminal.",
     "consentSummary": "This command: delete {destroy, select, allowed {allowed} other {not allowed}}; DIMO support access {support, select, on {until {date}} other {off}}. The script turns off either permission the command leaves out.",
     "allowDestroy": "Allow DIMO to delete this node",
     "supportUntil": "Let DIMO support look at the node until",
-    "clearSupport": "Clear"
+    "clearSupport": "Clear",
+    "open": "Open Cloud Shell, a terminal that runs in your browser. It opens DIMO's public setup files. Google may ask you to confirm that.",
+    "run": "Copy this command, paste it into the terminal and press Enter:",
+    "confirm": "The script shows what it is about to do. If that looks right, type <code>y</code> and press Enter.",
+    "comeBack": "Wait for the line that starts with <b>Connected</b>. Then come back to this page. It moves on by itself when the runner checks in.",
+    "noVersion": "The steps for Cloud Shell show here once your runner has checked in."
   },
   "progress": {
     "title": {
@@ -203,7 +259,8 @@
       "title": "You can leave this page",
       "body": "The deploy keeps running. If a step fails, it shows here with what went wrong, and you can retry it.",
       "bodyDeleting": "The delete keeps running, and this page follows it."
-    }
+    },
+    "unavailable": "The progress didn't load. The work itself goes on, and this page keeps trying."
   },
   "failed": {
     "title": {
@@ -228,7 +285,16 @@
     "checkAgainDelete": "If nothing was deleted, a passing check puts the node back to running.",
     "runnerAway": "Your runner last checked in {time}. A retry starts only once it checks in again. Reconnect it above first.",
     "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
-    "help": "Stuck? Email {email} with the node's name."
+    "help": "Stuck? Email {email} with the node's name.",
+    "runsUnavailable": "What went wrong didn't load. This page keeps trying.",
+    "deleteStopped": "The delete stopped part way. Delete the node again to finish it."
+  },
+  "stateMessage": {
+    "capacity": "Waiting for AWS to allow this account more servers. DIMO tries again by itself.",
+    "capacityGivenUp": "AWS didn't allow this account more servers within 72 hours. Try again later.",
+    "noBuilds": "AWS doesn't let this account run CodeBuild builds yet, which the setup needs. Ask AWS to raise the CodeBuild limit for concurrent builds, then retry.",
+    "noAccount": "DIMO couldn't create the AWS account for this node.",
+    "closing": "AWS allows closing this account on {date}."
   },
   "detail": {
     "account": {
@@ -279,7 +345,7 @@
     "title": "Updates",
     "channel": "Release channel",
     "window": "Maintenance window",
-    "applyHelp": "Changed a setting in your stack or bootstrap command, such as RelayDids? Apply it to the node.",
+    "applyHelp": "Did you change a setting of your stack or setup command, such as RelayDids? Apply it to the node.",
     "apply": "Apply settings",
     "applied": "Applying your settings",
     "saved": "Saved"
@@ -310,8 +376,7 @@
     "intro": "DIMO has no standing access to your node. To let DIMO support look at it, grant read-only access until a time you choose. It can't read secrets or data, and it shows in your audit logs.",
     "gcpScope": "On Google Cloud, support gets DIMO's own read-only role, bound until the time you choose: the cluster, logs and the project's settings, but not the runner's jobs.",
     "until": "Allow access until the end of (UTC)",
-    "awsSteps": "Open the {stackName} stack → Update → Use current template → set SupportAccessUntil to this value → submit:",
-    "awsEnd": "To end it early, clear SupportAccessUntil.",
+    "awsEnd": "To end it early, do the same steps and leave SupportAccessUntil empty.",
     "grant": "Grant support access",
     "end": "End support access",
     "gcpRun": "Run this in your project for it to take effect:",
@@ -324,9 +389,9 @@
     "lastSeen": "Last seen {time}",
     "disconnected": "Disconnected",
     "notConnected": "Not connected",
-    "disconnectAws": "DIMO deploys and updates this node through a runner in your account. To remove it, delete the {stackName} stack. DIMO can then no longer update or repair the node, and it shows as disconnected here.",
-    "disconnectGcp": "DIMO deploys and updates this node through a runner in your project. To remove it, run the script with -remove. DIMO can then no longer update or repair the node, and it shows as disconnected here.",
-    "leave": "To take the node off DIMO for good, remove it from DIMO. It stops working, and its servers stay in your account."
+    "disconnectAws": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date. To end DIMO's access, delete the stack {stackName} in AWS. The node keeps running, but DIMO can no longer update or repair it, and it shows as disconnected here.",
+    "disconnectGcp": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date. To end DIMO's access, follow these steps. The node keeps running, but DIMO can no longer update or repair it, and it shows as disconnected here.",
+    "leave": "To leave DIMO for good, remove the node from DIMO. It stops working. Its servers stay in your account, and you keep paying for them, until you delete them."
   },
   "delete": {
     "button": "Delete node",
@@ -334,36 +399,39 @@
     "managed": "Your node keeps serving its APIs for 30 days after you delete it; export what you need through them. Then DIMO deletes the node and all its data and closes the AWS account it ran in. This can't be undone.",
     "section": "Delete node",
     "started": "The delete has started.",
-    "byoAws": "Removes the node and all its data from your AWS account. This can't be undone. DIMO can only delete it after you allow it in your account: update the {stackName} stack and set AllowDestroy to true. Until then your account refuses the delete and nothing is removed.",
-    "byoGcp": "Removes the node and all its data from your Google Cloud project. This can't be undone. DIMO can only delete it after you allow it in your project: run the script with -allow-destroy. Until then your project refuses the delete and nothing is removed.",
+    "byoAws": "This deletes the node and all its data from your AWS account. It can't be undone.",
+    "byoGcp": "This deletes the node and all its data from your Google Cloud project. It can't be undone.",
     "resumeFirst": "Resume your runner first. DIMO deletes the node through the runner in your account, and it is paused. The notice at the top of this page says how to resume it.",
     "reconnectFirst": "Reconnect your runner first. DIMO deletes the node through the runner in your account, which last checked in {time}.",
     "reconnectFirstNever": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it isn't checking in.",
     "reconnectAbove": "The top of this page says how to reconnect it.",
     "reconnectLater": "If you removed the stack or ran the script with -remove, this page offers a new connection as soon as the node shows as disconnected.",
     "refusedTitle": "Your account refused the delete",
-    "refusedBody": "AllowDestroy is off, so nothing was removed. Turn it on as described below, then press Delete node again."
+    "refusedBody": "AllowDestroy is off, so nothing was removed. Turn it on as described below, then press Delete node again.",
+    "allowFirstAws": "You have to allow it in AWS first. Until then your account refuses, and nothing is deleted.",
+    "allowFirstGcp": "You have to allow it in Google Cloud first. Tick the box and run the command. Until then your project refuses, and nothing is deleted.",
+    "allowed": "Your account allows DIMO to delete this node.",
+    "thenDelete": "Wait a minute, then come back here and choose <b>Delete node</b>."
   },
   "retire": {
     "button": "Remove from DIMO",
     "title": "Remove {id} from DIMO?",
-    "warningAws": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your AWS account. DIMO deletes nothing in your account; to remove the node and its data cleanly, use Delete node instead. This can't be undone.",
-    "warningGcp": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your Google Cloud project. DIMO deletes nothing in your project; to remove the node and its data cleanly, use Delete node instead. This can't be undone."
+    "warningAws": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your AWS account, and AWS keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
+    "warningGcp": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your Google Cloud project, and Google keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone."
   },
   "paused": {
     "title": "Runner paused by the account owner",
-    "body": "While it's paused, DIMO can't update, repair or delete this node, and updates wait. Resume it when you're done:",
-    "awsSteps": "Open the {stackName} stack → Update → Use current template → set RunnerPaused to false → submit.",
+    "body": "While it's paused, DIMO can't update, repair or delete this node. To resume it:",
     "openCloudFormation": "Open CloudFormation",
-    "why": "Pausing is how you run nodectl yourself: pause, run it, then resume. DIMO's runner never starts while you hold the lock."
+    "why": "You pause the runner to run nodectl, DIMO's command-line tool, yourself. Resume it when you're done."
   },
   "retired": {
     "managedTitle": "This node is deleted",
     "byoTitle": "This node is no longer on DIMO",
     "managed": "DIMO removed it and its data, and closed the AWS account it ran in. Its name can't be used again.",
     "byo": "Its addresses don't answer, and its name can't be used again.",
-    "leftoversAws": "If you removed it without deleting it first, its cluster, database, storage and runner are still in your AWS account, and your cloud provider still charges for them. Delete them there.",
-    "leftoversGcp": "If you removed it without deleting it first, its cluster, database, storage and runner are still in your Google Cloud project, and your cloud provider still charges for them. Delete them there. This command removes the runner:",
+    "leftoversAws": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your AWS account, and AWS still charges you for them. Delete them there.",
+    "leftoversGcp": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your Google Cloud project, and Google still charges you for them. Delete them there. These steps remove the runner:",
     "docs": "How to delete what is left"
   },
   "state": {
@@ -473,7 +541,10 @@
     "inProgress": "Already in progress.",
     "load": "Your nodes didn't load.",
     "stale": "Couldn't refresh, showing data from {time}.",
-    "save": "Your change wasn't saved. Try again."
+    "save": "Your change wasn't saved. Try again.",
+    "idYours": "You already have a node with this name. Open it from your list of nodes, or pick another name.",
+    "resumeFirst": "Your runner is paused by your account. Resume it, then try again.",
+    "deleteFirst": "A delete of this node stopped part way. Delete the node again to finish it."
   },
   "refusal": {
     "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",

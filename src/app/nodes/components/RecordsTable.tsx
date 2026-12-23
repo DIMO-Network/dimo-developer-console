@@ -2,6 +2,7 @@
 
 import React, { type FC, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
+import { BreakableText } from '@/components/BreakableText';
 import { Button } from '@/components/Button';
 import { CopyButton } from '@/components/CopyButton';
 import { Table } from '@/components/Table';
@@ -9,7 +10,7 @@ import type { IColumn } from '@/components/Table/Column';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { DnsRecord, HostnameState } from '@/types/node';
 import { RecordStatusChip } from './NodeStatusChip';
-import { NodeSection, Notice } from './ui';
+import { NodeSection, Notice, WithName } from './ui';
 
 interface Props {
   records: DnsRecord[];
@@ -44,7 +45,7 @@ const PURPOSES: string[] = ['ownership', 'traffic', 'certificate'];
 
 const Copyable = ({ value, label }: { value: string; label: string }) => (
   <span className="flex items-start gap-2">
-    <span className="min-w-0 break-all font-mono text-code">{value}</span>
+    <BreakableText text={value} className="font-mono text-code" />
     <CopyButton value={value} ariaLabel={label} className="shrink-0" />
   </span>
 );
@@ -114,15 +115,19 @@ export const RecordsTable: FC<Props> = ({
         statusColumn,
       ]
     : [
-        // Over the name on a phone, where the names and values need the width.
-        { ...type, className: 'hidden pr-4 md:table-cell' },
+        // All in one column where the card is narrow, whatever the window: the
+        // names and values need the width.
+        { ...type, className: 'hidden pr-4 @2xl:table-cell' },
         {
           name: 'name',
           label: t('records.columns.name'),
           className: 'pr-4',
           render: (record: DnsRecord) => (
             <span className="flex flex-col gap-1">
-              <span className="md:hidden">{typeText(record)}</span>
+              <span className="flex items-start justify-between gap-2 @2xl:hidden">
+                {typeText(record)}
+                {status(record)}
+              </span>
               <Copyable
                 value={record.name}
                 label={t('records.copyName', { type: record.type })}
@@ -130,29 +135,33 @@ export const RecordsTable: FC<Props> = ({
               <span className="break-normal text-label font-normal text-muted">
                 {purpose(record, 'purpose')}
               </span>
-              <span className="mt-1 md:hidden">{value(record)}</span>
+              <span className="mt-1 @2xl:hidden">{value(record)}</span>
             </span>
           ),
         },
         {
           name: 'value',
           label: t('records.columns.value'),
-          className: 'hidden pr-4 md:table-cell',
+          className: 'hidden pr-4 @2xl:table-cell',
           render: value,
         },
-        statusColumn,
+        { ...statusColumn, className: 'hidden @2xl:table-cell' },
       ];
 
   return (
     <>
       {hostnameState === 'moved' && (
-        <Notice title={t('records.moved.title', { hostname })}>
+        <Notice
+          title={
+            <WithName text={t('records.moved.title', { hostname })} name={hostname} />
+          }
+        >
           <p className="text-body-sm text-muted">{t('records.moved.body')}</p>
         </Notice>
       )}
       <NodeSection
         id={id}
-        title={t('records.title', { hostname })}
+        title={<WithName text={t('records.title', { hostname })} name={hostname} />}
         actions={
           <>
             <span className="text-label text-muted">
@@ -175,7 +184,7 @@ export const RecordsTable: FC<Props> = ({
         }
       >
         {intro}
-        <div className="-mx-4 -my-4">
+        <div className="@container -mx-4 -my-4 overflow-x-auto">
           <Table columns={columns} data={records} />
         </div>
         {children}

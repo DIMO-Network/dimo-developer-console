@@ -12,16 +12,16 @@ import {
   refusal,
   renderWithQuery,
   run,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { JobCommand, Node, RunWithEvents } from '@/types/node';
-import { ownerRun } from '@/utils/nodePolling';
 
 const originalFetch = global.fetch;
 const jobs = (node: Node) => `POST /api/nodes/${node.id}/jobs`;
 
 const show = (node: Node, runs: RunWithEvents[] = [], job: unknown = {}) => {
   const api = mockApi({ ...nodeRoutes(node, runs), [jobs(node)]: job });
-  const view = renderWithQuery(<FailedBanner node={node} lastRun={ownerRun(runs)} />);
+  const view = renderWithQuery(<FailedBanner node={node} runs={runs} />);
   return { ...api, ...view };
 };
 const failed = (command: RunWithEvents['command'], over: Partial<RunWithEvents> = {}) =>
@@ -55,7 +55,9 @@ describe('failure banner', () => {
     expect(await screen.findByText('Create failed at Issue certificates')).toBeVisible();
     expect(screen.getByText(message)).toBeVisible();
     expect(
-      screen.getByText("Stuck? Email developer-support@dimo.org with the node's name."),
+      screen.getByText(
+        whole("Stuck? Email developer-support@dimo.org with the node's name."),
+      ),
     ).toBeVisible();
   });
 
@@ -80,7 +82,7 @@ describe('failure banner', () => {
     const node = managedNode({ state: 'failed', release: null, stateMessage });
     const { sent } = show(node);
     expect(screen.getByText('Setup failed')).toBeVisible();
-    expect(screen.getByText(stateMessage)).toBeVisible();
+    expect(screen.getByText(en.stateMessage.noAccount)).toBeVisible();
     fireEvent.click(button('Retry')!);
     await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'create' }]));
   });
@@ -120,7 +122,7 @@ describe('failure banner', () => {
     const node = byoFailed({ stateMessage });
     const { sent } = show(node, [failed('create', { message })]);
     expect(screen.getByText(message)).toBeVisible();
-    expect(screen.getByText(stateMessage)).toBeVisible();
+    expect(screen.getByText(en.stateMessage.noBuilds)).toBeVisible();
     fireEvent.click(button('Retry')!);
     await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'create' }]));
   });
@@ -177,8 +179,10 @@ describe('failure banner', () => {
     async (_name, runs) => {
       const node = byoNode({ state: 'failed', stateMessage: STOPPED });
       const { sent, unmount } = show(node, runs);
-      expect(screen.getByRole('heading', { name: STOPPED })).toBeVisible();
-      expect(screen.getAllByText(STOPPED)).toHaveLength(1);
+      expect(
+        screen.getByRole('heading', { name: en.failed.deleteStopped }),
+      ).toBeVisible();
+      expect(screen.getAllByText(en.failed.deleteStopped)).toHaveLength(1);
       expect(screen.getByRole('link', { name: 'Delete again' })).toHaveAttribute(
         'href',
         '#delete-node',
@@ -283,8 +287,51 @@ describe('failure banner', () => {
     expect(button('Check again')).toBeEnabled();
   });
 
+  it('names what failed before a refused delete', async () => {
+    show(byoNode({ state: 'failed' }), [
+      run({
+        runId: '1b6f1c1e-7f0f-4a55-9d9b-0f0f5a1c2d3e',
+        command: 'destroy',
+        state: 'refused',
+        refusal: 'destroy-not-allowed',
+        queuedAt: '2026-12-20T00:00:00Z',
+      }),
+      failed('upgrade', {
+        queuedAt: '2026-12-19T00:00:00Z',
+        events: [{ state: 'failed', step: 'apply', time: '2026-12-19T00:05:00Z' }],
+      }),
+    ]);
+    expect(await screen.findByText('Update failed at Apply the update')).toBeVisible();
+    expect(screen.getByText('it broke')).toBeVisible();
+    expect(button('Retry update')).toBeEnabled();
+  });
+
+  it('offers no Retry on a paused node that never finished its create', () => {
+    show(byoFailed({ connection: connection({ paused: true }) }), [failed('create')]);
+    expect(screen.getByText('Create failed')).toBeVisible();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it("says when the reason didn't load, instead of that there is none", () => {
+    renderWithQuery(
+      <FailedBanner node={byoNode({ state: 'failed' })} runs={undefined} runsFailed />,
+    );
+    expect(screen.getByText(en.failed.runsUnavailable)).toBeVisible();
+    expect(screen.queryByText('No details yet.')).toBeNull();
+  });
+
   it.each([
     [refusal(409, 'wrong-state'), 'Already in progress.'],
+    [
+      refusal(409, 'wrong-state', { message: 'runner paused by the account owner' }),
+      en.errors.resumeFirst,
+    ],
+    [
+      refusal(409, 'wrong-state', {
+        message: 'the delete stopped part way; delete it again to finish',
+      }),
+      en.errors.deleteFirst,
+    ],
     [refusal(401, 'SESSION_EXPIRED'), 'Your session ended. Sign in again.'],
   ])('words a refused retry', async (answer, copy) => {
     show(byoFailed(), [failed('create')], answer);

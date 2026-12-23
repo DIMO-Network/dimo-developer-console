@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
+import en from '../../../../messages/en/nodes.json';
 import { DeployProgress } from '@/app/nodes/[id]/components/DeployProgress';
 import {
   byoNode,
@@ -12,8 +13,10 @@ import {
   mockApi,
   nodeRoutes,
   renderWithQuery,
+  refusal,
   run,
   RUN_ID,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { Node, RunWithEvents } from '@/types/node';
 
@@ -104,7 +107,7 @@ describe('deploy progress', () => {
     expect(
       await screen.findByText('Preparing an AWS account for your node'),
     ).toBeInTheDocument();
-    expect(screen.getByText(CAPACITY)).toBeInTheDocument();
+    expect(screen.getByText(en.stateMessage.capacity)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/DIMO is raising/);
   });
 
@@ -117,7 +120,9 @@ describe('deploy progress', () => {
         exportUntil: '2026-12-01T00:00:00Z',
       }),
     );
-    expect(await screen.findByText(stateMessage)).toBeInTheDocument();
+    expect(
+      await screen.findByText('AWS allows closing this account on January 4, 2027.'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Nothing more is needed from you. DIMO closes the account then.'),
     ).toBeInTheDocument();
@@ -128,7 +133,7 @@ describe('deploy progress', () => {
   it('shows a wait, not a failure, while node-control retries for AWS capacity', async () => {
     show(managedNode({ state: 'deploying', stateMessage: CAPACITY }), [capacityFailure]);
     expect(await screen.findByText('Waiting to try again')).toBeInTheDocument();
-    expect(screen.getByText(CAPACITY)).toBeInTheDocument();
+    expect(screen.getByText(en.stateMessage.capacity)).toBeInTheDocument();
     expect(screen.queryByText(/Create failed/)).toBeNull();
     expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
   });
@@ -149,7 +154,7 @@ describe('deploy progress', () => {
 
   it('a managed node with the same message asks for nothing', async () => {
     const { writes } = show(managedNode({ state: 'deploying', stateMessage: HELD }));
-    expect(await screen.findByText(HELD)).toBeInTheDocument();
+    expect(await screen.findByText(en.detail.managedUpdating)).toBeInTheDocument();
     expect(screen.queryByText('Update your connection')).toBeNull();
     expect(writes()).toEqual([]);
   });
@@ -189,6 +194,54 @@ describe('deploy progress', () => {
     }
   });
 
+  const RUNS = 'GET /api/nodes/acme-fleet/runs';
+  const RUN = `${RUNS}/${RUN_ID}`;
+
+  it.each([
+    ['the list of runs', RUNS],
+    ['the run', RUN],
+  ])(
+    'says so when %s fails, and shows the progress by itself after',
+    async (_n, route) => {
+      jest.useFakeTimers();
+      try {
+        const node = deploying();
+        const healthy = nodeRoutes(node, [operators]) as Record<string, unknown>;
+        let down = true;
+        show(node, [operators], {
+          [route]: () => (down ? refusal(502, 'unreachable') : healthy[route]),
+        });
+        await act(() => jest.advanceTimersByTimeAsync(20_000));
+        expect(screen.getByRole('alert')).toHaveTextContent(en.progress.unavailable);
+        expect(screen.queryByText('Waiting to start')).toBeNull();
+        down = false;
+        await act(() => jest.advanceTimersByTimeAsync(60_010));
+        expect(screen.getByText('Step 3 of 8')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    },
+  );
+
+  it('keeps the steps it had, marked as old, while the run fails to refresh', async () => {
+    jest.useFakeTimers();
+    try {
+      let down = false;
+      show(deploying(), [operators], {
+        [RUN]: () => (down ? refusal(502, 'unreachable') : operators),
+      });
+      await act(() => jest.advanceTimersByTimeAsync(20));
+      expect(screen.queryByText(/showing data from/)).toBeNull();
+      down = true;
+      await act(() => jest.advanceTimersByTimeAsync(3_010));
+      expect(screen.getByText('Step 3 of 8')).toBeInTheDocument();
+      expect(screen.getByText(/Couldn't refresh, showing data from/)).toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('offers Delete on a deploying managed node and retires it after confirming', async () => {
     const { writes } = show(managedNode({ state: 'deploying' }), [], {
       'POST /api/nodes/demo-lab/retire': {},
@@ -200,7 +253,7 @@ describe('deploy progress', () => {
       /serving its APIs.*export what you need through them/,
     );
     expect(dialog).toHaveTextContent(/closes the AWS account/);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete node' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(writes()).toEqual(['POST /api/nodes/demo-lab/retire']);
   });
@@ -226,12 +279,12 @@ describe('deploy progress', () => {
       screen.getByRole('button', { name: 'Not your account? Remove from DIMO' }),
     );
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Your node will stop working.');
-    expect(dialog).toHaveTextContent('acme-fleet.node-delegation.net');
-    expect(dialog).not.toHaveTextContent('edge.acme-fleet');
+    expect(dialog).toHaveTextContent('Your node stops working: its addresses under');
+    // DIMO's own plumbing is none of the owner's business.
+    expect(dialog).not.toHaveTextContent('node-delegation.net');
     expect(document.body.textContent).not.toMatch(/dimonodes\.net/);
     expect(writes()).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove from DIMO' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
     expect(writes()).toEqual(['POST /api/nodes/acme-fleet/retire']);
   });
@@ -245,9 +298,9 @@ describe('deploy progress', () => {
 
   it('View records shows the names and values', () => {
     show(deploying());
-    expect(screen.queryByText('_dimo-verify.nodes.acme.com')).toBeNull();
+    expect(screen.queryByText(whole('_dimo-verify.nodes.acme.com'))).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'View records' }));
-    expect(screen.getByText('_dimo-verify.nodes.acme.com')).toBeInTheDocument();
+    expect(screen.getByText(whole('_dimo-verify.nodes.acme.com'))).toBeInTheDocument();
   });
 
   it('never mentions dimo.xyz, Cloudflare or the BYO domain on a managed node', async () => {

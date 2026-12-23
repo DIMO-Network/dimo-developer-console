@@ -1,12 +1,20 @@
 'use client';
 
-import React, { type FC, type PropsWithChildren, type ReactNode } from 'react';
+import React, {
+  Children,
+  Fragment,
+  type FC,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import classNames from 'classnames';
 import { useTranslations } from 'next-intl';
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import '@/components/Button/Button.css';
+import { BreakableText } from '@/components/BreakableText';
 import { WarningAmberIcon } from '@/components/Icons';
 import { StepTracker } from '@/components/StepTracker';
+import { SUPPORT_EMAIL } from './docs';
 import { NodeBreadcrumbs } from './NodeBreadcrumbs';
 
 // The section card of the license details page.
@@ -63,29 +71,84 @@ export const ErrorLine: FC<PropsWithChildren> = ({ children }) => (
   </p>
 );
 
-/** Opens another site in a new tab, as a button. Disabled when the link isn't one we trust. */
+// The longest piece that fits a line on a phone.
+const FITS = 32;
+
+/**
+ * A name inside a sentence. A piece that may break is a box of its own, after
+ * which the next line could start with the sentence's full stop, so only one
+ * that has to be is.
+ */
+const Name: FC<{ text: string }> = ({ text }) => (
+  <BreakableText
+    text={text}
+    long={text.split(/[\s.]/).some(({ length }) => length > FITS) ? 'break' : 'scroll'}
+  />
+);
+
+/**
+ * Tags a message can hold: a name to look for on another site, or something to
+ * type. Neither breaks at a hyphen.
+ */
+export const RICH = {
+  b: (chunks: ReactNode) => (
+    <strong className="font-semibold text-ink">
+      <Name text={[chunks].flat().join('')} />
+    </strong>
+  ),
+  code: (chunks: ReactNode) => (
+    <code className="whitespace-nowrap font-mono text-code">{chunks}</code>
+  ),
+};
+
+/** What to do, in order. */
+export const Steps: FC<PropsWithChildren> = ({ children }) => (
+  <ol className="flex flex-col gap-4 text-body-sm text-fg">
+    {Children.toArray(children).map((step, index) => (
+      <li key={index} className="flex gap-3">
+        <span aria-hidden="true" className="w-5 shrink-0 text-right text-muted">
+          {index + 1}.
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">{step}</div>
+      </li>
+    ))}
+  </ol>
+);
+
+/**
+ * Opens another site in a new tab, as a button. Only for a checked link: one
+ * that was refused gets a message in its place, never a dead button.
+ */
 export const ExternalButton: FC<
-  PropsWithChildren<{ href: string | null; variant?: 'primary' | 'secondary' }>
-> = ({ href, variant = 'secondary', children }) => {
-  const content = (
-    <>
-      {children}
-      <ArrowTopRightOnSquareIcon aria-hidden="true" className="size-4 shrink-0" />
-    </>
-  );
-  return href ? (
-    <a
-      className={classNames('button', variant, 'w-fit')}
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {content}
-    </a>
-  ) : (
-    <button type="button" disabled className={classNames('button', variant, 'w-fit')}>
-      {content}
-    </button>
+  PropsWithChildren<{
+    href: string;
+    variant?: 'primary' | 'secondary';
+    // Whoever has the link can use it: Session Replay, which records a link's
+    // address, leaves the whole button out.
+    secret?: boolean;
+  }>
+> = ({ href, variant = 'secondary', secret = false, children }) => (
+  <a
+    className={classNames('button', variant, 'w-fit', secret && 'sentry-block')}
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    {children}
+    <ArrowTopRightOnSquareIcon aria-hidden="true" className="size-4 shrink-0" />
+  </a>
+);
+
+/** In place of a link or a command that node-control sent and the page refused. */
+export const BadLink: FC = () => {
+  const t = useTranslations('nodes');
+  return (
+    <ErrorLine>
+      <WithName
+        text={t('connect.badLink', { email: SUPPORT_EMAIL })}
+        name={SUPPORT_EMAIL}
+      />
+    </ErrorLine>
   );
 };
 
@@ -141,3 +204,12 @@ export const Verbatim: FC<{ text: string }> = ({ text }) => (
     {text}
   </p>
 );
+
+/** A sentence with a host, a stack or an email in it, which wraps at its dots only. */
+export const WithName: FC<{ text: string; name: string }> = ({ text, name }) =>
+  text.split(name).map((part, index) => (
+    <Fragment key={index}>
+      {index > 0 && <Name text={name} />}
+      {part}
+    </Fragment>
+  ));

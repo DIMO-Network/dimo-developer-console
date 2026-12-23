@@ -33,6 +33,8 @@ const WRONG_STATE_KEYS = {
   'destroy:not-connected': 'errors.reconnectFirst',
   'destroy:paused': 'errors.runnerPaused',
   'destroy:busy': 'errors.busy',
+  'job:paused': 'errors.resumeFirst',
+  'job:delete-stopped': 'errors.deleteFirst',
   'retire': 'errors.cantRemove',
   'connect': 'errors.noConnectNeeded',
   'records-check': 'errors.recordsDone',
@@ -65,6 +67,13 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
     switch (action) {
       case 'destroy':
         return WRONG_STATE_KEYS[`destroy:${destroyRefusalReason(err) ?? 'busy'}`];
+      case 'job': {
+        const message = err.upstreamMessage ?? '';
+        if (message.includes('runner paused')) return WRONG_STATE_KEYS['job:paused'];
+        return message.includes('delete stopped')
+          ? WRONG_STATE_KEYS['job:delete-stopped']
+          : ERROR_KEYS['wrong-state'];
+      }
       case 'retire':
       case 'connect':
       case 'records-check':

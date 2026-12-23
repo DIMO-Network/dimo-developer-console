@@ -1,32 +1,30 @@
 'use client';
 
-import React, { useEffect, type FC, type PropsWithChildren } from 'react';
+import React, { useEffect, useState, type FC } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { Spinner } from '@/app/nodes/components/Spinner';
 import { BYO_STEPS } from '@/app/nodes/components/steps';
 import {
+  BadLink,
   Body,
   ErrorLine,
-  ExternalButton,
   Hint,
   NodeSection,
+  RICH,
+  WithName,
   WizardLayout,
 } from '@/app/nodes/components/ui';
 import { useAccountName } from '@/app/nodes/components/useAccountName';
+import { useSafeAwsUrl } from '@/app/nodes/NodeLinkSettings';
 import { Button } from '@/components/Button';
-import { CopyableRow } from '@/components/CopyableRow';
 import { CheckIcon } from '@/components/Icons';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { useConnectInfo } from '@/hooks/queries/useNodes';
 import { useReconnect } from '@/hooks/useNodeActions';
 import type { ConnectInfo, Node } from '@/types/node';
-import {
-  keyRotation,
-  pasteSigningKey,
-  safeAwsConsoleUrl,
-  safeCloudShellUrl,
-} from '@/utils/nodeLinks';
+import { keyRotation, pasteSigningKey, safeCloudShellUrl } from '@/utils/nodeLinks';
+import { CreateStackSteps, stackNameOf, UpdateStackSteps } from './AwsSteps';
 import { CancelSetup } from './CancelSetup';
 import { GcpBootstrapCommand, GcpConsentControls } from './GcpConsent';
 import { useGcpConsent, type GcpConsentControl } from './useGcpConsent';
@@ -56,46 +54,25 @@ interface ModeProps {
   control: GcpConsentControl;
 }
 
-const stackNameOf = (node: Node) => node.aws?.stackName ?? `dimo-node-${node.id}`;
-
-const BadLink = () => {
-  const t = useTranslations('nodes');
-  return <ErrorLine>{t('connect.badLink', { email: SUPPORT_EMAIL })}</ErrorLine>;
-};
-
-/** The key to paste if CloudFormation leaves it empty. */
-const PasteKey: FC<{ connect: ConnectInfo }> = ({ connect }) => {
-  const t = useTranslations('nodes');
-  const key = pasteSigningKey(connect);
-  if (!key) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <Body>{t('connect.pasteKey')}</Body>
-      <CopyableRow value={key} />
-    </div>
-  );
-};
-
 /** The script, with the consents to choose where the runner already had some. */
 const GcpConnect: FC<{
   connect: ConnectInfo;
   control: GcpConsentControl;
   withControls?: boolean;
 }> = ({ connect, control, withControls }) => {
-  const t = useTranslations('nodes');
   const href = safeCloudShellUrl(connect.gcpCloudShellURL);
+  if (!href || !connect.gcpCloudShellCommand) return <BadLink />;
   return (
     <>
       {withControls && <GcpConsentControls {...control} />}
-      {!href && <BadLink />}
-      {connect.gcpCloudShellCommand && (
-        <GcpBootstrapCommand
-          href={href}
-          base={connect.gcpCloudShellCommand}
-          consent={control.consent}
-          note={t('connect.gcp.openNote')}
-        />
-      )}
+      <GcpBootstrapCommand
+        href={href}
+        base={connect.gcpCloudShellCommand}
+        consent={control.consent}
+        connects
+        // It carries the enrollment token when one was made.
+        secret
+      />
     </>
   );
 };
@@ -120,11 +97,13 @@ const RetryLine: FC<{ error: unknown; onRetry: () => void }> = ({ error, onRetry
 const NewLink: FC<{
   label: string;
   reconnect: ReturnType<typeof useReconnect>;
-}> = ({ label, reconnect }) =>
+  variant?: 'primary' | 'secondary';
+}> = ({ label, reconnect, variant = 'primary' }) =>
   reconnect.error ? (
     <RetryLine error={reconnect.error} onRetry={() => reconnect.mutate()} />
   ) : (
     <Button
+      variant={variant}
       className="w-fit"
       loading={reconnect.isPending}
       onClick={() => reconnect.mutate()}
@@ -139,7 +118,10 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
   const reconnect = useReconnect(node.id);
   const connect = info?.connect;
   const gcp = node.cloud === 'gcp';
-  const awsUrl = safeAwsConsoleUrl(connect?.awsQuickCreateURL);
+  const awsUrl = useSafeAwsUrl(node)('create', connect?.awsQuickCreateURL);
+  // node-control sent a link this page won't show: nothing here can go on.
+  const refused =
+    !!connect && !(gcp ? safeCloudShellUrl(connect.gcpCloudShellURL) : awsUrl);
 
   return (
     <WizardLayout
@@ -149,11 +131,15 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
       current={3}
     >
       <NodeSection title={gcp ? t('connect.gcp.title') : t('connect.aws.title')}>
-        <Body>
-          {gcp
-            ? t('byo.gcpProjectHelp')
-            : t('connect.aws.body', { stackName: stackNameOf(node) })}
-        </Body>
+        <Body>{gcp ? t('connect.gcp.body') : t('connect.aws.body')}</Body>
+        {!gcp && (
+          <Body>
+            <WithName
+              text={t('connect.aws.stack', { stackName: stackNameOf(node) })}
+              name={stackNameOf(node)}
+            />
+          </Body>
+        )}
         {!connect ? (
           <div className="flex flex-col gap-3">
             <Body>{t('connect.newLinkIntro')}</Body>
@@ -162,32 +148,47 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
           </div>
         ) : gcp ? (
           <>
+            <Hint>{t('connect.gcp.tokenNote')}</Hint>
             <GcpConnect connect={connect} control={control} />
             <Hint>{t('connect.gcpConsentLater')}</Hint>
           </>
-        ) : (
+        ) : awsUrl ? (
           <>
             <Hint>{t('connect.aws.tokenNote')}</Hint>
-            <ExternalButton href={awsUrl} variant="primary">
-              {t('connect.aws.open')}
-            </ExternalButton>
-            {!awsUrl && <BadLink />}
+            <CreateStackSteps node={node} href={awsUrl} />
           </>
+        ) : (
+          <BadLink />
         )}
-        <p role="status" className="flex items-center gap-2 text-body-sm text-fg">
-          {node.connection.state === 'connected' ? (
-            <>
-              <CheckIcon />
-              {t('connect.connected')}
-            </>
-          ) : (
-            <>
-              <Spinner />
-              {t('connect.waiting')}
-            </>
-          )}
-        </p>
+        {!refused && (
+          <p role="status" className="flex items-center gap-2 text-body-sm text-fg">
+            {node.connection.state === 'connected' ? (
+              <>
+                <CheckIcon />
+                {t('connect.connected')}
+              </>
+            ) : (
+              <>
+                <Spinner />
+                {t('connect.waiting')}
+              </>
+            )}
+          </p>
+        )}
       </NodeSection>
+      {connect && !refused && (
+        <NodeSection title={t('connect.trouble.title')}>
+          <Body>
+            {gcp ? t('connect.trouble.gcp') : t.rich('connect.trouble.aws', RICH)}
+          </Body>
+          <NewLink
+            label={t('connect.newLink')}
+            reconnect={reconnect}
+            variant="secondary"
+          />
+          <Hint>{t('connect.newLinkCancels')}</Hint>
+        </NodeSection>
+      )}
       <WhatDimoCanDo cloud={node.cloud} />
       <Hint>{t('records.setupExpires')}</Hint>
       <CancelSetup id={node.id} />
@@ -214,11 +215,12 @@ const Update: FC<ModeProps> = ({ node, control }) => {
 
   const gcp = node.cloud === 'gcp';
   const connect = data?.connect;
-  const awsUrl = safeAwsConsoleUrl(connect?.awsStackUpdateURL);
+  const awsUrl = useSafeAwsUrl(node)('update', connect?.awsStackUpdateURL);
 
   return (
     <NodeSection title={t('connect.update.title')}>
       <Body>{t(updateReason(node), { name: node.availableRelease?.name ?? '' })}</Body>
+      <Hint>{t('runner.what')}</Hint>
       {error && <RetryLine error={error} onRetry={() => mutate()} />}
       {isPending && (
         <p role="status" className="flex">
@@ -228,14 +230,14 @@ const Update: FC<ModeProps> = ({ node, control }) => {
       {connect &&
         (gcp ? (
           <GcpConnect connect={connect} control={control} withControls />
+        ) : awsUrl ? (
+          <UpdateStackSteps
+            node={node}
+            href={awsUrl}
+            signingKey={pasteSigningKey(connect)}
+          />
         ) : (
-          <>
-            <ExternalButton href={awsUrl} variant="primary">
-              {t('connect.aws.open')}
-            </ExternalButton>
-            {!awsUrl && <BadLink />}
-            <PasteKey connect={connect} />
-          </>
+          <BadLink />
         ))}
     </NodeSection>
   );
@@ -264,6 +266,7 @@ const Reconnect: FC<ModeProps> = ({ node, control }) => {
             : t('connect.reconnect.neverSeen')}{' '}
           {account && t('connect.reconnect.sameAccount', { account })}
         </Body>
+        <Hint>{t('runner.what')}</Hint>
         {connect ? (
           <ReconnectLinks node={node} connect={connect} control={control} />
         ) : (
@@ -282,39 +285,44 @@ const ReconnectLinks: FC<ModeProps & { connect: ConnectInfo }> = ({
   control,
 }) => {
   const t = useTranslations('nodes');
+  const safeUrl = useSafeAwsUrl(node);
+  const [chosen, setChosen] = useState<'update' | 'create'>('update');
   if (node.cloud === 'gcp') {
     return <GcpConnect connect={connect} control={control} withControls />;
   }
-  const createUrl = safeAwsConsoleUrl(connect.awsQuickCreateURL);
-  const updateUrl = safeAwsConsoleUrl(connect.awsStackUpdateURL);
-  if (!createUrl && !updateUrl) return <BadLink />;
+  const urls = {
+    update: safeUrl('update', connect.awsStackUpdateURL),
+    create: safeUrl('create', connect.awsQuickCreateURL),
+  };
+  const offered = (['update', 'create'] as const).filter((way) => urls[way]);
+  if (!offered.length) return <BadLink />;
+  // The owner knows whether the stack is still there; DIMO doesn't.
+  const way = offered.includes(chosen) ? chosen : offered[0];
+  const href = urls[way]!;
+  const question = t('connect.reconnect.which', { stackName: stackNameOf(node) });
   return (
     <>
-      {createUrl && (
-        <Choice text={t('connect.reconnect.recreate', { stackName: stackNameOf(node) })}>
-          <ExternalButton href={createUrl} variant="primary">
-            {t('connect.aws.open')}
-          </ExternalButton>
-        </Choice>
-      )}
-      {updateUrl && (
-        <Choice text={t('connect.reconnect.updateStack')}>
-          <ExternalButton href={updateUrl}>
-            {t('connect.reconnect.openUpdate')}
-          </ExternalButton>
-          <PasteKey connect={connect} />
-        </Choice>
+      <div role="group" aria-label={question} className="flex flex-col gap-2">
+        <p className="text-body-sm text-fg">
+          <WithName text={question} name={stackNameOf(node)} />
+        </p>
+        <SegmentedControl
+          value={way}
+          onChange={setChosen}
+          options={offered.map((value) => ({
+            value,
+            label: t(`connect.reconnect.${value}`),
+          }))}
+        />
+      </div>
+      {way === 'update' ? (
+        <UpdateStackSteps node={node} href={href} signingKey={pasteSigningKey(connect)} />
+      ) : (
+        <CreateStackSteps node={node} href={href} again />
       )}
     </>
   );
 };
-
-const Choice: FC<PropsWithChildren<{ text: string }>> = ({ text, children }) => (
-  <div className="flex flex-col gap-2">
-    <p className="text-body-sm text-fg">{text}</p>
-    {children}
-  </div>
-);
 
 const WhatDimoCanDo: FC<{ cloud: Node['cloud'] }> = ({ cloud }) => {
   const t = useTranslations('nodes');
@@ -324,9 +332,19 @@ const WhatDimoCanDo: FC<{ cloud: Node['cloud'] }> = ({ cloud }) => {
         <li>{t('connect.can.manage')}</li>
         {cloud === 'aws' && <li>{t('connect.can.boundary')}</li>}
         <li>{t('connect.can.noKeys')}</li>
-        <li>{t('connect.can.consent')}</li>
+        <li>
+          {t.rich(
+            cloud === 'aws' ? 'connect.can.consentAws' : 'connect.can.consentGcp',
+            RICH,
+          )}
+        </li>
       </ul>
-      <Body>{t('connect.can.removeAccess')}</Body>
+      <Body>
+        {t.rich(
+          cloud === 'aws' ? 'connect.can.removeAws' : 'connect.can.removeGcp',
+          RICH,
+        )}
+      </Body>
     </NodeSection>
   );
 };

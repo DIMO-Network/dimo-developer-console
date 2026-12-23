@@ -2,15 +2,12 @@
 
 import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
-import { Body, ExternalButton, NodeSection } from '@/app/nodes/components/ui';
+import { Body, NodeSection, WithName } from '@/app/nodes/components/ui';
 import { StatusChip, type StatusTone } from '@/components/StatusChip/StatusChip';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node, NodeConnection } from '@/types/node';
-import {
-  cloudFormationStacksUrl,
-  cloudShellOpenUrl,
-  gcpRemoveCommand,
-} from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpRemoveCommand } from '@/utils/nodeLinks';
+import { OpenStack } from '../AwsSteps';
 import { CloudShellCommand } from '../GcpConsent';
 import { RemoveFromDimo } from '../RemoveFromDimo';
 
@@ -41,10 +38,13 @@ export const CloudAccess: FC<{ node: Node }> = ({ node }) => {
     >
       {node.aws && (
         <>
-          <Body>{t('cloudAccess.disconnectAws', { stackName: node.aws.stackName })}</Body>
-          <ExternalButton href={cloudFormationStacksUrl(node.region, node.aws.stackName)}>
-            {t('paused.openCloudFormation')}
-          </ExternalButton>
+          <Body>
+            <WithName
+              text={t('cloudAccess.disconnectAws', { stackName: node.aws.stackName })}
+              name={node.aws.stackName}
+            />
+          </Body>
+          <OpenStack node={node} />
         </>
       )}
       {node.gcp && (

@@ -20,7 +20,7 @@ interface Props {
  */
 export const BreakableText: FC<Props> = ({ text, long = 'scroll', className }) => (
   <span className={classNames('break-normal', className)}>
-    {(text.match(PIECES) ?? []).map((piece, index) =>
+    {(text.match(PIECES) ?? []).map((piece, index, { length }) =>
       /^\s/.test(piece) ? (
         piece
       ) : (
@@ -34,7 +34,8 @@ export const BreakableText: FC<Props> = ({ text, long = 'scroll', className }) =
           >
             {piece}
           </span>
-          <wbr />
+          {/* None at the end, where it would let a full stop start a line. */}
+          {index < length - 1 && <wbr />}
         </Fragment>
       ),
     )}

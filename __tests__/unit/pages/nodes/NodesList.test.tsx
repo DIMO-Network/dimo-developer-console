@@ -14,6 +14,7 @@ import {
   NO_PRICE,
   refusal,
   renderWithQuery,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 
 const northwind = byoNode({
@@ -45,15 +46,15 @@ describe('nodes list', () => {
       '/nodes/acme-fleet',
     );
     // Once in its column, once under the name for phones.
-    expect(screen.getAllByText('dq.nodes.northwind.io')).toHaveLength(2);
-    expect(screen.getAllByText('dq.demo-lab.dimonodes.net')).toHaveLength(2);
+    expect(screen.getAllByText(whole('dq.nodes.northwind.io'))).toHaveLength(2);
+    expect(screen.getAllByText(whole('dq.demo-lab.dimonodes.net'))).toHaveLength(2);
     // No services yet: the hostname it will answer at.
-    expect(screen.getAllByText('nodes.acme.com')).toHaveLength(2);
-    expect(screen.getAllByText('Running')).toHaveLength(2);
-    expect(screen.getByText('Deploying')).toBeInTheDocument();
+    expect(screen.getAllByText(whole('nodes.acme.com'))).toHaveLength(2);
+    expect(screen.getAllByText('Running')).toHaveLength(4);
+    expect(screen.getAllByText('Deploying')).toHaveLength(2);
     expect(screen.getAllByText('2026.12.18')).toHaveLength(2);
-    expect(screen.getAllByText('Your AWS account, us-east-2')).toHaveLength(2);
-    expect(screen.getByText('DIMO cloud, us-west-2')).toBeInTheDocument();
+    expect(screen.getAllByText(whole('Your AWS account, us-east-2'))).toHaveLength(2);
+    expect(screen.getByText(whole('DIMO cloud, us-west-2'))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Deploy a node' })).toHaveAttribute(
       'href',
       '/nodes/new',
@@ -62,7 +63,7 @@ describe('nodes list', () => {
 
   it('flags a node whose hostname moved', async () => {
     show([{ ...northwind, hostnameState: 'moved' }]);
-    expect(await screen.findByText('Records gone')).toBeInTheDocument();
+    expect(await screen.findAllByText('Records gone')).toHaveLength(2);
   });
 
   it('shows the empty state with Deploy a node', async () => {

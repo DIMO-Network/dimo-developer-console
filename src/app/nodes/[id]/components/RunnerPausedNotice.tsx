@@ -2,13 +2,10 @@
 
 import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
-import { Body, ExternalButton, Hint, Notice } from '@/app/nodes/components/ui';
+import { Body, Notice } from '@/app/nodes/components/ui';
 import type { Node } from '@/types/node';
-import {
-  cloudFormationStacksUrl,
-  cloudShellOpenUrl,
-  gcpResumeCommand,
-} from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpResumeCommand } from '@/utils/nodeLinks';
+import { StackSettingSteps } from './AwsSteps';
 import { CloudShellCommand } from './GcpConsent';
 
 /** The owner paused their runner: nothing happens on the node until they resume it. */
@@ -17,24 +14,17 @@ export const RunnerPausedNotice: FC<{ node: Node }> = ({ node }) => {
   const resume = node.gcp && gcpResumeCommand(node.gcp.project);
   return (
     <Notice title={t('paused.title')}>
+      <Body>
+        {t('runner.what')} {t('paused.why')}
+      </Body>
       <Body>{t('paused.body')}</Body>
-      {node.aws && (
-        <>
-          <p className="break-words text-body-sm text-fg">
-            {t('paused.awsSteps', { stackName: node.aws.stackName })}
-          </p>
-          <ExternalButton href={cloudFormationStacksUrl(node.region, node.aws.stackName)}>
-            {t('paused.openCloudFormation')}
-          </ExternalButton>
-        </>
-      )}
+      {node.aws && <StackSettingSteps node={node} name="RunnerPaused" value="false" />}
       {resume && (
         <CloudShellCommand
           href={cloudShellOpenUrl(node.templateVersion)}
           command={resume}
         />
       )}
-      <Hint>{t('paused.why')}</Hint>
     </Notice>
   );
 };

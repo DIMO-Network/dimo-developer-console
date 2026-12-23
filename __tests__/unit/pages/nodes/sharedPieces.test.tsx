@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import en from '../../../../messages/en/nodes.json';
+import { whole } from '@/app/nodes/__fixtures__/nodes';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import {
   HOSTNAME_TONE,
@@ -77,29 +78,31 @@ describe('status chips', () => {
 describe('RecordsTable', () => {
   it('shows the TXT ownership record with its value and Found', () => {
     table();
-    // Type and value: once in their column, once with the name for phones.
+    // Type, value and status: once in their column, once with the name for phones.
     expect(screen.getAllByText('TXT')).toHaveLength(2);
-    expect(screen.getByText(ownership.name)).toBeInTheDocument();
-    expect(screen.getAllByText(ownership.value)).toHaveLength(2);
+    expect(screen.getByText(whole(ownership.name))).toBeInTheDocument();
+    expect(screen.getAllByText(whole(ownership.value))).toHaveLength(2);
     expect(screen.getByText('Proves you own the domain')).toBeInTheDocument();
-    expect(screen.getByText('Found')).toBeInTheDocument();
+    expect(screen.getAllByText('Found')).toHaveLength(2);
   });
 
   it('shows Not found yet for a missing record', () => {
     table();
-    expect(screen.getByText('Not found yet')).toBeInTheDocument();
+    expect(screen.getAllByText('Not found yet')).toHaveLength(2);
   });
 
   it("shows node-control's note under the status", () => {
     const message = 'proxied by Cloudflare: turn proxying off';
     table({ records: [{ ...ownership, status: 'mismatch', message }] });
-    expect(screen.getByText('Wrong value')).toBeInTheDocument();
-    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(screen.getAllByText('Wrong value')).toHaveLength(2);
+    expect(screen.getAllByText(message)).toHaveLength(2);
   });
 
   it('shows the moved banner when hostnameState is moved', () => {
     table({ hostnameState: 'moved' });
-    expect(screen.getByText('The records for nodes.acme.com are gone')).toBeVisible();
+    expect(
+      screen.getByText(whole('The records for nodes.acme.com are gone')),
+    ).toBeVisible();
   });
 
   it('has no banner otherwise', () => {
@@ -118,7 +121,7 @@ describe('RecordsTable', () => {
     table({ compact: true });
     expect(screen.getByText('Ownership')).toBeInTheDocument();
     expect(screen.getByText('Certificate')).toBeInTheDocument();
-    expect(screen.queryByText(ownership.value)).toBeNull();
+    expect(screen.queryByText(whole(ownership.value))).toBeNull();
     expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
   });
 

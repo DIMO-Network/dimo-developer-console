@@ -9,6 +9,8 @@ interface Props {
   title: string;
   // What it does, read before the confirm button.
   subtitle: string;
+  // What the button in the modal does; "Confirm" when its title says enough.
+  confirmLabel?: string;
   variant?: ButtonVariant;
   // Rejects with the error to show; the modal closes when it resolves.
   onConfirm: () => Promise<unknown>;
@@ -21,6 +23,7 @@ export const ConfirmAction: FC<Props> = ({
   label,
   title,
   subtitle,
+  confirmLabel,
   variant = 'secondary',
   onConfirm,
   errorText,
@@ -57,6 +60,7 @@ export const ConfirmAction: FC<Props> = ({
         isOpen={open}
         title={title}
         subtitle={subtitle}
+        confirmLabel={confirmLabel}
         error={error}
         onConfirm={confirm}
         onCancel={() => setOpen(false)}

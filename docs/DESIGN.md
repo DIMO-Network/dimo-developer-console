@@ -541,10 +541,15 @@ step tracker at the right). `/nodes/[id]` is one page that follows the node's
 state: DNS records, connect, deploy progress, then the node itself as a stack of
 license-details section cards (`NodeSection` in `components/ui.tsx`). What the
 owner has to do sits above the first card: a `Notice` (the status tint, or
-`negative-soft` for a failure). On a phone the DNS record's type and value, and
-the list's address, sit under the name in place of their own columns.
-What node-control or a run said is shown as written, in a `font-mono text-code`
-well or a muted line; everything else is translated.
+`negative-soft` for a failure). In a narrow card the DNS record's type, value and status, and
+the list's address and status, sit under the name in place of their own columns.
+Addresses, DNS values and commands go through `BreakableText`: they wrap after a
+dot or between words, never inside one. What to do on another site is a numbered
+list (`Steps`), with that site's own names in bold. node-control's fixed messages
+are translated (`useStateMessage`); anything else it or a run said is shown as
+written, in a `font-mono text-code` well or a muted line. A link or a command
+that lets someone act on the node takes `secret`, which keeps it out of Session
+Replay.
 
 **Template editor** (`src/app/templates/**`, `src/components/TemplateEditor/**`;
 gated behind `NEXT_PUBLIC_TEMPLATE_EDITOR_ENABLED`): the page intro is

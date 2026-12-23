@@ -5,19 +5,11 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
 import { CUSTOMER_DOCS_URL } from '@/app/nodes/components/docs';
-import {
-  Body,
-  ExternalButton,
-  ExternalLink,
-  NodeSection,
-} from '@/app/nodes/components/ui';
+import { Body, ExternalLink, NodeSection } from '@/app/nodes/components/ui';
 import { useNodesAccess } from '@/hooks/queries/useNodes';
 import type { Node } from '@/types/node';
-import {
-  cloudFormationStacksUrl,
-  cloudShellOpenUrl,
-  gcpRemoveCommand,
-} from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpRemoveCommand } from '@/utils/nodeLinks';
+import { OpenStack } from './AwsSteps';
 import { CloudShellCommand } from './GcpConsent';
 
 /** The end of a node, and what its owner may still have to clean up. */
@@ -33,13 +25,7 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
           <Body>
             {t(node.cloud === 'gcp' ? 'retired.leftoversGcp' : 'retired.leftoversAws')}
           </Body>
-          {node.aws && (
-            <ExternalButton
-              href={cloudFormationStacksUrl(node.region, node.aws.stackName)}
-            >
-              {t('paused.openCloudFormation')}
-            </ExternalButton>
-          )}
+          {node.aws && <OpenStack node={node} />}
           {node.gcp && (
             <CloudShellCommand
               href={cloudShellOpenUrl(node.templateVersion)}

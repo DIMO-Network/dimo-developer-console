@@ -14,6 +14,7 @@ import {
   refusal,
   renderWithQuery,
   run,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { Node as DimoNode, NodeState, RunWithEvents } from '@/types/node';
 
@@ -36,7 +37,9 @@ describe('node page', () => {
         records: records('acme-fleet', 'nodes.acme.com', 'missing'),
       }),
     );
-    expect(await screen.findByText('DNS records for nodes.acme.com')).toBeInTheDocument();
+    expect(
+      await screen.findByText(whole('DNS records for nodes.acme.com')),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check now' })).toBeInTheDocument();
   });
 

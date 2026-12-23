@@ -55,17 +55,29 @@
   "byo": {
     "cloud": "雲端平台",
     "beforeYouStart": "開始之前",
-    "prerequisitesAws": "將建立一個包含5到10台t3.medium伺服器的EKS叢集、一個NAT閘道、一個負載平衡器、一個小型Postgres資料庫和儲存磁碟區。您需要一個沒有其他DIMO節點的AWS帳號、22個隨需標準vCPU的配額，以及至少一個CodeBuild並行建置。雲端供應商會就其中執行的資源向您的帳號收費。",
-    "prerequisitesGcp": "將建立一個包含5到10台e2-standard-2伺服器的GKE叢集、一個NAT閘道、一個負載平衡器、一個小型Postgres資料庫和儲存磁碟區。您需要一個僅供此節點使用的Google Cloud專案。雲端供應商會就其中執行的資源向您的專案收費。",
     "awsAccount": "AWS帳號ID（選填）",
-    "awsAccountHelp": "設定後，只有此AWS帳號可以連線該節點。如果由他人代您執行設定連結，請填寫此項。",
-    "adminArn": "管理員角色或使用者的ARN（選填）",
-    "adminArnHelp": "此IAM主體將取得該節點的cluster-admin權限，您可以自行執行kubectl。",
+    "awsAccountHelp": "您的AWS帳號的12位數字。填寫後，只有該帳號可以連線此節點。如果由他人代您完成AWS部分的操作，請填寫此項。",
+    "adminArn": "管理員角色或使用者的ARN（建議）",
+    "adminArnHelp": "這是可以開啟節點Kubernetes叢集（執行其軟體的系統）的AWS使用者或角色。如果不填寫，您將無法還原備份，也無法脫離DIMO自行執行節點。",
     "gcpProject": "專案ID",
-    "gcpProjectHelp": "請使用僅供此節點使用的專案。Google Cloud沒有許可界限，因此專案本身就是界限。",
+    "gcpProjectHelp": "用於此節點的Google Cloud專案的ID。Google Cloud會將其顯示在專案名稱旁邊。",
     "hostname": "主機名稱",
     "hostnameHelp": "您掌控的子網域。各項服務將在dq.{hostname}、din.{hostname}等位址回應。",
-    "hostnameDedicated": "請使用沒有其他用途的子網域。節點存在期間，您無法為其自行簽發透過DNS驗證的憑證。主機名稱、區域和節點名稱之後無法變更。"
+    "hostnameDedicated": "請使用沒有其他用途的子網域。主機名稱、區域和節點名稱之後無法變更。節點存在期間，您無法透過DNS為此子網域自行取得憑證。",
+    "sets": {
+      "aws": "DIMO會在您的AWS帳號中設定伺服器、資料庫和儲存空間。相關費用由AWS向您收取。",
+      "gcp": "DIMO會在您的Google Cloud專案中設定伺服器、資料庫和儲存空間。相關費用由Google向您收取。"
+    },
+    "separate": {
+      "aws": "請使用一個沒有其他內容的獨立AWS帳號。DIMO的軟體可以在其中建立和刪除資源，這樣您的其他系統不會受到影響。",
+      "gcp": "請使用一個沒有其他內容的獨立專案。DIMO的軟體可以在其中建立和刪除資源，這樣您的其他系統不會受到影響。"
+    },
+    "limits": {
+      "aws": "AWS會限制新帳號可執行的資源。您的節點需要至少22個vCPU的配額，以及同時執行一個CodeBuild建置的配額。查看方式以及如何向AWS申請提高配額，請見：",
+      "gcp": "您的節點以6台e2-standard-2類型的伺服器啟動，總數在3到10台之間。需要準備的項目："
+    },
+    "duration": "帳號連線後，部署大約需要40分鐘，期間您可以離開此頁面。",
+    "adminArnFind": "如需尋找ARN，請在AWS主控台中開啟IAM。選擇<b>Users</b>或<b>Roles</b>，再選擇您使用的那一個。ARN位於其頁面頂端，以<code>arn:aws:iam::</code>開頭。"
   },
   "form": {
     "nodeId": "節點名稱",
@@ -75,6 +87,11 @@
     "notifyEmail": "接收節點通知的電子郵件",
     "notifyEmailHelp": "當節點需要您留意時，DIMO會寄信到此信箱：憑證即將到期、連線中斷、刪除完成或安全性公告。",
     "deployNode": "部署節點"
+  },
+  "create": {
+    "checking": "DIMO的回應比平時慢。正在檢查{id}是否已建立。請保持此頁面開啟。",
+    "notCreated": "{id}未建立。請重試。",
+    "unknown": "DIMO沒有回應，因此無法確定{id}是否已建立。請幾分鐘後重試。此頁面會先尋找{id}，因此不會建立兩個節點。"
   },
   "wizard": {
     "newNode": "新增節點",
@@ -118,32 +135,36 @@
     "unlocks": "找到全部三筆記錄後即可進行連線。",
     "setupExpires": "設定若14天仍未完成，DIMO會將其移除，且該名稱無法再次使用。"
   },
+  "runner": {
+    "what": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。"
+  },
   "connect": {
     "aws": {
-      "title": "建立DIMO節點堆疊",
-      "body": "在您的帳號中開啟CloudFormation，並載入現成的堆疊{stackName}。它會建立一個僅在您帳號內有效的部署角色、一個許可界限，以及一個從DIMO取得已簽署工作的小型執行器。",
-      "tokenNote": "該連結帶有一次性設定權杖，有效期為24小時。它會一直顯示在堆疊參數中，但堆疊會在幾分鐘內將其用掉，之後無法再次使用。",
-      "open": "開啟AWS主控台"
+      "title": "連線您的AWS帳號",
+      "body": "DIMO不會登入您的AWS帳號。您需要在其中建立一個名為「執行器」的小型DIMO程式，由它設定您的節點並使其保持最新。",
+      "tokenNote": "該連結在24小時內有效，且只能使用一次。請勿分享：他人可能會用它將自己的帳號連線到您的節點。",
+      "open": "開啟AWS主控台",
+      "stack": "AWS會以「堆疊」（stack）的形式建立執行器：堆疊是一組可以一起更新或刪除的資源。此堆疊名為{stackName}。"
     },
     "gcp": {
-      "title": "在Cloud Shell中執行設定指令碼",
-      "openNote": "這會開啟DIMO公開的節點執行器儲存庫，並定位到您的節點所需的版本。"
+      "title": "連線您的Google Cloud專案",
+      "body": "DIMO不會登入您的專案。您需要執行一個指令碼，在其中建立一個名為「執行器」的小型DIMO程式，由它設定您的節點並使其保持最新。",
+      "tokenNote": "下方的命令在24小時內有效，且只能使用一次。請勿分享：他人可能會用它將自己的專案連線到您的節點。"
     },
     "gcpConsentLater": "您可以之後在節點頁面允許刪除和支援存取。",
     "newLinkIntro": "您的設定連結未儲存在此瀏覽器中，或已過期。",
     "newLink": "取得新的設定連結",
-    "newLinkCancels": "這會使您已開啟的所有設定連結失效。如果正在使用該連結建立堆疊，請等待其完成。",
-    "badLink": "此連結看起來不正確，因此未開啟。請寄信至{email}。",
+    "newLinkCancels": "這會使您已開啟的設定連結失效。如果AWS或Google仍在處理該連結，請等待其完成。",
+    "badLink": "此頁面無法確認設定連結是否指向DIMO的設定，因此未顯示。請寄信至{email}。",
     "waiting": "正在等待執行器回報…",
     "connected": "已連線",
-    "pasteKey": "如果CloudFormation沒有填入JobSigningPublicKey，請貼上此值：",
     "update": {
       "title": "更新您的連線",
-      "awsRelease": "版本{name}需要較新版本的DIMO節點堆疊。更新時，您可以在套用之前檢視IAM變更。",
-      "awsNext": "下一個工作需要較新版本的DIMO節點堆疊。更新時，您可以在套用之前檢視IAM變更。",
+      "awsRelease": "版本{name}需要您AWS帳號中較新版本的DIMO執行器。您可以在AWS中更新，只需幾分鐘。套用之前，AWS會顯示變更內容。",
+      "awsNext": "DIMO在此節點上的下一個工作需要您AWS帳號中較新版本的DIMO執行器。您可以在AWS中更新，只需幾分鐘。套用之前，AWS會顯示變更內容。",
       "gcpRelease": "版本{name}需要您專案中較新版本的DIMO執行器。請再次執行設定指令碼進行更新。",
-      "gcpNext": "下一個工作需要您專案中較新版本的DIMO執行器。請再次執行設定指令碼進行更新。",
-      "keyAws": "DIMO更換了用於簽署工作的金鑰。請更新堆疊，讓您的執行器信任新金鑰。",
+      "gcpNext": "DIMO在此節點上的下一個工作需要您專案中較新版本的DIMO執行器。請再次執行設定指令碼進行更新。",
+      "keyAws": "DIMO更換了用於簽署工作的金鑰。請更新您AWS帳號中的執行器，使其信任新金鑰。",
       "keyGcp": "DIMO更換了用於簽署工作的金鑰。請再次執行設定指令碼，讓您的執行器信任新金鑰。"
     },
     "reconnect": {
@@ -152,32 +173,67 @@
       "neverSeen": "DIMO尚未收到您帳號中執行器的訊息。",
       "sameAccount": "請使用同一個{account}：DIMO只接受與此節點繫結的帳號。",
       "newLink": "取得新的連線連結",
-      "recreate": "如果您刪除了堆疊{stackName}，請重新建立：",
-      "updateStack": "如果它仍然存在，請更新：",
-      "openUpdate": "更新堆疊",
-      "thenRetry": "執行器回報後，請使用下方的按鈕重試。"
+      "thenRetry": "執行器回報後，請使用下方的按鈕重試。",
+      "which": "堆疊{stackName}是否仍在您的AWS帳號中？",
+      "update": "是，更新它",
+      "create": "否，重新建立"
     },
     "can": {
       "title": "DIMO能做什麼、不能做什麼",
-      "manage": "透過僅存在於您帳號內的角色，建立、更新和刪除此節點的資源。",
-      "boundary": "部署建立的每個角色都受許可界限限制，無法讀取節點以外的機密資訊和資料。",
-      "noKeys": "DIMO不持有任何金鑰，也無法存取您的帳號。您帳號中的執行器會取得由DIMO簽署的工作，並在執行前檢查每個工作和映像檔。",
-      "consent": "刪除節點需要您在自己的帳號中表示同意：在堆疊中設定AllowDestroy，或在指令碼中使用-allow-destroy。",
-      "removeAccess": "您可以隨時透過刪除堆疊（或使用-remove執行指令碼）來移除存取權限。此後，DIMO將無法再更新或修復該節點。"
+      "manage": "DIMO透過僅存在於您帳號內的角色，建立、更新和刪除此節點的各個部分。",
+      "boundary": "它建立的每個角色都有一個限制，AWS稱之為「許可界限」。它會阻止讀取不屬於該節點的機密資訊和資料。",
+      "noKeys": "DIMO不持有您帳號的任何金鑰，也無法登入。執行器會取得由DIMO簽署的工作，並在執行前逐一檢查。",
+      "consentAws": "在您透過堆疊的AllowDestroy設定在自己的帳號中允許之前，DIMO無法刪除該節點。",
+      "consentGcp": "在您透過為設定命令加上<code>-allow-destroy</code>在自己的專案中允許之前，DIMO無法刪除該節點。",
+      "removeAws": "您可以隨時透過刪除堆疊來終止DIMO的存取。此後，DIMO將無法再更新或修復該節點。",
+      "removeGcp": "您可以隨時透過使用<code>-remove</code>執行設定命令來終止DIMO的存取。此後，DIMO將無法再更新或修復該節點。"
     },
     "cancel": {
       "button": "取消設定",
       "title": "要取消{id}的設定嗎？",
       "body": "DIMO會移除此設定，且該名稱無法再次使用。如果您已在雲端帳號中建立了任何內容，請在那裡將其刪除。"
+    },
+    "trouble": {
+      "title": "如果發生問題",
+      "aws": "如果AWS中的狀態顯示<b>ROLLBACK_COMPLETE</b>或<b>CREATE_FAILED</b>，則執行器未建立。請在AWS中刪除該堆疊，在此取得新的設定連結，然後重新開始。",
+      "gcp": "如果指令碼因錯誤停止，請再次執行同一命令。如果提示權杖已使用或已過期，請在此取得新的設定連結。"
     }
+  },
+  "awsSteps": {
+    "open": "開啟AWS主控台。如果AWS要求登入，請以管理員身分登入要執行此節點的帳號。",
+    "openSame": "開啟AWS主控台。如果AWS要求登入，請以管理員身分登入此節點所在的帳號。",
+    "region": "查看AWS頁面右上角的區域。它必須是<b>{region}</b>。",
+    "filledIn": "您會看到名為<b>Quick create stack</b>的頁面。DIMO已填寫完畢。請檢查靠近頂端的範本位址，它必須以下列內容開頭：",
+    "acknowledge": "在<b>Capabilities</b>下，勾選以<b>I acknowledge</b>開頭的核取方塊。這樣AWS才能建立執行器所需的角色。",
+    "create": "選擇<b>Create stack</b>。",
+    "waitCreate": "等待狀態變為<b>CREATE_COMPLETE</b>。這需要幾分鐘。",
+    "comeBack": "返回此頁面。執行器回報後，頁面會自動繼續。之後的部署大約需要40分鐘。",
+    "newTemplate": "您會看到更新堆疊的頁面。DIMO已填好新版本。請檢查範本位址，它必須以下方的內容開頭。然後選擇<b>Next</b>。",
+    "signingKey": "找到<b>JobSigningPublicKey</b>。如果其值與下方不同，請貼上下方的值。其他內容保持不變，然後選擇<b>Next</b>。",
+    "keepSettings": "保持設定不變，然後選擇<b>Next</b>。",
+    "acknowledgeNext": "在<b>Capabilities</b>下，勾選以<b>I acknowledge</b>開頭的核取方塊，然後選擇<b>Next</b>。",
+    "submit": "選擇<b>Submit</b>，然後等待狀態變為<b>UPDATE_COMPLETE</b>。",
+    "comeBackUpdate": "返回此頁面。執行器回報後，頁面會自動繼續。",
+    "openStack": "開啟CloudFormation，即AWS中管理堆疊的服務。登入此節點所在的帳號，然後選擇堆疊<b>{stackName}</b>。",
+    "update": "依序選擇<b>Update</b>和<b>Make a direct update</b>。然後依序選擇<b>Use existing template</b>和<b>Next</b>。",
+    "set": "將<b>{name}</b>設為<b>{value}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
+    "setCopied": "將此值貼到<b>{name}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
+    "wrongTemplate": "如果以其他內容開頭，請不要繼續，並寄信至{email}。",
+    "adminArn": "<b>AdminPrincipalArn</b>欄位為空。建議填寫您自己的AWS使用者或角色的ARN。",
+    "scrollDown": "其他欄位保持不變，向下捲動到底部。"
   },
   "gcp": {
     "openCloudShell": "在Cloud Shell中開啟",
-    "signIn": "在Cloud Shell終端機中，使用<code>gcloud auth login</code>登入，然後執行：",
+    "signIn": "在終端機中輸入<code>gcloud auth login</code>並按Enter。如果詢問是否繼續，請回答<code>Y</code>。開啟顯示的連結，使用擁有該專案的Google帳號登入，然後將取得的代碼貼回終端機。",
     "consentSummary": "此命令：刪除{destroy, select, allowed {已允許} other {不允許}}；DIMO支援存取{support, select, on {有效期至{date}} other {已關閉}}。命令中未包含的權限會被指令碼關閉。",
     "allowDestroy": "允許DIMO刪除此節點",
     "supportUntil": "允許DIMO支援人員檢視節點，截止日期",
-    "clearSupport": "清除"
+    "clearSupport": "清除",
+    "open": "開啟Cloud Shell，這是一個在瀏覽器中執行的終端機。它會開啟DIMO公開的設定檔案。Google可能會要求您確認。",
+    "run": "複製此命令，貼到終端機並按Enter：",
+    "confirm": "指令碼會顯示即將執行的操作。如果沒有問題，請輸入<code>y</code>並按Enter。",
+    "comeBack": "等待以<b>Connected</b>開頭的行出現，然後返回此頁面。執行器回報後，頁面會自動繼續。",
+    "noVersion": "執行器回報後，Cloud Shell的步驟會顯示在這裡。"
   },
   "progress": {
     "title": {
@@ -203,7 +259,8 @@
       "title": "您可以離開此頁面",
       "body": "部署會繼續進行。如果某個步驟失敗，這裡會顯示錯誤原因，您可以重試。",
       "bodyDeleting": "刪除會繼續進行，此頁面會顯示進度。"
-    }
+    },
+    "unavailable": "無法載入進度。工作本身仍在繼續，此頁面會不斷重試。"
   },
   "failed": {
     "title": {
@@ -228,7 +285,16 @@
     "checkAgainDelete": "如果沒有刪除任何內容，檢查通過後節點會恢復為執行中。",
     "runnerAway": "您的執行器上次回報是{time}。只有在它再次回報後，重試才會開始。請先在上方重新連線。",
     "runnerNeverSeen": "您的執行器沒有回報。只有在它回報後，重試才會開始。請先在上方重新連線。",
-    "help": "遇到困難？請將節點名稱寄至{email}。"
+    "help": "遇到困難？請將節點名稱寄至{email}。",
+    "runsUnavailable": "無法載入錯誤原因。此頁面會不斷重試。",
+    "deleteStopped": "刪除中途停止。請再次刪除該節點以完成操作。"
+  },
+  "stateMessage": {
+    "capacity": "正在等待AWS允許此帳號使用更多伺服器。DIMO會自動重試。",
+    "capacityGivenUp": "AWS未在72小時內允許此帳號使用更多伺服器。請稍後重試。",
+    "noBuilds": "AWS尚不允許此帳號執行設定所需的CodeBuild建置。請向AWS申請提高CodeBuild並行建置配額，然後重試。",
+    "noAccount": "DIMO無法為此節點建立AWS帳號。",
+    "closing": "AWS允許在{date}關閉此帳號。"
   },
   "detail": {
     "account": {
@@ -310,8 +376,7 @@
     "intro": "DIMO對您的節點沒有長期存取權限。如需DIMO支援人員檢視，請授予唯讀存取權限，並選擇截止時間。該權限無法讀取機密資訊或資料，並會記錄在您的稽核記錄中。",
     "gcpScope": "在Google Cloud上，支援人員會取得DIMO專用的唯讀角色，有效至您選擇的時間：可檢視叢集、記錄檔和專案設定，但不包括執行器的工作。",
     "until": "允許存取，截至當日結束（UTC）",
-    "awsSteps": "開啟堆疊{stackName} → Update → Use current template → 將SupportAccessUntil設為此值 → 提交：",
-    "awsEnd": "如需提前結束，請清空SupportAccessUntil。",
+    "awsEnd": "如需提前結束，請執行相同步驟，並將SupportAccessUntil留空。",
     "grant": "授予支援存取權限",
     "end": "結束支援存取",
     "gcpRun": "在您的專案中執行以下命令即可生效：",
@@ -324,9 +389,9 @@
     "lastSeen": "上次上線：{time}",
     "disconnected": "已中斷連線",
     "notConnected": "未連線",
-    "disconnectAws": "DIMO透過您帳號中的執行器部署和更新此節點。如需移除，請刪除堆疊{stackName}。此後，DIMO將無法再更新或修復該節點，這裡會顯示為已中斷連線。",
-    "disconnectGcp": "DIMO透過您專案中的執行器部署和更新此節點。如需移除，請使用-remove執行指令碼。此後，DIMO將無法再更新或修復該節點，這裡會顯示為已中斷連線。",
-    "leave": "如需讓節點徹底脫離DIMO，請將其從DIMO移除。節點會停止運作，其伺服器仍保留在您的帳號中。"
+    "disconnectAws": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。如需終止DIMO的存取，請在AWS中刪除堆疊{stackName}。節點會繼續執行，但DIMO將無法再更新或修復它，這裡會顯示為已中斷連線。",
+    "disconnectGcp": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。如需終止DIMO的存取，請按以下步驟操作。節點會繼續執行，但DIMO將無法再更新或修復它，這裡會顯示為已中斷連線。",
+    "leave": "如需徹底離開DIMO，請將節點從DIMO移除。節點會停止運作。在您刪除伺服器之前，它們會保留在您的帳號中，您仍需為其付費。"
   },
   "delete": {
     "button": "刪除節點",
@@ -334,36 +399,39 @@
     "managed": "刪除後，您的節點會繼續提供30天的API服務；請透過API匯出您需要的資料。之後，DIMO會刪除該節點及其所有資料，並關閉其所在的AWS帳號。此動作無法復原。",
     "section": "刪除節點",
     "started": "刪除已開始。",
-    "byoAws": "從您的AWS帳號中移除該節點及其所有資料。此動作無法復原。只有在您的帳號中允許後，DIMO才能刪除：請更新堆疊{stackName}，並將AllowDestroy設為true。在此之前，您的帳號會拒絕刪除，不會移除任何內容。",
-    "byoGcp": "從您的Google Cloud專案中移除該節點及其所有資料。此動作無法復原。只有在您的專案中允許後，DIMO才能刪除：請使用-allow-destroy執行指令碼。在此之前，您的專案會拒絕刪除，不會移除任何內容。",
+    "byoAws": "此動作會從您的AWS帳號中刪除該節點及其所有資料，且無法復原。",
+    "byoGcp": "此動作會從您的Google Cloud專案中刪除該節點及其所有資料，且無法復原。",
     "resumeFirst": "請先恢復您的執行器。DIMO透過您帳號中的執行器刪除節點，而它目前已暫停。恢復方式請見此頁面頂端的提示。",
     "reconnectFirst": "請先重新連線您的執行器。DIMO透過您帳號中的執行器刪除節點，而它上次回報是{time}。",
     "reconnectFirstNever": "請先重新連線您的執行器。DIMO透過您帳號中的執行器刪除節點，而它目前沒有回報。",
     "reconnectAbove": "重新連線的方式請見此頁面頂端。",
     "reconnectLater": "如果您移除了堆疊或使用-remove執行了指令碼，節點顯示為已中斷連線後，此頁面會提供新的連線。",
     "refusedTitle": "您的帳號拒絕了刪除",
-    "refusedBody": "AllowDestroy已關閉，因此未移除任何內容。請依下方說明將其開啟，然後再次按「刪除節點」。"
+    "refusedBody": "AllowDestroy已關閉，因此未移除任何內容。請依下方說明將其開啟，然後再次按「刪除節點」。",
+    "allowFirstAws": "您需要先在AWS中允許此動作。在此之前，您的帳號會拒絕，不會刪除任何內容。",
+    "allowFirstGcp": "您需要先在Google Cloud中允許此動作。請勾選核取方塊並執行命令。在此之前，您的專案會拒絕，不會刪除任何內容。",
+    "allowed": "您的帳號已允許DIMO刪除此節點。",
+    "thenDelete": "等待一分鐘，然後返回此處並選擇<b>刪除節點</b>。"
   },
   "retire": {
     "button": "從DIMO移除",
     "title": "要從DIMO移除{id}嗎？",
-    "warningAws": "您的節點將停止運作。此動作會刪除其{zone}的DNS委派，DIMO的組織主機也不再信任它，因此即使其伺服器仍在您的AWS帳號中執行，{hostname}下的位址也會停止回應。DIMO不會刪除您帳號中的任何內容；如需徹底移除節點及其資料，請改用「刪除節點」。此動作無法復原。",
-    "warningGcp": "您的節點將停止運作。此動作會刪除其{zone}的DNS委派，DIMO的組織主機也不再信任它，因此即使其伺服器仍在您的Google Cloud專案中執行，{hostname}下的位址也會停止回應。DIMO不會刪除您專案中的任何內容；如需徹底移除節點及其資料，請改用「刪除節點」。此動作無法復原。"
+    "warningAws": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的AWS帳號中，AWS會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。",
+    "warningGcp": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的Google Cloud專案中，Google會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。"
   },
   "paused": {
     "title": "帳號擁有者已暫停執行器",
-    "body": "暫停期間，DIMO無法更新、修復或刪除此節點，更新也會等待。完成後請恢復執行：",
-    "awsSteps": "開啟堆疊{stackName} → Update → Use current template → 將RunnerPaused設為false → 提交。",
+    "body": "暫停期間，DIMO無法更新、修復或刪除此節點。如需恢復：",
     "openCloudFormation": "開啟CloudFormation",
-    "why": "暫停是為了讓您自行執行nodectl：先暫停，執行它，然後恢復。您持有鎖定期間，DIMO的執行器不會啟動。"
+    "why": "暫停執行器是為了讓您自行執行DIMO的命令列工具nodectl。完成後請恢復。"
   },
   "retired": {
     "managedTitle": "此節點已刪除",
     "byoTitle": "此節點已不在DIMO上",
     "managed": "DIMO已移除該節點及其資料，並關閉了其所在的AWS帳號。該名稱無法再次使用。",
     "byo": "其位址不再回應，且該名稱無法再次使用。",
-    "leftoversAws": "如果您未先刪除就將其移除，其叢集、資料庫、儲存空間和執行器仍在您的AWS帳號中，雲端供應商仍會就這些資源收費。請在那裡將其刪除。",
-    "leftoversGcp": "如果您未先刪除就將其移除，其叢集、資料庫、儲存空間和執行器仍在您的Google Cloud專案中，雲端供應商仍會就這些資源收費。請在那裡將其刪除。以下命令可移除執行器：",
+    "leftoversAws": "您是否未先刪除就將其移除？如果是，其伺服器、資料庫、儲存空間和執行器仍在您的AWS帳號中，AWS仍會向您收費。請在AWS中將其刪除。",
+    "leftoversGcp": "您是否未先刪除就將其移除？如果是，其伺服器、資料庫、儲存空間和執行器仍在您的Google Cloud專案中，Google仍會向您收費。請在Google Cloud中將其刪除。以下步驟可移除執行器：",
     "docs": "如何刪除剩餘內容"
   },
   "state": {
@@ -473,7 +541,10 @@
     "inProgress": "已在進行中。",
     "load": "無法載入您的節點。",
     "stale": "無法重新整理，正在顯示{time}的資料。",
-    "save": "您的變更未儲存。請再試一次。"
+    "save": "您的變更未儲存。請再試一次。",
+    "idYours": "您已有同名節點。請從節點清單中開啟它，或換一個名稱。",
+    "resumeFirst": "您的帳號已暫停執行器。請恢復後重試。",
+    "deleteFirst": "此節點的刪除中途停止。請再次刪除該節點以完成操作。"
   },
   "refusal": {
     "destroyNotAllowed": "您的帳號拒絕了刪除：AllowDestroy已關閉，因此未移除任何內容。",

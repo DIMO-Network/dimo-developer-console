@@ -3,16 +3,12 @@
 import React, { useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { Field } from '@/app/nodes/components/Field';
-import { Body, ExternalButton, Hint, NodeSection } from '@/app/nodes/components/ui';
+import { Body, Hint, NodeSection } from '@/app/nodes/components/ui';
 import { Button } from '@/components/Button';
-import { CopyableRow } from '@/components/CopyableRow';
 import { TextField } from '@/components/TextField';
 import type { Node } from '@/types/node';
-import {
-  cloudFormationStacksUrl,
-  cloudShellOpenUrl,
-  endOfDayUtc,
-} from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, endOfDayUtc } from '@/utils/nodeLinks';
+import { StackSettingSteps } from '../AwsSteps';
 import { GcpBootstrapCommand } from '../GcpConsent';
 import type { GcpConsentControl } from '../useGcpConsent';
 
@@ -62,16 +58,15 @@ export const SupportAccess: FC<Props> = ({ node, control }) => {
 
 const AwsGrant: FC<{ node: Node; date: string }> = ({ node, date }) => {
   const t = useTranslations('nodes');
-  if (!node.aws) return null;
+  if (!node.aws || !date) return null;
   return (
     <>
-      <p className="break-words text-body-sm text-fg">
-        {t('support.awsSteps', { stackName: node.aws.stackName })}
-      </p>
-      {date && <CopyableRow value={endOfDayUtc(date)} />}
-      <ExternalButton href={cloudFormationStacksUrl(node.region, node.aws.stackName)}>
-        {t('paused.openCloudFormation')}
-      </ExternalButton>
+      <StackSettingSteps
+        node={node}
+        name="SupportAccessUntil"
+        value={endOfDayUtc(date)}
+        copy
+      />
       <Hint>{t('support.awsEnd')}</Hint>
     </>
   );

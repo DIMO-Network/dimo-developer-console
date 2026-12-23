@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ConfirmAction } from '@/app/nodes/components/ConfirmAction';
 import { USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
-import { Body, ExternalLink, NodeSection } from '@/app/nodes/components/ui';
+import { Body, ExternalLink, NodeSection, WithName } from '@/app/nodes/components/ui';
 import { CopyableRow } from '@/components/CopyableRow';
 import { useReplaceConnectLink } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
@@ -21,9 +21,10 @@ export const ConnectVehicles: FC<{ node: Node }> = ({ node }) => {
   const errorText = useNodeErrorText();
   const replace = useReplaceConnectLink(node.id);
   if (!node.connectUrl) return null;
+  const hostname = publicName(node);
   return (
     <NodeSection title={t('connectVehicles.title')}>
-      <CopyableRow value={node.connectUrl} />
+      <CopyableRow value={node.connectUrl} breakable secret />
       <Body>
         {NODES_CONNECT_PAGE_ENABLED
           ? t('connectVehicles.drivers')
@@ -34,12 +35,15 @@ export const ConnectVehicles: FC<{ node: Node }> = ({ node }) => {
             : t('connectVehicles.seeHow')}
         </ExternalLink>
       </Body>
-      <Body>{t('connectVehicles.public', { hostname: publicName(node) })}</Body>
+      <Body>
+        <WithName text={t('connectVehicles.public', { hostname })} name={hostname} />
+      </Body>
       <ConfirmAction
         label={t('connectVehicles.replace')}
         variant="ghost"
         title={t('connectVehicles.replaceTitle')}
         subtitle={t('connectVehicles.replaceBody')}
+        confirmLabel={t('connectVehicles.replace')}
         onConfirm={() => replace.mutateAsync()}
         errorText={(error) => errorText(error, 'update')}
       />

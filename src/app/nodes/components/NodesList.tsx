@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
 import { PlusIcon } from '@heroicons/react/24/outline';
+import { BreakableText } from '@/components/BreakableText';
 import { Loader } from '@/components/Loader';
 import { StatusChip } from '@/components/StatusChip/StatusChip';
 import { Table } from '@/components/Table';
@@ -15,7 +16,7 @@ import { useNodeErrorText } from './nodeErrorText';
 import { NodeStatusChip } from './NodeStatusChip';
 import { CLOUD_NAMES } from './regions';
 import { StaleNote } from './StaleNote';
-import { NodeSection } from './ui';
+import { NodeSection, WithName } from './ui';
 
 const DeployLink = () => {
   const t = useTranslations('nodes');
@@ -34,8 +35,20 @@ const addressOf = ({ hosts, hostname }: Node): string => {
 };
 
 const Address: FC<{ node: Node }> = ({ node }) => (
-  <span className="font-mono text-code text-muted">{addressOf(node)}</span>
+  <BreakableText text={addressOf(node)} className="font-mono text-code text-muted" />
 );
+
+const Status: FC<{ node: Node }> = ({ node: { state, mode, hostnameState } }) => {
+  const t = useTranslations('nodes');
+  return (
+    <span className="flex flex-wrap gap-1.5">
+      <NodeStatusChip state={state} mode={mode} />
+      {hostnameState === 'moved' && (
+        <StatusChip tone="error">{t('list.recordsGone')}</StatusChip>
+      )}
+    </span>
+  );
+};
 
 export const NodesList: FC = () => {
   const t = useTranslations('nodes');
@@ -54,12 +67,14 @@ export const NodesList: FC = () => {
         <span className="flex flex-col gap-0.5">
           <Link
             href={`/nodes/${node.id}`}
-            className="break-normal font-semibold text-ink underline-offset-2 wrap-anywhere hover:underline"
+            className="whitespace-nowrap font-semibold text-ink underline-offset-2 hover:underline"
           >
             {node.id}
           </Link>
-          <span className="md:hidden">
+          {/* Where the card is narrow the other columns go under the name. */}
+          <span className="flex flex-col gap-1.5 @3xl:hidden">
             <Address node={node} />
+            <Status node={node} />
           </span>
         </span>
       ),
@@ -67,39 +82,39 @@ export const NodesList: FC = () => {
     {
       name: 'mode',
       label: t('list.columns.runsOn'),
-      className: 'hidden pr-4 md:table-cell',
+      className: 'hidden pr-4 @3xl:table-cell',
       render: ({ mode, cloud, region }: Node) => (
         <span className="break-normal">
-          {mode === 'managed'
-            ? t('list.runsOn.managed', { region })
-            : t('list.runsOn.byo', { cloud: CLOUD_NAMES[cloud] ?? cloud, region })}
+          <WithName
+            name={region}
+            text={
+              mode === 'managed'
+                ? t('list.runsOn.managed', { region })
+                : t('list.runsOn.byo', { cloud: CLOUD_NAMES[cloud] ?? cloud, region })
+            }
+          />
         </span>
       ),
     },
     {
       name: 'hostname',
       label: t('list.columns.address'),
-      // Under the name on a phone.
-      className: 'hidden pr-4 md:table-cell',
+      className: 'hidden pr-4 @3xl:table-cell',
       render: (node: Node) => <Address node={node} />,
     },
     {
       name: 'state',
       label: t('list.columns.status'),
-      render: ({ state, mode, hostnameState }: Node) => (
-        <span className="flex flex-wrap gap-1.5">
-          <NodeStatusChip state={state} mode={mode} />
-          {hostnameState === 'moved' && (
-            <StatusChip tone="error">{t('list.recordsGone')}</StatusChip>
-          )}
-        </span>
-      ),
+      className: 'hidden pr-4 @3xl:table-cell',
+      render: (node: Node) => <Status node={node} />,
     },
     {
       name: 'release',
       label: t('list.columns.release'),
-      className: 'hidden md:table-cell',
-      render: ({ release }: Node) => release?.name ?? '—',
+      className: 'hidden @3xl:table-cell',
+      render: ({ release }: Node) => (
+        <span className="whitespace-nowrap">{release?.name ?? '—'}</span>
+      ),
     },
   ];
 
@@ -135,7 +150,7 @@ export const NodesList: FC = () => {
             )
           }
         >
-          <div className="-mx-4 -my-4">
+          <div className="@container -mx-4 -my-4 overflow-x-auto">
             <Table columns={columns} data={nodes} />
           </div>
         </NodeSection>

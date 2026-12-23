@@ -4,18 +4,14 @@ import React, { useEffect, useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { ConfirmAction } from '@/app/nodes/components/ConfirmAction';
 import { RefusalText, useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
-import { Body, ExternalButton, NodeSection, Notice } from '@/app/nodes/components/ui';
+import { Body, NodeSection, Notice, RICH } from '@/app/nodes/components/ui';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import { useNodeJob } from '@/hooks/useNodeActions';
 import type { Node, Run } from '@/types/node';
 import { destroyRefusalReason } from '@/utils/nodeErrors';
-import {
-  cloudFormationStacksUrl,
-  cloudShellOpenUrl,
-  needsReconnect,
-  runnerPaused,
-} from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
 import { asNodeError } from '@/utils/nodeRequest';
+import { StackSettingSteps } from '../AwsSteps';
 import { ExportNotice } from '../ExportNotice';
 import { AllowDestroyCheckbox, GcpBootstrapCommand } from '../GcpConsent';
 import { ManagedDelete } from '../ManagedDelete';
@@ -70,9 +66,9 @@ const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
       ? lastRun.refusal
       : undefined;
   const { lastPollAt, state: runner } = node.connection;
-  const subtitle = node.gcp
-    ? t('delete.byoGcp')
-    : t('delete.byoAws', { stackName: node.aws?.stackName ?? `dimo-node-${node.id}` });
+  const what = t(node.gcp ? 'delete.byoGcp' : 'delete.byoAws');
+  const allowed = node.connection.allowDestroy === true && !consentMissing;
+  const allowFirst = t(node.gcp ? 'delete.allowFirstGcp' : 'delete.allowFirstAws');
 
   const blocked = runnerPaused(node) ? (
     <Body>{t('delete.resumeFirst')}</Body>
@@ -95,7 +91,8 @@ const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
             label={t('delete.button')}
             variant="destructive-ghost"
             title={t('delete.title', { id: node.id })}
-            subtitle={subtitle}
+            confirmLabel={t('delete.button')}
+            subtitle={allowed ? what : `${what} ${allowFirst}`}
             onConfirm={async () => {
               setConsentMissing(false);
               await job.mutateAsync({ command: 'destroy' });
@@ -127,13 +124,12 @@ const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
       )}
       {blocked ?? (
         <>
-          <Body>{subtitle}</Body>
-          {node.aws && (
-            <ExternalButton
-              href={cloudFormationStacksUrl(node.region, node.aws.stackName)}
-            >
-              {t('paused.openCloudFormation')}
-            </ExternalButton>
+          <Body>{what}</Body>
+          <Body>{allowed ? t('delete.allowed') : allowFirst}</Body>
+          {!node.gcp && !allowed && (
+            <StackSettingSteps node={node} name="AllowDestroy" value="true">
+              <p>{t.rich('delete.thenDelete', RICH)}</p>
+            </StackSettingSteps>
           )}
           {node.gcp && (
             <>

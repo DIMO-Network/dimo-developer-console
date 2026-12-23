@@ -8,19 +8,13 @@ import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { useRetireNode } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
 
-// The node's own zone, as its traffic record points into it: edge.<zone>.
-const zoneOf = (node: Node): string =>
-  node.records
-    .find(({ purpose }) => purpose === 'traffic')
-    ?.value.replace(/^[^.]+\./, '') ?? node.id;
-
 /** Takes a node in the customer's own cloud off DIMO, leaving its servers there. */
 export const RemoveFromDimo: FC<{ node: Node; label?: string }> = ({ node, label }) => {
   const t = useTranslations('nodes');
   const router = useRouter();
   const errorText = useNodeErrorText();
   const retire = useRetireNode(node.id);
-  const names = { zone: zoneOf(node), hostname: node.hostname ?? node.id };
+  const hostname = node.hostname ?? node.id;
   return (
     <ConfirmAction
       label={label ?? t('retire.button')}
@@ -28,9 +22,10 @@ export const RemoveFromDimo: FC<{ node: Node; label?: string }> = ({ node, label
       title={t('retire.title', { id: node.id })}
       subtitle={
         node.cloud === 'gcp'
-          ? t('retire.warningGcp', names)
-          : t('retire.warningAws', names)
+          ? t('retire.warningGcp', { hostname })
+          : t('retire.warningAws', { hostname })
       }
+      confirmLabel={t('retire.button')}
       onConfirm={async () => {
         await retire.mutateAsync();
         router.push('/nodes');

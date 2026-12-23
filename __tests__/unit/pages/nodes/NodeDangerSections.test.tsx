@@ -30,10 +30,9 @@ const show = (node: Node, routes: object = {}, runs: RunWithEvents[] = []) => {
   return { ...api, ...renderWithQuery(<NodeDetail node={node} />) };
 };
 const button = (name: string) => screen.queryByRole('button', { name });
-const confirm = () =>
-  fireEvent.click(
-    within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }),
-  );
+// The button in the dialog names what it does.
+const confirm = (name = 'Delete node') =>
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name }));
 const section = (title: string) =>
   screen.getByRole('heading', { name: title }).closest('section')!;
 const command = (title: string) =>
@@ -49,7 +48,10 @@ describe('delete', () => {
   it('explains AllowDestroy before deleting a BYO AWS node', () => {
     show(byoNode());
     const text = section('Delete node').textContent;
-    expect(text).toMatch(/dimo-node-acme-fleet stack and set AllowDestroy to true/);
+    expect(text).toContain(en.delete.allowFirstAws);
+    expect(text).toMatch(
+      /choose the stack dimo-node-acme-fleet.*Update, then Make a direct update.*Set AllowDestroy to true.*Submit.*choose Delete node/s,
+    );
     expect(section('Delete node').id).toBe('delete-node');
   });
 
@@ -59,6 +61,12 @@ describe('delete', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /Allow DIMO to delete/ }));
     expect(command('Delete node')).toBe(`${GCP_BASE} -allow-destroy`);
     expect(section('Delete node')).toHaveTextContent('gcloud auth login');
+  });
+
+  it('drops the steps once the account allows the delete', () => {
+    show(byoNode({ connection: connection({ allowDestroy: true }) }));
+    expect(section('Delete node')).toHaveTextContent(en.delete.allowed);
+    expect(section('Delete node')).not.toHaveTextContent('AllowDestroy');
   });
 
   it('the page-level Delete node button is destructive-ghost', () => {
@@ -117,7 +125,7 @@ describe('delete', () => {
       await screen.findByText('Your account refused the delete'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(section('Delete node')).toHaveTextContent(/set AllowDestroy to true/);
+    expect(section('Delete node')).toHaveTextContent(/Set AllowDestroy to true/);
     // Until the node next changes state.
     rerender(<NodeDetail node={{ ...node, state: 'disconnected' }} />);
     expect(screen.queryByText('Your account refused the delete')).toBeNull();
@@ -164,7 +172,9 @@ describe('support access', () => {
     const { unmount } = show(byoNode());
     pickDate();
     expect(command('Support access')).toBe(UNTIL);
-    expect(section('Support access')).toHaveTextContent(/dimo-node-acme-fleet stack/);
+    expect(section('Support access')).toHaveTextContent(
+      /choose the stack dimo-node-acme-fleet.*Paste this value into SupportAccessUntil/s,
+    );
     unmount();
     show(gcpNode());
     pickDate();
@@ -224,10 +234,10 @@ describe('cloud access', () => {
     const { writes } = show(byoNode(), { [RETIRE]: {} });
     fireEvent.click(button('Remove from DIMO')!);
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Your node will stop working.');
-    expect(dialog).toHaveTextContent('acme-fleet.node-delegation.net DNS delegation');
+    expect(dialog).toHaveTextContent('Your node stops working: its addresses under');
+    expect(dialog).toHaveTextContent('AWS keeps charging you for them');
     expect(writes()).toEqual([]);
-    confirm();
+    confirm('Remove from DIMO');
     await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
     expect(writes()).toEqual([RETIRE]);
   });
@@ -243,7 +253,7 @@ describe('cloud access', () => {
   it('Remove answered 409 shows the remove copy', async () => {
     show(byoNode(), { [RETIRE]: refusal(409, 'wrong-state') });
     fireEvent.click(button('Remove from DIMO')!);
-    confirm();
+    confirm('Remove from DIMO');
     expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.cantRemove);
   });
 

@@ -8,12 +8,19 @@ import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable
 import { runProgress, type ProgressRow } from '@/app/nodes/components/runProgress';
 import { Spinner } from '@/app/nodes/components/Spinner';
 import { CREATE_STEPS, stepLabelKey, UPGRADE_STEPS } from '@/app/nodes/components/steps';
-import { Body, Hint, NodeSection } from '@/app/nodes/components/ui';
+import { StaleNote } from '@/app/nodes/components/StaleNote';
+import { Body, ErrorLine, Hint, NodeSection } from '@/app/nodes/components/ui';
 import { useAccountName } from '@/app/nodes/components/useAccountName';
+import { useStateMessage } from '@/app/nodes/components/useStateMessage';
 import { Button } from '@/components/Button';
 import { CollapsibleSection } from '@/components/CollapsibleSection';
 import { Loader } from '@/components/Loader';
-import { useNodeRun, useNodeRuns } from '@/hooks/queries/useNodes';
+import {
+  neverLoaded,
+  useNodeRun,
+  useNodeRuns,
+  useStaleNote,
+} from '@/hooks/queries/useNodes';
 import type { Node, RunEvent, RunWithEvents } from '@/types/node';
 import { heldForUpdate } from '@/utils/nodeLinks';
 import { ownerRun } from '@/utils/nodePolling';
@@ -85,7 +92,12 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const consent = useGcpConsent(node);
   const runs = useNodeRuns(node.id);
   const latest = ownerRun(runs.data);
-  const { data: run } = useNodeRun(node.id, latest?.runId);
+  const latestRun = useNodeRun(node.id, latest?.runId);
+  const run = latestRun.data;
+  const staleRuns = useStaleNote(runs);
+  const staleRun = useStaleNote(latestRun);
+  const failed = neverLoaded(runs) || neverLoaded(latestRun);
+  const message = useStateMessage()(node.stateMessage);
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
   const loading = runs.isLoading || (!!latest && !run);
@@ -103,7 +115,14 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
             id: node.id,
           })}
           progress={loading ? undefined : progressOf(node, run)}
-          stateMessage={node.stateMessage}
+          failed={failed}
+          staleAt={staleRun.show ? staleRun.at : staleRuns.show ? staleRuns.at : null}
+          stateMessage={
+            message?.text ??
+            // Held for a newer runner, which on DIMO's cloud is DIMO's to update.
+            (!byo && node.stateMessage ? t('detail.managedUpdating') : undefined)
+          }
+          closing={node.stateMessage?.startsWith(CLOSING)}
         />
         {!!run?.events.length && (
           <CollapsibleSection
@@ -137,9 +156,22 @@ const CLOSING = 'AWS allows closing this account';
 const ProgressCard: FC<{
   title: string;
   progress: Progress | undefined;
+  // The run never loaded, so where it is isn't known.
+  failed: boolean;
+  // Since when nothing newer loaded.
+  staleAt: number | null;
   stateMessage?: string;
-}> = ({ title, progress, stateMessage }) => {
+  // DIMO waits until AWS lets it close the account.
+  closing?: boolean;
+}> = ({ title, progress, failed, staleAt, stateMessage, closing }) => {
   const t = useTranslations('nodes');
+  if (failed) {
+    return (
+      <NodeSection title={title}>
+        <ErrorLine>{t('progress.unavailable')}</ErrorLine>
+      </NodeSection>
+    );
+  }
   if (!progress) {
     return (
       <NodeSection title={title}>
@@ -164,6 +196,7 @@ const ProgressCard: FC<{
         )
       }
     >
+      {staleAt !== null && <StaleNote at={staleAt} />}
       <div
         role="progressbar"
         aria-label={title}
@@ -183,9 +216,7 @@ const ProgressCard: FC<{
             {index === noteAt && stateMessage && (
               <>
                 <Hint>{stateMessage}</Hint>
-                {stateMessage.startsWith(CLOSING) && (
-                  <Hint>{t('progress.closingWait')}</Hint>
-                )}
+                {closing && <Hint>{t('progress.closingWait')}</Hint>}
               </>
             )}
           </StepRow>

@@ -5,8 +5,8 @@ import classNames from 'classnames';
 import { useFormatter, useTranslations } from 'next-intl';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
-import { Body } from '@/app/nodes/components/ui';
-import { useNodeRuns } from '@/hooks/queries/useNodes';
+import { Body, WithName } from '@/app/nodes/components/ui';
+import { neverLoaded, useNodeRuns } from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node } from '@/types/node';
 import { needsReconnect, runnerPaused } from '@/utils/nodeLinks';
@@ -52,7 +52,7 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
   return (
     <>
       <Attention node={node} consent={consent} />
-      <FailedBanner node={node} lastRun={lastRun} />
+      <FailedBanner node={node} runs={runs.data} runsFailed={neverLoaded(runs)} />
       <Overview node={node} />
       <div
         className={classNames(
@@ -120,14 +120,19 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         compact={compact}
       >
         <Body>
-          {node.certificateNotAfter
-            ? t('detail.certificateRenews', {
-                hostname,
-                date: format.dateTime(new Date(node.certificateNotAfter), {
-                  dateStyle: 'medium',
-                }),
-              })
-            : t('detail.certificateLater', { hostname })}
+          <WithName
+            name={hostname}
+            text={
+              node.certificateNotAfter
+                ? t('detail.certificateRenews', {
+                    hostname,
+                    date: format.dateTime(new Date(node.certificateNotAfter), {
+                      dateStyle: 'medium',
+                    }),
+                  })
+                : t('detail.certificateLater', { hostname })
+            }
+          />
         </Body>
       </RecordsTable>
     </div>
