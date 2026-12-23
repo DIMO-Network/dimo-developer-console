@@ -159,6 +159,23 @@ export const NODES = Object.fromEntries(
       aws: { accountId: null, stackName: 'dimo-node-evil-link' },
     }),
     byo('runs-down', { ...FRESH, state: 'deploying' }),
+    byo('taken-host', {
+      ...FRESH,
+      state: 'pending-records',
+      hostnameState: 'pending',
+      connection: NOT_CONNECTED,
+      aws: { accountId: null, stackName: 'dimo-node-taken-host' },
+      stateMessage:
+        'this hostname belongs to another node: retire that one, or make this node again with another hostname',
+    }),
+    byo('paused-deploy', {
+      ...FRESH,
+      state: 'deploying',
+      connection: { ...CONNECTED, paused: true },
+      stateMessage: PAUSED,
+    }),
+    byo('late-delete'),
+    byo('other-key', { stateMessage: 'connection changed: check the job-signing key' }),
     // Long names, for how they wrap.
     byo('northwind-logistics1', {
       hostname: 'nodes.fleet-operations.northwind-logistics.example',
@@ -244,6 +261,7 @@ const NO_BUILDS =
 
 const RUNS = {
   'acme-fleet': { state: 'running', events: stepEvents(6, 8) },
+  'late-delete': { command: 'destroy', state: 'failed', message: 'cancelled' },
   'acme-dns': {
     state: 'succeeded',
     events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
@@ -311,6 +329,7 @@ const quickCreate = (node) =>
     templateURL: templateUrl(node),
     stackName: `dimo-node-${node.id}`,
     param_NodeId: node.id,
+    param_NodeControlUrl: 'https://node-control.dimo.xyz',
     param_EnrollmentToken: 'harness',
     param_JobSigningPublicKey: KEY,
     param_Region: node.region,
@@ -383,6 +402,14 @@ export const NODE_CONTROL_ROUTES = [
     (m, url, req, body) =>
       ({
         'limit-test': refuse(409, 'limit-reached'),
+        'taken-test': {
+          mockStatus: 400,
+          body: {
+            code: 'invalid',
+            field: 'hostname',
+            message: 'hostname is used by another node',
+          },
+        },
         // The answer to this one gets lost.
         'lost-test': refuse(500, 'internal'),
       })[body?.nodeId] ?? {

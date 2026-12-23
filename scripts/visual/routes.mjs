@@ -572,6 +572,22 @@ export const ROUTES = [
     path: '/nodes/rec-pending',
     ready: 'Connect unlocks once all three records are found.',
   },
+  {
+    name: 'nodes-new-taken-hostname',
+    path: '/nodes/new/byo',
+    ready: 'AWS limits what a new account can run.',
+    fill: {
+      'input[name="nodeId"]': 'taken-test',
+      'input[name="hostname"]': 'nodes.acme.com',
+    },
+    click: 'button[type="submit"]',
+    after: 'Another node already uses this hostname.',
+  },
+  {
+    name: 'node-records-taken',
+    path: '/nodes/taken-host',
+    ready: "Changing the records doesn't help.",
+  },
   { name: 'node-connect-aws', path: '/nodes/conn-aws', ready: 'Get a new setup link' },
   {
     name: 'node-connect-aws-link',
@@ -604,6 +620,21 @@ export const ROUTES = [
     name: 'node-progress-unavailable',
     path: '/nodes/runs-down',
     ready: "The progress didn't load.",
+  },
+  {
+    name: 'node-deploying-paused',
+    path: '/nodes/paused-deploy',
+    ready: 'Runner paused by the account owner',
+  },
+  {
+    name: 'node-delete-not-started',
+    path: '/nodes/late-delete',
+    ready: "Your runner didn't start the delete in time",
+  },
+  {
+    name: 'node-other-key',
+    path: '/nodes/other-key',
+    ready: 'because it trusts another signing key than',
   },
   {
     name: 'node-detail',
