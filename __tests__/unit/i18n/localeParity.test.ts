@@ -40,6 +40,48 @@ const KEYS: Record<string, string[]> = {
     'accessNotice.notSharedBodyThis',
   ],
   configurator: ['form.connection.goToConfigTab', 'form.connection.noRedirectUri'],
+  common: [
+    'navigation.items.nodes',
+    'navigation.pageTitles.nodes',
+    'navigation.pageTitles.newNode',
+    'navigation.pageTitles.node',
+  ],
+  nodes: [
+    'metadata',
+    'unavailable',
+    'list',
+    'choose',
+    'managed',
+    'byo',
+    'form',
+    'wizard',
+    'records',
+    'connect',
+    'gcp',
+    'progress',
+    'failed',
+    'detail',
+    'connectVehicles',
+    'updates',
+    'channel',
+    'maintenance',
+    'notices',
+    'support',
+    'cloudAccess',
+    'delete',
+    'retire',
+    'paused',
+    'retired',
+    'state',
+    'hostnameState',
+    'recordStatus',
+    'services',
+    'steps',
+    'regions',
+    'validation',
+    'errors',
+    'refusal',
+  ],
 };
 
 const listed = (area: string) => {
@@ -50,7 +92,8 @@ const listed = (area: string) => {
 // Values that are legitimately identical to English in a locale (for example
 // text that is only placeholders), keyed by locale then full key.
 const SAME_AS_EN: Record<string, string[]> = {
-  'es': [],
+  // Two US states keep their names in Spanish.
+  'es': ['nodes.regions.us-central1', 'nodes.regions.us-east-2'],
   'ja': [],
   'zh-Hans': [],
   'zh-Hant': [],
@@ -108,6 +151,10 @@ describe.each(Object.keys(KEYS))('new copy in %s', (area) => {
       );
     });
   });
+});
+
+it('lists every part of the nodes copy', () => {
+  expect(KEYS.nodes.slice().sort()).toEqual(Object.keys(read('en', 'nodes')).sort());
 });
 
 describe('plural branches per locale', () => {

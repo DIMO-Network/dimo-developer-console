@@ -139,10 +139,10 @@
     "pasteKey": "If CloudFormation doesn't fill in JobSigningPublicKey, paste this value:",
     "update": {
       "title": "Update your connection",
-      "aws": "{release} needs a newer version of the DIMO node stack. Updating shows you the IAM changes before you apply them.",
-      "gcp": "{release} needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
-      "release": "Release {name}",
-      "nextJob": "The next job",
+      "awsRelease": "Release {name} needs a newer version of the DIMO node stack. Updating shows you the IAM changes before you apply them.",
+      "awsNext": "The next job needs a newer version of the DIMO node stack. Updating shows you the IAM changes before you apply them.",
+      "gcpRelease": "Release {name} needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
+      "gcpNext": "The next job needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
       "keyAws": "DIMO changed the key that signs its jobs. Update the stack so your runner trusts the new one.",
       "keyGcp": "DIMO changed the key that signs its jobs. Run the setup script again so your runner trusts the new one."
     },
@@ -261,7 +261,7 @@
     "certificateRenews": "The certificate for *.{hostname} renews by itself. Next renewal by {date}. A missing record shows here well before it lapses.",
     "certificateLater": "The certificate for *.{hostname} renews by itself. A missing record shows here well before it lapses.",
     "managedUpdating": "DIMO is updating this node's runner. Nothing is needed from you.",
-    "managedDisconnected": "DIMO hasn't heard from this node since {time}. It runs in DIMO's account, so nothing is needed from you.",
+    "managedDisconnected": "DIMO last heard from this node {time}. It runs in DIMO's account, so nothing is needed from you.",
     "managedNeverHeard": "DIMO hasn't heard from this node yet. It runs in DIMO's account, so nothing is needed from you."
   },
   "connectVehicles": {
@@ -337,7 +337,7 @@
     "byoAws": "Removes the node and all its data from your AWS account. This can't be undone. DIMO can only delete it after you allow it in your account: update the {stackName} stack and set AllowDestroy to true. Until then your account refuses the delete and nothing is removed.",
     "byoGcp": "Removes the node and all its data from your Google Cloud project. This can't be undone. DIMO can only delete it after you allow it in your project: run the script with -allow-destroy. Until then your project refuses the delete and nothing is removed.",
     "resumeFirst": "Resume your runner first. DIMO deletes the node through the runner in your account, and it is paused. The notice at the top of this page says how to resume it.",
-    "reconnectFirst": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it hasn't checked in since {time}.",
+    "reconnectFirst": "Reconnect your runner first. DIMO deletes the node through the runner in your account, which last checked in {time}.",
     "reconnectFirstNever": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it isn't checking in.",
     "reconnectAbove": "The top of this page says how to reconnect it.",
     "reconnectLater": "If you removed the stack or ran the script with -remove, this page offers a new connection as soon as the node shows as disconnected.",

@@ -195,6 +195,17 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
   );
 };
 
+const updateReason = (node: Node): string => {
+  const gcp = node.cloud === 'gcp';
+  if (keyRotation(node)) {
+    return gcp ? 'connect.update.keyGcp' : 'connect.update.keyAws';
+  }
+  if (node.availableRelease) {
+    return gcp ? 'connect.update.gcpRelease' : 'connect.update.awsRelease';
+  }
+  return gcp ? 'connect.update.gcpNext' : 'connect.update.awsNext';
+};
+
 const Update: FC<ModeProps> = ({ node, control }) => {
   const t = useTranslations('nodes');
   const { mutate, data, error, isPending } = useReconnect(node.id);
@@ -202,19 +213,12 @@ const Update: FC<ModeProps> = ({ node, control }) => {
   useEffect(() => mutate(), [mutate]);
 
   const gcp = node.cloud === 'gcp';
-  const release = node.availableRelease
-    ? t('connect.update.release', { name: node.availableRelease.name })
-    : t('connect.update.nextJob');
   const connect = data?.connect;
   const awsUrl = safeAwsConsoleUrl(connect?.awsStackUpdateURL);
 
   return (
     <NodeSection title={t('connect.update.title')}>
-      <Body>
-        {keyRotation(node)
-          ? t(gcp ? 'connect.update.keyGcp' : 'connect.update.keyAws')
-          : t(gcp ? 'connect.update.gcp' : 'connect.update.aws', { release })}
-      </Body>
+      <Body>{t(updateReason(node), { name: node.availableRelease?.name ?? '' })}</Body>
       {error && <RetryLine error={error} onRetry={() => mutate()} />}
       {isPending && (
         <p role="status" className="flex">
