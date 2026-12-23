@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
 import { fingerprintUpstreamError } from '@/utils/sentryFingerprint';
-import { dropRequestPayload, scrubEmailsDeep, scrubSpan } from '@/utils/sentryScrub';
+import { dropRequestPayload, scrubDeep, scrubSpan } from '@/utils/sentryScrub';
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -28,7 +28,7 @@ Sentry.init({
   // body or cookie, whatever attached it; and no user's email, the route's
   // included (the accounts lookup is by email).
   beforeSend: (event, hint) =>
-    scrubEmailsDeep(fingerprintUpstreamError(dropRequestPayload(event), hint)),
+    scrubDeep(fingerprintUpstreamError(dropRequestPayload(event), hint)),
   beforeSendSpan: scrubSpan,
 
   // ...
