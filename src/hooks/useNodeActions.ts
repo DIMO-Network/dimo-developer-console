@@ -54,10 +54,13 @@ const useNodeMutation = <TInput, TResult>(
 const post = <T>(id: string, action: string, body: unknown = {}) =>
   nodeRequest<T>(`/api/nodes/${encodeURIComponent(id)}/${action}`, 'POST', body);
 
+// Longer than the console's server waits for node-control, so its answer comes first.
+export const CREATE_TIMEOUT_MS = 55_000;
+
 export const useCreateNode = () =>
   useNodeMutation(
     (input: CreateNodeInput) =>
-      nodeRequest<CreateNodeResult>('/api/nodes', 'POST', input),
+      nodeRequest<CreateNodeResult>('/api/nodes', 'POST', input, CREATE_TIMEOUT_MS),
     {
       invalidates: () => [nodeKeys.list],
       onSuccess: (client, { nodeId, enrollmentToken, connect }) =>

@@ -7,11 +7,14 @@ jest.mock('@/hooks/useGlobalAccount', () => ({
   useGlobalAccount: () => ({ validateCurrentSession }),
 }));
 
-jest.mock('@/utils/featureFlags', () => ({ NODES_ENABLED: true }));
+jest.mock('@/utils/featureFlags', () => ({ NODES_ENABLED: true, NODES_ZONE: '' }));
 
 import {
   useConnectInfo,
   useNode,
+  useNodeRun,
+  useNodeRuns,
+  useNodes,
   useNodesAccess,
   useStaleNote,
 } from '@/hooks/queries/useNodes';
@@ -62,7 +65,7 @@ describe('useNode', () => {
     renderHook(() => useNode('acme-fleet'), { wrapper: setup().wrapper });
     await advance(0);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith('/api/nodes/acme-fleet');
+    expect(fetchMock).toHaveBeenCalledWith('/api/nodes/acme-fleet', expect.anything());
     await advance(5000);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
@@ -92,6 +95,78 @@ describe('useNode', () => {
     expect(result.current.stale).toEqual({ show: true, at: loadedAt });
     await advance(5000);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('a refresh that fails', () => {
+  // When each request went out, in ms since the start.
+  const askedAt = async (
+    hook: () => unknown,
+    answer: (n: number) => Response,
+    ms: number,
+  ) => {
+    const start = Date.now();
+    const times: number[] = [];
+    fetchMock.mockImplementation(async () => {
+      times.push(Math.round((Date.now() - start) / 1000));
+      return answer(times.length);
+    });
+    renderHook(hook, { wrapper: setup().wrapper });
+    await advance(ms);
+    return times;
+  };
+
+  it('is tried again ever more slowly, and at full pace once it works', async () => {
+    const times = await askedAt(
+      () => useNodeRun('acme-fleet', 'r1'),
+      (n) => (n < 6 ? reply(502, {}) : reply(200, { state: 'running', events: [] })),
+      100_000,
+    );
+    // 3 s twice, doubling, then every 3 s again.
+    expect(times.slice(0, 8)).toEqual([0, 3, 9, 21, 45, 93, 96, 99]);
+  });
+
+  it('settles at once a minute at most', async () => {
+    const times = await askedAt(
+      () => useNode('acme-fleet'),
+      (n) => (n === 1 ? reply(200, { state: 'deploying' }) : reply(502, {})),
+      10 * 60_000,
+    );
+    const gaps = times.slice(1).map((at, i) => at - times[i]);
+    expect(gaps.slice(0, 5)).toEqual([5, 5, 10, 20, 40]);
+    expect(new Set(gaps.slice(5))).toEqual(new Set([60]));
+  });
+
+  it.each([
+    ['the session ended', 401],
+    ["the node isn't there", 404],
+  ])('ends when %s', async (_name, status) => {
+    for (const hook of [
+      () => useNode('acme-fleet'),
+      () => useNodes(),
+      () => useNodeRuns('acme-fleet'),
+      () => useNodeRun('acme-fleet', 'r1'),
+      () => useNodesAccess(),
+    ]) {
+      const times = await askedAt(hook, () => reply(status, {}), 5 * 60_000);
+      expect(times).toEqual([0]);
+    }
+  });
+
+  it('an unanswered request ends by itself', async () => {
+    fetchMock.mockImplementation(
+      (_path: string, { signal }: RequestInit) =>
+        new Promise((_, reject) =>
+          signal!.addEventListener('abort', () => reject(new Error('aborted'))),
+        ),
+    );
+    const { result } = renderHook(() => useNode('acme-fleet'), {
+      wrapper: setup().wrapper,
+    });
+    await advance(29_000);
+    expect(result.current.isPending).toBe(true);
+    await advance(1_010);
+    expect(result.current.isError).toBe(true);
   });
 });
 
@@ -140,6 +215,8 @@ describe('node actions', () => {
   });
 
   it('a 401 from the proxy opens the session check once, a 409 never', async () => {
+    // Clear of the checks the tests above asked for.
+    jest.setSystemTime(Date.now() + 86_400_000);
     const { result } = renderHook(() => useNodeJob('acme-fleet'), {
       wrapper: setup().wrapper,
     });

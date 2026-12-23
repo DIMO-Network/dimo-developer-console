@@ -1,5 +1,5 @@
 import type { NodeState, Run, RunState } from '@/types/node';
-import { nodePollMs, ownerRun, runPollMs } from '@/utils/nodePolling';
+import { backoffMs, nodePollMs, ownerRun, runPollMs } from '@/utils/nodePolling';
 
 const NODE_MS: Record<NodeState, number | false> = {
   'pending-records': 5000,
@@ -31,8 +31,22 @@ describe('polling', () => {
   it.each(Object.entries(RUN_MS))('a %s run every %s ms', (state, ms) => {
     expect(runPollMs({ state: state as RunState })).toBe(ms);
   });
-  it('does not poll a run that is not loaded', () => {
-    expect(runPollMs(undefined)).toBe(false);
+  it('keeps asking for a run that did not load', () => {
+    expect(runPollMs(undefined)).toBe(3000);
+  });
+  it.each([
+    [0, 5_000],
+    [1, 5_000],
+    [2, 10_000],
+    [3, 20_000],
+    [4, 40_000],
+    [5, 60_000],
+    [500, 60_000],
+  ])('after %s failures in a row, 5 seconds become %s ms', (failures, ms) => {
+    expect(backoffMs(5_000, failures)).toBe(ms);
+  });
+  it('never asks more often than when all is well', () => {
+    expect(backoffMs(90_000, 9)).toBe(90_000);
   });
 });
 

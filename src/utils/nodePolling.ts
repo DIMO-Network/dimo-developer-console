@@ -23,8 +23,15 @@ export const nodePollMs = (state: NodeState | undefined): number | false =>
     ? NODE_POLL_MS[state]
     : SLOW_MS;
 
+const RUN_MS = 3_000;
+
+/** A run until it is over; one that didn't load yet too, or it never would. */
 export const runPollMs = (run: Pick<Run, 'state'> | undefined): number | false =>
-  run?.state === 'queued' || run?.state === 'running' ? 3_000 : false;
+  !run || run.state === 'queued' || run.state === 'running' ? RUN_MS : false;
+
+/** The pace after this many failed refreshes in a row: the first one costs nothing. */
+export const backoffMs = (ms: number, failures: number): number =>
+  failures < 2 ? ms : Math.max(ms, Math.min(ms * 2 ** (failures - 1), STEADY_MS));
 
 /**
  * The newest run someone asked for. node-control also lists the checks it runs

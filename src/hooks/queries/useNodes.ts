@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery, type Query } from '@tanstack/react-query';
 import { useSessionCheck } from '@/hooks/useSessionCheck';
 import type { Node, ReconnectResult, Run, RunWithEvents } from '@/types/node';
 import { NODES_ENABLED } from '@/utils/featureFlags';
-import { nodePollMs, runPollMs } from '@/utils/nodePolling';
-import { nodeRequest } from '@/utils/nodeRequest';
+import { backoffMs, nodePollMs, runPollMs } from '@/utils/nodePolling';
+import { asNodeError, nodeRequest } from '@/utils/nodeRequest';
 
 export const nodeKeys = {
   access: ['nodes-access'] as const,
@@ -24,6 +24,26 @@ const useReportSession = (error: Error | null) => {
   }, [error, checkSession]);
 };
 
+// How many times each query had failed when it last worked: what it failed
+// since then is in a row.
+const failedBefore = new WeakMap<object, number>();
+
+/**
+ * A refetchInterval at the pace for the data, slower after each failure in a
+ * row and back at once when it works. A session that ended or a node that isn't
+ * there ends it: signing in again asks for everything anew.
+ */
+const polling =
+  <T>(paceOf: (data: T | undefined, failed: boolean) => number | false) =>
+  (query: Query<T, Error>): number | false => {
+    const { data, error, errorUpdateCount, status } = query.state;
+    if (status === 'success') failedBefore.set(query, errorUpdateCount);
+    if (error && [401, 404].includes(asNodeError(error).status)) return false;
+    const failures = errorUpdateCount - (failedBefore.get(query) ?? 0);
+    const ms = paceOf(data, failures > 0);
+    return ms && backoffMs(ms, failures);
+  };
+
 interface NodesAccess {
   allowed: boolean;
   hasNodes: boolean;
@@ -40,8 +60,8 @@ const useNodesAccessQuery = (): NodesAccess => {
     queryFn: () => nodeRequest<{ allowed: boolean; hasNodes: boolean }>('/api/me/nodes'),
     staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
-    // An outage, or a session renewed in the dialog, clears up by itself.
-    refetchInterval: ({ state }) => state.status === 'error' && 30_000,
+    // An outage clears up by itself.
+    refetchInterval: polling((data, failed) => failed && 30_000),
   });
   useReportSession(error);
   return {
@@ -60,11 +80,13 @@ export const useNodesAccess: () => NodesAccess = NODES_ENABLED
   ? useNodesAccessQuery
   : () => NO_ACCESS;
 
+export const fetchNodes = () => nodeRequest<Node[]>('/api/nodes');
+
 export const useNodes = () => {
   const query = useQuery({
     queryKey: nodeKeys.list,
-    queryFn: () => nodeRequest<Node[]>('/api/nodes'),
-    refetchInterval: 60_000,
+    queryFn: fetchNodes,
+    refetchInterval: polling(() => 60_000),
   });
   useReportSession(query.error);
   return query;
@@ -74,7 +96,7 @@ export const useNode = (id: string) => {
   const query = useQuery({
     queryKey: nodeKeys.node(id),
     queryFn: () => nodeRequest<Node>(nodePath(id)),
-    refetchInterval: ({ state }) => nodePollMs(state.data?.state),
+    refetchInterval: polling<Node>((node) => nodePollMs(node?.state)),
     refetchOnWindowFocus: true,
   });
   useReportSession(query.error);
@@ -90,7 +112,7 @@ export const useNodeRuns = (
     queryKey: nodeKeys.runs(id),
     queryFn: () => nodeRequest<Run[]>(`${nodePath(id)}/runs`),
     enabled,
-    refetchInterval: enabled && pollMs,
+    refetchInterval: polling<Run[]>(() => pollMs),
   });
 
 export const useNodeRun = (id: string, runId: string | undefined) =>
@@ -99,7 +121,7 @@ export const useNodeRun = (id: string, runId: string | undefined) =>
     queryFn: runId
       ? () => nodeRequest<RunWithEvents>(`${nodePath(id)}/runs/${runId}`)
       : skipToken,
-    refetchInterval: ({ state }) => runPollMs(state.data),
+    refetchInterval: polling<RunWithEvents>(runPollMs),
   });
 
 // node-control's enrollment tokens last this long, and the links carry them.
@@ -117,6 +139,10 @@ export const useConnectInfo = (id: string): ReconnectResult | undefined => {
   });
   return data && Date.now() - dataUpdatedAt < CONNECT_LINK_MS ? data : undefined;
 };
+
+/** Nothing loaded and it failed at least once, also while it is asked for again. */
+export const neverLoaded = (query: { data: unknown; errorUpdateCount: number }) =>
+  query.data === undefined && query.errorUpdateCount > 0;
 
 /** Whether the page shows old data because the last refresh failed, and from when. */
 export const useStaleNote = (query: {

@@ -1,3 +1,4 @@
+import { CLIENT_TIMEOUT_MS, fetchWithTimeout } from '@/utils/fetchWithTimeout';
 import { HttpError } from '@/utils/httpError';
 
 /** A failed call to /api/nodes, with what nodeErrors.ts needs to word it. */
@@ -24,19 +25,31 @@ export class NodeActionError extends HttpError {
 export const asNodeError = (error: unknown): NodeActionError =>
   error instanceof NodeActionError ? error : new NodeActionError(0, {});
 
-/** One call to the console's own node routes. */
+/**
+ * Whether a write may have gone through although it failed: no answer, one that
+ * can't be read, or a server's failure. A 4xx is node-control saying no.
+ */
+export const mayHaveWorked = ({ status }: NodeActionError): boolean =>
+  status === 0 || status >= 500;
+
+/** One call to the console's own node routes. One that gets no answer ends. */
 export const nodeRequest = async <T>(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' = 'GET',
   body?: unknown,
+  timeoutMs: number = CLIENT_TIMEOUT_MS,
 ): Promise<T> => {
-  const response = await (method === 'GET'
-    ? fetch(path)
-    : fetch(path, {
-        method,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body ?? {}),
-      }));
+  const response = await fetchWithTimeout(
+    path,
+    method === 'GET'
+      ? {}
+      : {
+          method,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body ?? {}),
+        },
+    { timeoutMs, label: 'node routes' },
+  );
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as Record<
       string,
