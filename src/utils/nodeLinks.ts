@@ -1,9 +1,11 @@
 import type { ConnectInfo, Node } from '@/types/node';
-import { validateGcpProject } from '@/utils/nodeValidation';
+import { NODE_REGIONS, validateGcpProject } from '@/utils/nodeValidation';
 
 // Links and commands the node pages hand the owner. A link that node-control
 // sent is opened only after it is checked here: it carries a one-time token
-// and leads to a page where the owner creates roles in their own account.
+// and leads to a page where the owner creates roles in their own account. The
+// checks take the contract's exact form and nothing else, so an answer that was
+// tampered with can't send the owner to another template or another shell.
 
 const parse = (url: string | undefined): URL | null => {
   if (!url) return null;
@@ -14,20 +16,106 @@ const parse = (url: string | undefined): URL | null => {
   }
 };
 
-const AWS_CONSOLE = 'console.aws.amazon.com';
-// AWS's quick-create and stack-update pages.
-const STACK_HASH_RE = /^#\/stacks\/(create\/review|update\/template)(\?|$)/;
+/** The https address a link may open, or null: node-control names a node's hosts. */
+export const safeHttpsUrl = (url: string): string | null =>
+  parse(url)?.protocol === 'https:' ? url : null;
 
-export const safeAwsConsoleUrl = (url?: string): string | null => {
-  const parsed = parse(url);
-  return parsed?.protocol === 'https:' &&
-    parsed.port === '' &&
-    (parsed.hostname === AWS_CONSOLE || parsed.hostname.endsWith(`.${AWS_CONSOLE}`)) &&
-    parsed.pathname.startsWith('/cloudformation/') &&
-    STACK_HASH_RE.test(parsed.hash)
-    ? url!
-    : null;
+const TEMPLATE_BUCKET = 'dimo-node-public';
+
+type SetupNode = Pick<Node, 'id' | 'region'>;
+type ParamCheck = (value: string, node: SetupNode) => boolean;
+
+const matches =
+  (re: RegExp): ParamCheck =>
+  (value) =>
+    re.test(value);
+const isBoolean = matches(/^(true|false)$/);
+const isDomain = matches(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/);
+const isSigningKeys = matches(/^[A-Za-z0-9+/]+={0,2}(,[A-Za-z0-9+/]+={0,2})*$/);
+
+// The stack parameters each link may fill in, with what the runner's template
+// takes for them. A link never grants DIMO a consent: only the owner does that.
+const CREATE_PARAMS: Record<string, ParamCheck> = {
+  NodeId: (value, { id }) => value === id,
+  EnrollmentToken: matches(/^[A-Za-z0-9._~-]+$/),
+  NodeControlUrl: matches(/^https:\/\/[a-z0-9.-]+$/),
+  JobSigningPublicKey: isSigningKeys,
+  Hostname: isDomain,
+  DelegationZone: isDomain,
+  Region: (value, { region }) => value === region,
+  AdminPrincipalArn: matches(/^$|^arn:aws:iam::\d{12}:(role|user)\/[\w+=,.@/-]+$/),
+  ACMEStaging: isBoolean,
+  AllowDestroy: (value) => value === 'false',
+  SupportAccessUntil: (value) => value === '',
+  BoundaryExists: isBoolean,
 };
+const UPDATE_PARAMS: Record<string, ParamCheck> = {
+  JobSigningPublicKey: isSigningKeys,
+  BoundaryExists: isBoolean,
+};
+
+const SETUP_PAGES = {
+  // AWS's quick-create page.
+  create: { path: '#/stacks/create/review', stack: 'stackName', params: CREATE_PARAMS },
+  update: { path: '#/stacks/update/template', stack: 'stackId', params: UPDATE_PARAMS },
+};
+
+// What Go's url.QueryEscape leaves in a query. Anything else could mean one
+// thing here and another in AWS's console.
+const ESCAPED_QUERY = /^[\w.~%+&=-]+$/;
+
+const isTemplate = (url: string, region: string, buckets: string[]): boolean =>
+  buckets.some((bucket) => {
+    const base = `https://${bucket}-${region}.s3.${region}.amazonaws.com/runner/v`;
+    return (
+      url.startsWith(base) && /^[1-9]\d{0,8}\/runner\.yaml$/.test(url.slice(base.length))
+    );
+  });
+
+/**
+ * node-control's link to create or update this node's stack, or null when it is
+ * anything but that. testBucket: see NodeLinkSettings.
+ */
+export const safeAwsConsoleUrl = (
+  url: string | undefined,
+  page: keyof typeof SETUP_PAGES,
+  node: SetupNode,
+  testBucket: string | null = null,
+): string | null => {
+  const { region } = node;
+  if (!url || !NODE_REGIONS.aws.includes(region)) return null;
+  const { path, stack, params } = SETUP_PAGES[page];
+  const base = `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}${path}?`;
+  const query = url.slice(base.length);
+  if (!url.startsWith(base) || !ESCAPED_QUERY.test(query)) return null;
+
+  const pairs = [...new URLSearchParams(query)];
+  const values = new Map(pairs);
+  // One value each: a second one could be the one AWS reads.
+  if (values.size !== pairs.length) return null;
+
+  const buckets = testBucket ? [TEMPLATE_BUCKET, testBucket] : [TEMPLATE_BUCKET];
+  if (!isTemplate(values.get('templateURL') ?? '', region, buckets)) return null;
+  if (values.get(stack) !== `dimo-node-${node.id}`) return null;
+  values.delete('templateURL');
+  values.delete(stack);
+  const allowed = [...values].every(([key, value]) => {
+    const name = key.startsWith('param_') ? key.slice('param_'.length) : '';
+    return Object.hasOwn(params, name) && params[name](value, node);
+  });
+  return allowed ? url : null;
+};
+
+const hashParams = (url: string): URLSearchParams =>
+  new URLSearchParams(url.slice(url.indexOf('?', url.indexOf('#')) + 1));
+
+/** How the template's address begins on AWS's page, for the owner to compare. Of a checked link. */
+export const templateStart = (safeUrl: string): string =>
+  /^.*?\/runner\//.exec(hashParams(safeUrl).get('templateURL') ?? '')?.[0] ?? '';
+
+/** Whether a checked create link leaves the owner without access of their own to the cluster. */
+export const lacksAdmin = (safeUrl: string): boolean =>
+  !hashParams(safeUrl).get('param_AdminPrincipalArn');
 
 const UPDATE_HASH = '#/stacks/update/template?';
 
@@ -49,8 +137,16 @@ export const stackUpdateSigningKey = (url?: string): string | null => {
 export const pasteSigningKey = (connect?: ConnectInfo): string | null =>
   connect?.jobSigningPublicKey || stackUpdateSigningKey(connect?.awsStackUpdateURL);
 
-export const cloudFormationStacksUrl = (region: string, stackName: string): string =>
-  `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks?filteringText=${encodeURIComponent(stackName)}`;
+const AWS_REGION_RE = /^[a-z]{2}(-[a-z]+)+-\d$/;
+
+/** The owner's stack in CloudFormation, or null for something that is no region. */
+export const cloudFormationStacksUrl = (
+  region: string,
+  stackName: string,
+): string | null =>
+  AWS_REGION_RE.test(region)
+    ? `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks?filteringText=${encodeURIComponent(stackName)}`
+    : null;
 
 const CLOUD_SHELL_HOST = 'shell.cloud.google.com';
 export const RUNNER_REPO_URL = 'https://github.com/DIMO-Network/dimo-node-runner';
@@ -63,17 +159,10 @@ export const cloudShellOpenUrl = (
     ? `https://${CLOUD_SHELL_HOST}/cloudshell/editor?cloudshell_git_repo=${encodeURIComponent(RUNNER_REPO_URL)}&cloudshell_git_branch=runner-v${templateVersion}&show=terminal`
     : null;
 
+/** node-control's Cloud Shell link: exactly the one above, or null. */
 export const safeCloudShellUrl = (url?: string): string | null => {
-  const parsed = parse(url);
-  return parsed?.protocol === 'https:' &&
-    parsed.host === CLOUD_SHELL_HOST &&
-    // One value each: a second one could be the one Cloud Shell reads.
-    parsed.searchParams.getAll('cloudshell_git_repo').join() === RUNNER_REPO_URL &&
-    /^runner-v[1-9][0-9]*$/.test(
-      parsed.searchParams.getAll('cloudshell_git_branch').join(),
-    )
-    ? url!
-    : null;
+  const version = /&cloudshell_git_branch=runner-v([1-9]\d{0,8})&/.exec(url ?? '')?.[1];
+  return version && url === cloudShellOpenUrl(Number(version)) ? url : null;
 };
 
 export interface GcpConsentState {
@@ -109,13 +198,14 @@ export const endOfDayUtc = (date: string): string => `${date}T23:59:59Z`;
 // What node-control says about a node only in its stateMessage. Its words are
 // fixed for each of these.
 
+/** How node-control starts a message about a runner that has to be updated. */
+export const MSG_UPDATE = 'update your connection';
+
 const says = (node: Node, start: string) => !!node.stateMessage?.startsWith(start);
 
 /** A deploy waiting for the owner to update their runner first. */
 export const heldForUpdate = (node: Node): boolean =>
-  node.mode === 'byo' &&
-  node.state === 'deploying' &&
-  says(node, 'update your connection');
+  node.mode === 'byo' && node.state === 'deploying' && says(node, MSG_UPDATE);
 
 /** The update is for a new job-signing key, not a newer runner. */
 export const keyRotation = (node: Node): boolean =>

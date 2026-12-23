@@ -76,6 +76,60 @@ export const byoNode = (over: Partial<Node> = {}): Node => ({
   ...over,
 });
 
+const CONSOLE = (region: string) =>
+  `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}`;
+const query = (params: Record<string, string>) => new URLSearchParams(params).toString();
+export const templateUrl = (region: string, bucket = 'dimo-node-public', version = 2) =>
+  `https://${bucket}-${region}.s3.${region}.amazonaws.com/runner/v${version}/runner.yaml`;
+
+/** node-control's quick-create link, as its contract has it. */
+export const createStackUrl = (
+  { id, region }: Pick<Node, 'id' | 'region'>,
+  over: Record<string, string> = {},
+): string =>
+  `${CONSOLE(region)}#/stacks/create/review?${query({
+    templateURL: templateUrl(region),
+    stackName: `dimo-node-${id}`,
+    param_NodeId: id,
+    param_EnrollmentToken: 'tok-SECRET_1',
+    param_NodeControlUrl: 'https://node-control.example',
+    param_JobSigningPublicKey: 'MFkwEwYH+/A==,MFkwEwYH+/B==',
+    param_Hostname: 'nodes.acme.com',
+    param_DelegationZone: 'node-delegation.net',
+    param_Region: region,
+    param_AdminPrincipalArn: '',
+    param_ACMEStaging: 'false',
+    param_AllowDestroy: 'false',
+    param_SupportAccessUntil: '',
+    param_BoundaryExists: 'false',
+    ...over,
+  })}`;
+
+/** Its link to update that stack. */
+export const updateStackUrl = (
+  { id, region }: Pick<Node, 'id' | 'region'>,
+  over: Record<string, string> = {},
+): string =>
+  `${CONSOLE(region)}#/stacks/update/template?${query({
+    stackId: `dimo-node-${id}`,
+    templateURL: templateUrl(region),
+    param_JobSigningPublicKey: 'K3',
+    param_BoundaryExists: 'false',
+    ...over,
+  })}`;
+
+/**
+ * Matches the innermost element with this text, which an address is split
+ * inside of: it wraps at its dots.
+ */
+export const whole =
+  (text: string | RegExp) =>
+  (_: string, element: Element | null): boolean => {
+    const matches = ({ textContent }: Element) =>
+      typeof text === 'string' ? textContent === text : text.test(textContent ?? '');
+    return !!element && matches(element) && ![...element.children].some(matches);
+  };
+
 export const GCP_BASE = 'deploy/gcp/bootstrap.sh -project acme-dimo-node -id acme-fleet';
 
 export const gcpNode = (over: Partial<Node> = {}): Node => {

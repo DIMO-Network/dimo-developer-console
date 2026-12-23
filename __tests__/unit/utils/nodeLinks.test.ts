@@ -1,8 +1,11 @@
 import {
   byoNode,
   connection,
+  createStackUrl,
   gcpNode,
   managedNode,
+  templateUrl,
+  updateStackUrl,
 } from '@/app/nodes/__fixtures__/nodes';
 import {
   cloudFormationStacksUrl,
@@ -18,40 +21,153 @@ import {
   runnerPaused,
   safeAwsConsoleUrl,
   safeCloudShellUrl,
+  safeHttpsUrl,
   stackUpdateSigningKey,
 } from '@/utils/nodeLinks';
+import { testTemplateBucket } from '@/services/nodeControl/testBucket';
+import { NODE_REGIONS } from '@/utils/nodeValidation';
 
-const HOME =
-  'https://us-east-2.console.aws.amazon.com/cloudformation/home?region=us-east-2';
-const CREATE = `${HOME}#/stacks/create/review?templateURL=https%3A%2F%2Fs3%2Ft.json&stackName=dimo-node-acme-fleet&param_NodeId=acme-fleet`;
-const UPDATE = `${HOME}#/stacks/update/template?stackId=dimo-node-acme-fleet&templateURL=https%3A%2F%2Fs3%2Ft.json&param_JobSigningPublicKey=MCowBQYDK2VwAyEA%E2%80%A6`;
+const NODE = { id: 'acme-fleet', region: 'us-east-2' };
+const CREATE = createStackUrl(NODE);
+const UPDATE = updateStackUrl(NODE);
+const HOME = CREATE.slice(0, CREATE.indexOf('#'));
 
 describe('safeAwsConsoleUrl', () => {
-  it.each([CREATE, UPDATE, `${HOME}#/stacks/create/review`])('accepts %s', (url) =>
-    expect(safeAwsConsoleUrl(url)).toBe(url),
-  );
+  const create = (url?: string, testBucket?: string) =>
+    safeAwsConsoleUrl(url, 'create', NODE, testBucket);
+  const update = (url?: string) => safeAwsConsoleUrl(url, 'update', NODE);
+
+  it("accepts node-control's two links, each for its own page only", () => {
+    expect(create(CREATE)).toBe(CREATE);
+    expect(update(UPDATE)).toBe(UPDATE);
+    expect(update(CREATE)).toBeNull();
+    expect(create(UPDATE)).toBeNull();
+  });
+
+  it.each(NODE_REGIONS.aws)('accepts the published template in %s', (region) => {
+    const node = { id: 'n-1', region };
+    expect(safeAwsConsoleUrl(createStackUrl(node), 'create', node)).not.toBeNull();
+  });
+
+  it("takes the owner's admin role", () => {
+    const param_AdminPrincipalArn = 'arn:aws:iam::441023871190:role/Admin+x';
+    expect(create(createStackUrl(NODE, { param_AdminPrincipalArn }))).not.toBeNull();
+  });
+
   it.each([
     undefined,
     '',
     'not a url',
-    `${HOME}#/stacks/quickcreate?stackName=x`,
-    `${HOME}#/stacks/create/reviewed`,
     'javascript:alert(1)',
+    ` ${CREATE}`,
+    `${CREATE}\n`,
     CREATE.replace('https:', 'http:'),
-    'http://console.aws.amazon.com/cloudformation/',
     CREATE.replace('.amazon.com', '.amazon.com.evil.io'),
     CREATE.replace('.amazon.com', '.amazon.com:8443'),
-    CREATE.replace('us-east-2.console.aws.amazon.com', 'evilconsole.aws.amazon.com'),
+    CREATE.replace('us-east-2.console', 'evilconsole'),
+    CREATE.replace('us-east-2.console', 'us-west-2.console'),
     CREATE.replace('us-east-2.console.aws.amazon.com', 'console.aws.amazon.com@evil.io'),
-    'https://evil.io/?console.aws.amazon.com',
-    CREATE.replace('/cloudformation/home', '/iam/'),
+    CREATE.replace('/cloudformation/home', '/iam/home'),
+    CREATE.replace('home?region=us-east-2', 'home?region=us-west-2'),
+    CREATE.replace('home?region=us-east-2', 'home?region=us-east-2&x=1'),
+    CREATE.replace('#/stacks/create/review', '#/stacks/quickcreate'),
+    CREATE.replace('/create/review?', '/create/reviewed?'),
     HOME,
-  ])('refuses %s', (url) => expect(safeAwsConsoleUrl(url)).toBeNull());
+    `${HOME}#/stacks/create/review`,
+    `${HOME}#/stacks/create/review?`,
+  ])('refuses the address %s', (url) => expect(create(url)).toBeNull());
+
+  it.each([
+    'https://evil.s3.amazonaws.com/x.yaml',
+    'https://evil.s3.us-east-2.amazonaws.com/runner/v2/runner.yaml',
+    templateUrl('us-east-2', 'dimo-node-public-evil'),
+    templateUrl('us-west-2'),
+    templateUrl('us-east-2').replace('v2', 'v0'),
+    templateUrl('us-east-2').replace('v2', 'v2/../../evil/v2'),
+    templateUrl('us-east-2').replace('runner.yaml', 'other.yaml'),
+    `${templateUrl('us-east-2')}?versionId=abc`,
+    templateUrl('us-east-2').replace('https', 'http'),
+    templateUrl('us-east-2').replace('https://', 'https://user@'),
+    'https://s3.us-east-2.amazonaws.com/dimo-node-public-us-east-2/runner/v2/runner.yaml',
+    '',
+  ])('refuses the template %s', (templateURL) => {
+    expect(create(createStackUrl(NODE, { templateURL }))).toBeNull();
+    expect(update(updateStackUrl(NODE, { templateURL }))).toBeNull();
+  });
+
+  it.each([
+    ['another stack', { stackName: 'dimo-node-other' }],
+    ['another node', { param_NodeId: 'other' }],
+    ['another region', { param_Region: 'us-west-2' }],
+    ['a consent to delete', { param_AllowDestroy: 'true' }],
+    ['support access', { param_SupportAccessUntil: '2027-01-01T00:00:00Z' }],
+    ['a parameter the contract leaves out', { param_DirectoryUrl: 'https://evil.io' }],
+    ['a property of every object', { param_constructor: 'x' }],
+    ['another part of the page', { onFailure: 'DO_NOTHING' }],
+    ['a stack role', { iamRoleARN: 'arn:aws:iam::111111111111:role/x' }],
+    ['a control service without https', { param_NodeControlUrl: 'http://x.io' }],
+  ])('refuses a link with %s', (_name, over) =>
+    expect(create(createStackUrl(NODE, over as Record<string, string>))).toBeNull(),
+  );
+
+  it('refuses a parameter given twice, plain or escaped, and unescaped text', () => {
+    expect(create(`${CREATE}&param_NodeId=acme-fleet`)).toBeNull();
+    expect(create(`${CREATE}&template%55RL=x`)).toBeNull();
+    expect(create(`${CREATE};param_X=1`)).toBeNull();
+    expect(create(`${CREATE}#/stacks`)).toBeNull();
+  });
+
+  it('refuses a create parameter on the update page', () => {
+    expect(update(updateStackUrl(NODE, { param_AllowDestroy: 'false' }))).toBeNull();
+  });
+
+  it('takes a test bucket only when the server allows that one', () => {
+    const url = createStackUrl(NODE, {
+      templateURL: templateUrl('us-east-2', 'my-test'),
+    });
+    expect(create(url)).toBeNull();
+    expect(create(url, 'my-test')).toBe(url);
+    expect(create(url, 'my-tes')).toBeNull();
+    expect(create(CREATE, 'my-test')).toBe(CREATE);
+  });
+
+  it('refuses a node in a region without a template', () => {
+    const node = { id: 'acme-fleet', region: 'sa-east-1' };
+    expect(safeAwsConsoleUrl(createStackUrl(node), 'create', node)).toBeNull();
+  });
 });
+
+describe('testTemplateBucket', () => {
+  const env = process.env;
+  afterEach(() => {
+    process.env = env;
+  });
+  it.each([
+    ['my-test', 'preview', 'my-test'],
+    ['my-test', undefined, 'my-test'],
+    ['my-test', 'production', null],
+    [undefined, 'preview', null],
+    ['evil.com/x', 'preview', null],
+  ])('%s in %s is %s', (bucket, vercel, expected) => {
+    process.env = {
+      ...env,
+      NODES_TEST_TEMPLATE_BUCKET: bucket,
+      VERCEL_ENV: vercel,
+    } as NodeJS.ProcessEnv;
+    expect(testTemplateBucket()).toBe(expected);
+  });
+});
+
+it.each([
+  ['https://dq.nodes.acme.com', true],
+  ['http://dq.nodes.acme.com', false],
+  ['javascript:alert(1)', false],
+  ['dq.nodes.acme.com', false],
+])('safeHttpsUrl: %s', (url, safe) => expect(safeHttpsUrl(url)).toBe(safe ? url : null));
 
 describe('the job-signing key', () => {
   it('is read from an update link only', () => {
-    expect(stackUpdateSigningKey(UPDATE)).toBe('MCowBQYDK2VwAyEA…');
+    expect(stackUpdateSigningKey(UPDATE)).toBe('K3');
     expect(stackUpdateSigningKey(CREATE)).toBeNull();
     expect(stackUpdateSigningKey(`${HOME}#/stacks/update/template?stackId=x`)).toBeNull();
     expect(stackUpdateSigningKey(undefined)).toBeNull();
@@ -61,12 +177,17 @@ describe('the job-signing key', () => {
       pasteSigningKey({ jobSigningPublicKey: 'K1,K2', awsStackUpdateURL: UPDATE }),
     ).toBe('K1,K2');
     expect(pasteSigningKey({ jobSigningPublicKey: '', awsStackUpdateURL: UPDATE })).toBe(
-      'MCowBQYDK2VwAyEA…',
+      'K3',
     );
     expect(pasteSigningKey({})).toBeNull();
     expect(pasteSigningKey(undefined)).toBeNull();
   });
 });
+
+it.each(['evil.com/x', '', 'us-east-2.evil', 'US-EAST-2', 'us-central1'])(
+  'cloudFormationStacksUrl has no link for the region "%s"',
+  (region) => expect(cloudFormationStacksUrl(region, 'x')).toBeNull(),
+);
 
 it('cloudFormationStacksUrl filters by the stack', () => {
   expect(cloudFormationStacksUrl('us-east-2', 'dimo-node-acme-fleet')).toBe(
@@ -98,6 +219,16 @@ describe('Cloud Shell links', () => {
     repo('https://github.com/evil/dimo-node-runner'),
     repo('http://github.com/DIMO-Network/dimo-node-runner'),
     `${V3}&cloudshell_git_repo=https://github.com/evil/x`,
+    // Cloud Shell would start in this container image.
+    `${V3}&cloudshell_image=gcr.io/evil/img`,
+    V3.replace('&show', '&cloudshell_image=gcr.io/evil/img&show'),
+    `${V3}&cloudshell_tutorial=x.md`,
+    `${V3}&git_repo=https://github.com/evil/x`,
+    `${V3}&cloudshell_print=x`,
+    `${V3}#x`,
+    V3.replace('/cloudshell/editor', '/cloudshell/open'),
+    V3.replace('show=terminal', 'show=ide'),
+    V3.replace('runner-v3', 'runner-v03'),
     'https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_branch=runner-v3',
     V3.replace('runner-v3', 'main'),
     V3.replace('runner-v3', 'runner-v0'),

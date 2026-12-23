@@ -1,7 +1,14 @@
+import type { NodeCloud } from '@/types/node';
 import { NODES_ZONE } from '@/utils/featureFlags';
 
 // The checks a node form makes before it asks node-control, which checks
 // again. Each answers a code, worded as nodes validation.<field>.<code>.
+
+/** Where node-control can put a node (the contract's regions). */
+export const NODE_REGIONS: Record<NodeCloud, string[]> = {
+  aws: ['us-east-1', 'us-east-2', 'us-west-2', 'eu-central-1', 'eu-west-1'],
+  gcp: ['us-central1', 'us-east1', 'us-east4', 'europe-west1', 'europe-west3'],
+};
 
 export const NODE_ID_RE = /^[a-z][a-z0-9-]{1,18}[a-z0-9]$/;
 const LABEL_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
