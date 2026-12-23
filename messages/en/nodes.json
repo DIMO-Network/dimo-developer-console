@@ -52,6 +52,21 @@
     "addressesLater": "Your node's addresses show here once it's created.",
     "duration": "Takes about 40 minutes, and you can leave this page while it runs."
   },
+  "byo": {
+    "cloud": "Cloud",
+    "beforeYouStart": "Before you start",
+    "prerequisitesAws": "Creates an EKS cluster with 5 to 10 t3.medium servers, a NAT gateway, a load balancer, a small Postgres database and storage volumes. You need an AWS account with no other DIMO node in it, a quota of 22 on-demand standard vCPUs and at least one concurrent CodeBuild build. Your cloud provider charges your account for what runs there.",
+    "prerequisitesGcp": "Creates a GKE cluster with 5 to 10 e2-standard-2 servers, a NAT gateway, a load balancer, a small Postgres database and storage volumes. You need a Google Cloud project just for this node. Your cloud provider charges your project for what runs there.",
+    "awsAccount": "AWS account ID (optional)",
+    "awsAccountHelp": "If you set it, only this AWS account can connect the node. Set it if someone else runs the setup link for you.",
+    "adminArn": "Admin role or user ARN (optional)",
+    "adminArnHelp": "This IAM principal gets cluster-admin on the node, so you can run kubectl yourself.",
+    "gcpProject": "Project ID",
+    "gcpProjectHelp": "Use a project just for this node. Google Cloud has no permission boundaries, so the project is the boundary.",
+    "hostname": "Hostname",
+    "hostnameHelp": "A subdomain you control. Services answer at dq.{hostname}, din.{hostname} and so on.",
+    "hostnameDedicated": "Use a subdomain that nothing else uses. While the node exists, you can't issue your own DNS-validated certificates for it. The hostname, region and node name can't be changed later."
+  },
   "form": {
     "nodeId": "Node name",
     "nodeIdHelp": "Lowercase letters, numbers and hyphens. It becomes part of every address.",
