@@ -10,7 +10,26 @@
     "backToNodes": "Back to nodes"
   },
   "list": {
-    "title": "Nodes"
+    "title": "Nodes",
+    "intro": "Run your own DIMO node, on DIMO's cloud or in yours.",
+    "deploy": "Deploy a node",
+    "createNotAllowed": "Your account can't deploy new nodes. You can still manage the ones you have.",
+    "recordsGone": "Records gone",
+    "columns": {
+      "node": "Node",
+      "runsOn": "Runs on",
+      "address": "Address",
+      "status": "Status",
+      "release": "Release"
+    },
+    "runsOn": {
+      "byo": "Your {cloud} account, {region}",
+      "managed": "DIMO cloud, {region}"
+    },
+    "empty": {
+      "title": "No nodes yet",
+      "body": "A node takes in data from your vehicles, stores it and answers your apps' queries."
+    }
   },
   "wizard": {
     "newNode": "New node",

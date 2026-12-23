@@ -1,0 +1,95 @@
+import { screen } from '@testing-library/react';
+
+const access = jest.fn();
+jest.mock('@/hooks/queries/useNodes', () => ({
+  ...jest.requireActual('@/hooks/queries/useNodes'),
+  useNodesAccess: () => access(),
+}));
+
+import { NodesList } from '@/app/nodes/components/NodesList';
+import {
+  byoNode,
+  managedNode,
+  mockApi,
+  NO_PRICE,
+  refusal,
+  renderWithQuery,
+} from '@/app/nodes/__fixtures__/nodes';
+
+const northwind = byoNode({
+  id: 'northwind',
+  hosts: [{ service: 'dq', url: 'https://dq.nodes.northwind.io' }],
+});
+const acme = byoNode({ state: 'deploying', hosts: [], release: null });
+const originalFetch = global.fetch;
+
+const show = (nodes: unknown, allowed = true) => {
+  access.mockReturnValue({ allowed, hasNodes: true, isLoading: false });
+  mockApi({ 'GET /api/nodes': nodes });
+  return renderWithQuery(<NodesList />);
+};
+
+describe('nodes list', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('lists each node with its status, address and release', async () => {
+    show([northwind, acme, managedNode()]);
+    expect(await screen.findByRole('link', { name: 'northwind' })).toHaveAttribute(
+      'href',
+      '/nodes/northwind',
+    );
+    expect(screen.getByRole('link', { name: 'acme-fleet' })).toHaveAttribute(
+      'href',
+      '/nodes/acme-fleet',
+    );
+    expect(screen.getByText('dq.nodes.northwind.io')).toBeInTheDocument();
+    expect(screen.getByText('dq.demo-lab.dimonodes.net')).toBeInTheDocument();
+    // No services yet: the hostname it will answer at.
+    expect(screen.getByText('nodes.acme.com')).toBeInTheDocument();
+    expect(screen.getAllByText('Running')).toHaveLength(2);
+    expect(screen.getByText('Deploying')).toBeInTheDocument();
+    expect(screen.getAllByText('2026.12.18')).toHaveLength(2);
+    expect(screen.getAllByText('Your AWS account, us-east-2')).toHaveLength(2);
+    expect(screen.getByText('DIMO cloud, us-west-2')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Deploy a node' })).toHaveAttribute(
+      'href',
+      '/nodes/new',
+    );
+  });
+
+  it('flags a node whose hostname moved', async () => {
+    show([{ ...northwind, hostnameState: 'moved' }]);
+    expect(await screen.findByText('Records gone')).toBeInTheDocument();
+  });
+
+  it('shows the empty state with Deploy a node', async () => {
+    show([]);
+    expect(await screen.findByText('No nodes yet')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Deploy a node' })).toHaveLength(1);
+  });
+
+  it('hides Deploy a node for a de-listed owner and still lists their nodes', async () => {
+    show([northwind], false);
+    expect(await screen.findByText('northwind')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Deploy a node' })).toBeNull();
+    expect(
+      screen.getByText(/You can still manage the ones you have/),
+    ).toBeInTheDocument();
+  });
+
+  it('shows an error line when the list fails', async () => {
+    show(refusal(503, 'unavailable'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "Your nodes didn't load. Nodes are temporarily unavailable.",
+    );
+    expect(screen.queryByText('No nodes yet')).toBeNull();
+  });
+
+  it('never shows a price', async () => {
+    const { container } = show([northwind, managedNode()]);
+    await screen.findByText('northwind');
+    expect(container.textContent).not.toMatch(NO_PRICE);
+  });
+});
