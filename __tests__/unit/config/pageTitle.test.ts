@@ -24,6 +24,10 @@ describe('getPageTitle', () => {
     ['/connections', 'navigation.pageTitles.connections'],
     ['/connections/create/0xabc', 'navigation.pageTitles.createConnection'],
     ['/connections/conn-1', 'navigation.pageTitles.connectionDetails'],
+    ['/nodes', 'navigation.pageTitles.nodes'],
+    ['/nodes/new', 'navigation.pageTitles.newNode'],
+    ['/nodes/new/byo', 'navigation.pageTitles.newNode'],
+    ['/nodes/northwind', 'navigation.pageTitles.node'],
     ['/settings', 'navigation.pageTitles.settings'],
     ['/support', 'navigation.pageTitles.support'],
   ])('%s → %s', (path, title) => {

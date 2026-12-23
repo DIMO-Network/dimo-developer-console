@@ -1,0 +1,12 @@
+{
+  "metadata": {
+    "listTitle": "Nodes | {appName}"
+  },
+  "unavailable": {
+    "title": "Nodes are not available yet",
+    "description": "Running your own DIMO node isn't open to your account yet.",
+    "createTitle": "Your account can't deploy new nodes",
+    "createDescription": "You can still see, update and delete the nodes you have.",
+    "backToNodes": "Back to nodes"
+  }
+}

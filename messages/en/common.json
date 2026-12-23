@@ -166,6 +166,7 @@
       "webhooks": "Webhooks",
       "templates": "Templates",
       "connections": "Connections",
+      "nodes": "Nodes",
       "documentation": "Documentation",
       "apiStatus": "API status",
       "settings": "Settings"
@@ -185,7 +186,10 @@
       "createConnection": "Create a connection",
       "connectionDetails": "Connection details",
       "newTemplate": "New template",
-      "editTemplate": "Edit template"
+      "editTemplate": "Edit template",
+      "nodes": "Nodes",
+      "newNode": "Deploy a node",
+      "node": "Node"
     }
   },
   "paymentMethod": {

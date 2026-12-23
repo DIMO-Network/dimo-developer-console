@@ -22,6 +22,17 @@ describe('navigation', () => {
     ]);
   });
 
+  it('hides Nodes unless showNodes', () => {
+    const item = (options: { showNodes?: boolean }) =>
+      getNavSections(true, options)
+        .flatMap((s) => s.items)
+        .filter((i) => !i.hidden)
+        .find((i) => i.labelKey === 'navigation.items.nodes');
+    expect(item({})).toBeUndefined();
+    expect(item({ showNodes: false })).toBeUndefined();
+    expect(item({ showNodes: true })?.link).toBe('/nodes');
+  });
+
   it('titles the vehicle pages', () => {
     expect(getPageTitle('/license/42/vehicles/184223')).toBe(
       'navigation.pageTitles.vehicle',

@@ -166,6 +166,7 @@
       "webhooks": "Webhook",
       "templates": "範本",
       "connections": "連線",
+      "nodes": "節點",
       "documentation": "說明文件",
       "apiStatus": "API狀態",
       "settings": "設定"
@@ -185,7 +186,10 @@
       "createConnection": "建立連線",
       "connectionDetails": "連線詳細資訊",
       "newTemplate": "新增範本",
-      "editTemplate": "編輯範本"
+      "editTemplate": "編輯範本",
+      "nodes": "節點",
+      "newNode": "部署節點",
+      "node": "節點"
     }
   },
   "paymentMethod": {

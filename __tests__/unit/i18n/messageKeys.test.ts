@@ -145,6 +145,9 @@ describe('common keys from tables', () => {
     '/connections/abc',
     '/templates/new',
     '/templates/abc',
+    '/nodes',
+    '/nodes/new',
+    '/nodes/abc',
   ];
 
   it.each(
