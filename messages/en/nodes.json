@@ -179,6 +179,32 @@
     "supportUntil": "Let DIMO support look at the node until",
     "clearSupport": "Clear"
   },
+  "progress": {
+    "title": {
+      "deploying": "Deploying {id}",
+      "deleting": "Deleting {id}"
+    },
+    "counter": "Step {index} of {total}",
+    "queued": "Waiting to start",
+    "dnsBetween": "Connecting your node's DNS. The rest of the deploy starts in a few minutes.",
+    "waiting": "Waiting to try again",
+    "waitingUpdate": "Waiting for you to update your connection",
+    "preparing": "Preparing an AWS account for your node",
+    "closingWait": "Nothing more is needed from you. DIMO closes the account then.",
+    "exportUntil": "Your node keeps serving its APIs until {date}; export what you need through them.",
+    "log": "Deploy log",
+    "deleteLog": "Delete log",
+    "viewRecords": "View records",
+    "hideRecords": "Hide details",
+    "keepChecking": "We keep checking them for as long as the node runs.",
+    "boundTo": "Deploying into {account}.",
+    "notYours": "Not your account? Remove from DIMO",
+    "leave": {
+      "title": "You can leave this page",
+      "body": "The deploy keeps running. If a step fails, it shows here with what went wrong, and you can retry it.",
+      "bodyDeleting": "The delete keeps running, and this page follows it."
+    }
+  },
   "failed": {
     "title": {
       "create": "Create failed",
@@ -210,6 +236,17 @@
       "awsUnbound": "AWS account",
       "gcp": "Google Cloud project {project}"
     }
+  },
+  "delete": {
+    "button": "Delete node",
+    "title": "Delete {id}?",
+    "managed": "Your node keeps serving its APIs for 30 days after you delete it; export what you need through them. Then DIMO deletes the node and all its data and closes the AWS account it ran in. This can't be undone."
+  },
+  "retire": {
+    "button": "Remove from DIMO",
+    "title": "Remove {id} from DIMO?",
+    "warningAws": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your AWS account. DIMO deletes nothing in your account; to remove the node and its data cleanly, use Delete node instead. This can't be undone.",
+    "warningGcp": "Your node will stop working. This deletes its {zone} DNS delegation and DIMO's org host stops trusting it, so its addresses under {hostname} stop answering, even though its servers keep running in your Google Cloud project. DIMO deletes nothing in your project; to remove the node and its data cleanly, use Delete node instead. This can't be undone."
   },
   "state": {
     "pending-records": "Waiting for DNS records",

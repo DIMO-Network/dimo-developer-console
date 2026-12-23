@@ -1,0 +1,293 @@
+'use client';
+
+import React, { useState, type FC } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
+import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
+import { runProgress, type ProgressRow } from '@/app/nodes/components/runProgress';
+import { Spinner } from '@/app/nodes/components/Spinner';
+import { CREATE_STEPS, stepLabelKey, UPGRADE_STEPS } from '@/app/nodes/components/steps';
+import { Body, Hint, NodeSection } from '@/app/nodes/components/ui';
+import { useAccountName } from '@/app/nodes/components/useAccountName';
+import { Button } from '@/components/Button';
+import { CollapsibleSection } from '@/components/CollapsibleSection';
+import { Loader } from '@/components/Loader';
+import { useNodeRun, useNodeRuns } from '@/hooks/queries/useNodes';
+import type { Node, RunEvent, RunWithEvents } from '@/types/node';
+import { heldForUpdate } from '@/utils/nodeLinks';
+import { ownerRun } from '@/utils/nodePolling';
+import { ConnectStep } from './ConnectStep';
+import { ExportNotice } from './ExportNotice';
+import { ManagedDelete } from './ManagedDelete';
+import { RemoveFromDimo } from './RemoveFromDimo';
+import { useGcpConsent } from './useGcpConsent';
+
+// A row is a step nodectl reports, or a wait of node-control's own (a message key).
+type Row = ProgressRow & { labelKey?: string };
+
+const wait = (labelKey: string): Row => ({
+  step: labelKey,
+  labelKey,
+  status: 'current',
+  at: null,
+});
+const upcoming = (steps: string[]): Row[] =>
+  steps.map((step) => ({ step, status: 'upcoming', at: null }));
+
+interface Progress {
+  rows: Row[];
+  // Where in the run's own steps it is; not while node-control waits.
+  counter?: { index: number; total: number };
+}
+
+const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
+  const created = CREATE_STEPS[node.cloud];
+
+  if (node.state === 'destroying') {
+    // A node turns destroying minutes before its delete is queued.
+    const deleting = run?.command === 'destroy' && run.state !== 'failed';
+    if (!deleting || run.state === 'refused') {
+      return { rows: [{ step: 'destroy', status: 'current', at: null }] };
+    }
+    const { rows } = runProgress(run, node.cloud);
+    return {
+      rows: rows.map((row) =>
+        row.status === 'upcoming' ? { ...row, status: 'current' } : row,
+      ),
+    };
+  }
+  if (node.state === 'pending-connect') return { rows: [wait('progress.preparing')] };
+
+  const planned = run?.command === 'upgrade' ? UPGRADE_STEPS : created;
+  if (heldForUpdate(node)) {
+    return { rows: [wait('progress.waitingUpdate'), ...upcoming(planned)] };
+  }
+  if (!run || run.state === 'queued') {
+    return { rows: [wait('progress.queued'), ...upcoming(planned)] };
+  }
+  if (run.state === 'failed' || run.state === 'refused') {
+    return { rows: [wait('progress.waiting'), ...upcoming(planned)] };
+  }
+
+  const { rows, index, total } = runProgress(run, node.cloud);
+  if (run.command === 'create' && run.state === 'succeeded' && total < created.length) {
+    return {
+      rows: [...rows, wait('progress.dnsBetween'), ...upcoming(created.slice(total))],
+    };
+  }
+  return { rows, counter: index > 0 ? { index, total } : undefined };
+};
+
+/** What is happening to a node while it is being set up, changed or deleted. */
+export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
+  const consent = useGcpConsent(node);
+  const runs = useNodeRuns(node.id);
+  const latest = ownerRun(runs.data);
+  const { data: run } = useNodeRun(node.id, latest?.runId);
+  const deleting = node.state === 'destroying';
+  const byo = node.mode === 'byo';
+  const loading = runs.isLoading || (!!latest && !run);
+
+  return (
+    <>
+      <NodeBreadcrumbs trail={[{ label: node.id }]} />
+      <div className="flex flex-col gap-4">
+        <ExportNotice exportUntil={node.exportUntil} />
+        {heldForUpdate(node) && (
+          <ConnectStep node={node} mode="update" consent={consent} />
+        )}
+        <ProgressCard
+          title={t(deleting ? 'progress.title.deleting' : 'progress.title.deploying', {
+            id: node.id,
+          })}
+          progress={loading ? undefined : progressOf(node, run)}
+          stateMessage={node.stateMessage}
+        />
+        {!!run?.events.length && (
+          <CollapsibleSection
+            title={t(deleting ? 'progress.deleteLog' : 'progress.log')}
+            defaultOpen
+          >
+            <ol className="flex flex-col gap-1 px-5 pb-4">
+              {run.events.map((event, index) => (
+                <LogLine key={index} event={event} />
+              ))}
+            </ol>
+          </CollapsibleSection>
+        )}
+        {byo && !deleting && <BoundTo node={node} />}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          {byo && <Records node={node} />}
+          <NodeSection title={t('progress.leave.title')}>
+            <Body>
+              {t(deleting ? 'progress.leave.bodyDeleting' : 'progress.leave.body')}
+            </Body>
+          </NodeSection>
+        </div>
+        {!deleting && <ManagedDelete node={node} />}
+      </div>
+    </>
+  );
+};
+
+const CLOSING = 'AWS allows closing this account';
+
+const ProgressCard: FC<{
+  title: string;
+  progress: Progress | undefined;
+  stateMessage?: string;
+}> = ({ title, progress, stateMessage }) => {
+  const t = useTranslations('nodes');
+  if (!progress) {
+    return (
+      <NodeSection title={title}>
+        <Loader isLoading />
+      </NodeSection>
+    );
+  }
+  const { rows, counter } = progress;
+  const done = rows.filter(({ status }) => status === 'done').length;
+  const reached = counter?.index ?? done;
+  const total = counter?.total ?? rows.length;
+  // Under the row in progress, or the last one when none is.
+  const current = rows.findIndex(({ status }) => status === 'current');
+  const noteAt = current === -1 ? rows.length - 1 : current;
+
+  return (
+    <NodeSection
+      title={title}
+      actions={
+        counter && (
+          <span className="text-label text-muted">{t('progress.counter', counter)}</span>
+        )
+      }
+    >
+      <div
+        role="progressbar"
+        aria-label={title}
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={reached}
+        className="h-1.5 overflow-hidden rounded-full bg-control"
+      >
+        <div
+          className="h-full rounded-full bg-progress-fill transition-[width]"
+          style={{ width: `${total ? (reached / total) * 100 : 0}%` }}
+        />
+      </div>
+      <ol className="flex flex-col divide-y divide-outline border-t border-outline">
+        {rows.map((row, index) => (
+          <StepRow key={row.step} row={row}>
+            {index === noteAt && stateMessage && (
+              <>
+                <Hint>{stateMessage}</Hint>
+                {stateMessage.startsWith(CLOSING) && (
+                  <Hint>{t('progress.closingWait')}</Hint>
+                )}
+              </>
+            )}
+          </StepRow>
+        ))}
+      </ol>
+    </NodeSection>
+  );
+};
+
+const STEP_ICON: Record<ProgressRow['status'], React.ReactNode> = {
+  done: <CheckIcon aria-hidden="true" className="size-4 text-positive" />,
+  failed: <XMarkIcon aria-hidden="true" className="size-4 text-negative" />,
+  current: <Spinner />,
+  upcoming: (
+    <span
+      aria-hidden="true"
+      className="block size-2 rounded-full border border-control-border"
+    />
+  ),
+};
+const STEP_TEXT: Record<ProgressRow['status'], string> = {
+  done: 'text-fg',
+  failed: 'font-semibold text-ink',
+  current: 'font-semibold text-ink',
+  upcoming: 'text-muted',
+};
+
+const StepRow: FC<React.PropsWithChildren<{ row: Row }>> = ({ row, children }) => {
+  const t = useTranslations('nodes');
+  const format = useFormatter();
+  const labelKey = row.labelKey ?? stepLabelKey(row.step);
+  return (
+    <li
+      aria-current={row.status === 'current' ? 'step' : undefined}
+      className="flex items-start gap-3 py-3"
+    >
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        {STEP_ICON[row.status]}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className={`break-words text-body-sm ${STEP_TEXT[row.status]}`}>
+          {labelKey ? t(labelKey) : row.step}
+        </span>
+        {children}
+      </div>
+      {row.at && row.status !== 'current' && (
+        <time dateTime={row.at} className="shrink-0 text-body-sm text-muted">
+          {format.dateTime(new Date(row.at), { hour: '2-digit', minute: '2-digit' })}
+        </time>
+      )}
+    </li>
+  );
+};
+
+const LogLine: FC<{ event: RunEvent }> = ({ event }) => {
+  const format = useFormatter();
+  const time = format.dateTime(new Date(event.time), {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  return (
+    <li className="whitespace-pre-wrap break-words font-mono text-code text-fg">
+      {[time, event.step, event.state, event.message].filter(Boolean).join('  ')}
+    </li>
+  );
+};
+
+/** The account the deploy goes into: how an owner spots a setup link someone else used. */
+const BoundTo: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
+  const account = useAccountName(node);
+  if (!account) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2">
+      <p className="text-body-sm text-fg">{t('progress.boundTo', { account })}</p>
+      <RemoveFromDimo node={node} label={t('progress.notYours')} />
+    </div>
+  );
+};
+
+const Records: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={open ? 'flex flex-col gap-4 lg:col-span-2' : 'flex flex-col gap-4'}>
+      <RecordsTable
+        id="records"
+        records={node.records}
+        hostname={node.hostname ?? node.id}
+        hostnameState={node.hostnameState}
+        checkedAt={lastCheckedAt(node.records)}
+        compact={!open}
+        actions={
+          <Button variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {t(open ? 'progress.hideRecords' : 'progress.viewRecords')}
+          </Button>
+        }
+      >
+        <Body>{t('progress.keepChecking')}</Body>
+      </RecordsTable>
+    </div>
+  );
+};

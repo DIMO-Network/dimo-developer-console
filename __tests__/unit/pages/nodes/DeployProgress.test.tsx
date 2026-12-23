@@ -1,0 +1,261 @@
+import React from 'react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+import { DeployProgress } from '@/app/nodes/[id]/components/DeployProgress';
+import {
+  byoNode,
+  gcpNode,
+  managedNode,
+  mockApi,
+  nodeRoutes,
+  renderWithQuery,
+  run,
+  RUN_ID,
+} from '@/app/nodes/__fixtures__/nodes';
+import type { Node, RunWithEvents } from '@/types/node';
+
+const originalFetch = global.fetch;
+const CAPACITY = 'waiting for AWS capacity; this retries by itself';
+const show = (node: Node, runs: RunWithEvents[] = [], extra: object = {}) => {
+  const api = mockApi({ ...nodeRoutes(node, runs), ...extra });
+  return { ...api, ...renderWithQuery(<DeployProgress node={node} />) };
+};
+const deploying = (over: Partial<Node> = {}) => byoNode({ state: 'deploying', ...over });
+const current = () => screen.getAllByRole('listitem', { current: 'step' });
+const operators = run({
+  events: [
+    {
+      state: 'running',
+      step: 'cloud-dependencies',
+      stepTotal: 8,
+      time: '2026-12-18T13:25:00Z',
+    },
+    {
+      state: 'running',
+      step: 'operators',
+      stepTotal: 8,
+      message: 'installing 9 operators',
+      time: '2026-12-18T13:37:04Z',
+    },
+  ],
+});
+const partial = run({
+  state: 'succeeded',
+  events: [
+    {
+      state: 'running',
+      step: 'kube-cluster',
+      stepTotal: 2,
+      time: '2026-12-18T13:21:00Z',
+    },
+    {
+      state: 'running',
+      step: 'cloud-dependencies',
+      stepTotal: 2,
+      time: '2026-12-18T13:25:00Z',
+    },
+    { state: 'succeeded', time: '2026-12-18T13:30:00Z' },
+  ],
+});
+const capacityFailure = run({
+  state: 'failed',
+  message: 'CodeBuild capacity in us-east-2: Cannot have more than 0 builds in queue',
+  events: [{ state: 'failed', time: '2026-12-18T13:21:00Z' }],
+});
+const inThirtyDays = () => new Date(Date.now() + 30 * 86_400_000).toISOString();
+
+describe('deploy progress', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('shows Step 3 of 8, the step labels and the log lines', async () => {
+    show(deploying(), [operators]);
+    expect(await screen.findByText('Step 3 of 8')).toBeInTheDocument();
+    expect(screen.getByText('Deploying acme-fleet')).toBeInTheDocument();
+    expect(current()).toHaveLength(1);
+    expect(current()[0]).toHaveTextContent('Install operators');
+    expect(screen.getByText('Set up cloud resources')).toBeInTheDocument();
+    expect(screen.getByText("Deploy the node's services")).toBeInTheDocument();
+    expect(
+      screen.getByText(/operators {2}running {2}installing 9 operators/, {
+        normalizer: (text) => text,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the DNS row between the two create runs', async () => {
+    show(deploying(), [partial]);
+    expect(
+      await screen.findByText(/Connecting your node's DNS\. The rest of the deploy/),
+    ).toBeInTheDocument();
+    expect(current()).toHaveLength(1);
+    expect(current()[0]).toHaveTextContent('DNS');
+    expect(screen.queryByText(/^Step/)).toBeNull();
+  });
+
+  it('shows the waiting row for a managed node before any run, with its stateMessage', async () => {
+    const { container } = show(
+      managedNode({ state: 'pending-connect', stateMessage: CAPACITY }),
+    );
+    expect(
+      await screen.findByText('Preparing an AWS account for your node'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(CAPACITY)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/DIMO is raising/);
+  });
+
+  it('shows the account-closure wait on a destroying managed node', async () => {
+    const stateMessage = 'AWS allows closing this account on 2027-01-04';
+    show(
+      managedNode({
+        state: 'destroying',
+        stateMessage,
+        exportUntil: '2026-12-01T00:00:00Z',
+      }),
+    );
+    expect(await screen.findByText(stateMessage)).toBeInTheDocument();
+    expect(
+      screen.getByText('Nothing more is needed from you. DIMO closes the account then.'),
+    ).toBeInTheDocument();
+    // The window is over: the node no longer answers.
+    expect(screen.queryByText(/keeps serving its APIs/)).toBeNull();
+  });
+
+  it('shows a wait, not a failure, while node-control retries for AWS capacity', async () => {
+    show(managedNode({ state: 'deploying', stateMessage: CAPACITY }), [capacityFailure]);
+    expect(await screen.findByText('Waiting to try again')).toBeInTheDocument();
+    expect(screen.getByText(CAPACITY)).toBeInTheDocument();
+    expect(screen.queryByText(/Create failed/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /retry/i })).toBeNull();
+  });
+
+  const HELD = 'update your connection: this job needs runner template v3';
+
+  it('a deploying BYO node held for a newer template shows Update your connection', async () => {
+    const { writes } = show(deploying({ stateMessage: HELD }), [capacityFailure], {
+      'POST /api/nodes/acme-fleet/connect': { connect: {} },
+    });
+    expect(screen.getByText('Update your connection')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Waiting for you to update your connection'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Waiting to try again')).toBeNull();
+    expect(writes()).toEqual(['POST /api/nodes/acme-fleet/connect']);
+  });
+
+  it('a managed node with the same message asks for nothing', async () => {
+    const { writes } = show(managedNode({ state: 'deploying', stateMessage: HELD }));
+    expect(await screen.findByText(HELD)).toBeInTheDocument();
+    expect(screen.queryByText('Update your connection')).toBeNull();
+    expect(writes()).toEqual([]);
+  });
+
+  it('a destroying node before its destroy run is queued shows Deleting, not Deploying', async () => {
+    show(byoNode({ state: 'destroying' }), [operators]);
+    expect(await screen.findByText('Delete resources')).toBeInTheDocument();
+    expect(screen.getByText('Deleting acme-fleet')).toBeInTheDocument();
+    expect(screen.queryByText(/Deploying/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Remove from DIMO/ })).toBeNull();
+  });
+
+  it('shows the export window while it lasts, and no line without one', () => {
+    const { unmount } = show(
+      managedNode({ state: 'destroying', exportUntil: inThirtyDays() }),
+    );
+    expect(
+      screen.getByText(/^Your node keeps serving its APIs until \w+ \d+, \d{4}; export/),
+    ).toBeInTheDocument();
+    unmount();
+    show(managedNode({ state: 'destroying' }));
+    expect(screen.queryByText(/keeps serving its APIs/)).toBeNull();
+  });
+
+  it('polls the run every 3 seconds while running', async () => {
+    jest.useFakeTimers();
+    try {
+      const { fetchMock } = show(deploying(), [operators]);
+      const asked = () =>
+        fetchMock.mock.calls.filter(([path]) => path.endsWith(RUN_ID)).length;
+      await act(() => jest.advanceTimersByTimeAsync(20));
+      expect(asked()).toBe(1);
+      await act(() => jest.advanceTimersByTimeAsync(3_010));
+      expect(asked()).toBe(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('offers Delete on a deploying managed node and retires it after confirming', async () => {
+    const { writes } = show(managedNode({ state: 'deploying' }), [], {
+      'POST /api/nodes/demo-lab/retire': {},
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete node' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(/for 30 days/);
+    expect(dialog).toHaveTextContent(
+      /serving its APIs.*export what you need through them/,
+    );
+    expect(dialog).toHaveTextContent(/closes the AWS account/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(writes()).toEqual(['POST /api/nodes/demo-lab/retire']);
+  });
+
+  it('hides managed Delete once exportUntil is set, and never offers it on a BYO node', () => {
+    const { unmount } = show(
+      managedNode({ state: 'deploying', exportUntil: inThirtyDays() }),
+    );
+    expect(screen.queryByRole('button', { name: 'Delete node' })).toBeNull();
+    unmount();
+    show(deploying());
+    expect(screen.queryByRole('button', { name: 'Delete node' })).toBeNull();
+  });
+
+  it('shows the bound account and Not your account? on a deploying BYO node', async () => {
+    const { writes } = show(deploying(), [], {
+      'POST /api/nodes/acme-fleet/retire': {},
+    });
+    expect(
+      screen.getByText('Deploying into AWS account 441023871190.'),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Not your account? Remove from DIMO' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Your node will stop working.');
+    expect(dialog).toHaveTextContent('acme-fleet.node-delegation.net');
+    expect(dialog).not.toHaveTextContent('edge.acme-fleet');
+    expect(document.body.textContent).not.toMatch(/dimonodes\.net/);
+    expect(writes()).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
+    expect(writes()).toEqual(['POST /api/nodes/acme-fleet/retire']);
+  });
+
+  it('names the project on Google Cloud', () => {
+    show(gcpNode({ state: 'deploying' }));
+    expect(
+      screen.getByText('Deploying into Google Cloud project acme-dimo-node.'),
+    ).toBeInTheDocument();
+  });
+
+  it('View records shows the names and values', () => {
+    show(deploying());
+    expect(screen.queryByText('_dimo-verify.nodes.acme.com')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'View records' }));
+    expect(screen.getByText('_dimo-verify.nodes.acme.com')).toBeInTheDocument();
+  });
+
+  it('never mentions dimo.xyz, Cloudflare or the BYO domain on a managed node', async () => {
+    const { container } = show(managedNode({ state: 'deploying' }), [operators]);
+    await screen.findByText('Step 3 of 8');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete node' }));
+    expect(container.ownerDocument.body.textContent).not.toMatch(
+      /dimo\.xyz|cloudflare|node-delegation\.net/i,
+    );
+  });
+});

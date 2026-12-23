@@ -6,6 +6,7 @@ jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }))
 import { NodeView } from '@/app/nodes/[id]/components/NodeView';
 import {
   byoNode,
+  managedNode,
   mockApi,
   nodeRoutes,
   records,
@@ -42,6 +43,19 @@ describe('node page', () => {
     expect(
       await screen.findByRole('button', { name: 'Get a new setup link' }),
     ).toBeInTheDocument();
+  });
+
+  it.each([
+    ['deploying', byoNode({ state: 'deploying' }), 'Deploying acme-fleet'],
+    ['destroying', byoNode({ state: 'destroying' }), 'Deleting acme-fleet'],
+    [
+      'managed pending-connect',
+      managedNode({ state: 'pending-connect' }),
+      'Preparing an AWS account for your node',
+    ],
+  ])('%s shows progress', async (_name, node, text) => {
+    show(node);
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('shows Node not found on 404', async () => {

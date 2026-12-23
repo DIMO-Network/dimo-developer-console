@@ -13,6 +13,7 @@ import { useNode, useStaleNote } from '@/hooks/queries/useNodes';
 import type { Node } from '@/types/node';
 import { asNodeError } from '@/utils/nodeRequest';
 import { ConnectStep } from './ConnectStep';
+import { DeployProgress } from './DeployProgress';
 import { RecordsStep } from './RecordsStep';
 
 /** One node: its state decides which screen this is, and the page follows it by itself. */
@@ -41,7 +42,14 @@ const NodeScreen: FC<{ node: Node }> = ({ node }) => {
     case 'pending-records':
       return <RecordsStep node={node} />;
     case 'pending-connect':
-      if (node.mode === 'byo') return <ConnectStep node={node} mode="connect" />;
+      return node.mode === 'byo' ? (
+        <ConnectStep node={node} mode="connect" />
+      ) : (
+        <DeployProgress node={node} />
+      );
+    case 'deploying':
+    case 'destroying':
+      return <DeployProgress node={node} />;
   }
   return (
     <>
