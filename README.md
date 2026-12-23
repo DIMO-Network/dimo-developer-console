@@ -121,6 +121,10 @@ NEXT_PUBLIC_NODES_CONNECT_PAGE_ENABLED="false"
 NEXT_PUBLIC_NODES_ZONE=
 # Server-only: node-control's base URL.
 NODE_CONTROL_URL=<NODE_CONTROL_URL>
+# Server-only, for testing a runner template before it is published: the AWS
+# setup links may also take it from buckets named <this>-<region>. Ignored in
+# production.
+NODES_TEST_TEMPLATE_BUCKET=
 ```
 
 Make sure that the `NEXT_PUBLIC_GA_API` maps to your [Accounts API](https://github.com/DIMO-Network/accounts/tree/main) deployment URL.

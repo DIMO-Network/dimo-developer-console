@@ -5,7 +5,7 @@ import { refuseCrossSite } from '@/app/api/auth/sameOrigin';
 import { cookieName } from '@/services/dimoDevAPI';
 import { NODES_ENABLED } from '@/utils/featureFlags';
 import { PRIVATE_HEADERS } from '@/utils/routeResponses';
-import type { NodeControlError } from '@/types/node';
+import type { Node, NodeControlError } from '@/types/node';
 import { nodeControlRequest, type NodeControlResult } from './client';
 
 const NODE_ID_RE = /^[a-z][a-z0-9-]{1,18}[a-z0-9]$/;
@@ -63,6 +63,56 @@ export const withNodeControl = async (
   );
 };
 
+// Every field of a node the browser may see. A Record of the type, so a new one
+// is a compile error here: anything else node-control adds for itself or its
+// operators, such as an AWS error in full, stays on the server.
+const NODE_KEYS: Record<keyof Node, true> = {
+  id: true,
+  state: true,
+  mode: true,
+  cloud: true,
+  region: true,
+  hostname: true,
+  hostnameState: true,
+  hosts: true,
+  records: true,
+  release: true,
+  availableRelease: true,
+  channel: true,
+  maintenanceWindow: true,
+  connection: true,
+  templateVersion: true,
+  lastHeartbeatAt: true,
+  certificateNotAfter: true,
+  createdAt: true,
+  exportUntil: true,
+  notifyEmail: true,
+  stateMessage: true,
+  connectUrl: true,
+  aws: true,
+  gcp: true,
+};
+
+const publicNode = (node: unknown): unknown =>
+  node && typeof node === 'object'
+    ? Object.fromEntries(
+        Object.entries(node).filter(([key]) => Object.hasOwn(NODE_KEYS, key)),
+      )
+    : node;
+
+/** An answer that is a node, or a list of them, with only the fields above. */
+export const publicNodes = async (
+  answer: Promise<NodeControlResult<unknown>>,
+): Promise<NodeControlResult<unknown>> => {
+  const result = await answer;
+  if (!result.ok) return result;
+  const { data } = result;
+  return {
+    ...result,
+    data: Array.isArray(data) ? data.map(publicNode) : publicNode(data),
+  };
+};
+
 export type NodeRouteParams = { params: Promise<{ id: string }> };
 
 /** withNodeControl for a route under /api/nodes/[id]: a bad id is refused here. */
@@ -91,10 +141,14 @@ export const invalid = (field: string): NodeControlResult<never> => ({
 
 /** POST /api/nodes/[id]/<action>, which takes no arguments. */
 export const nodeAction =
-  (action: string) => (request: NextRequest, context: NodeRouteParams) =>
+  (action: string, { answersNode = false }: { answersNode?: boolean } = {}) =>
+  (request: NextRequest, context: NodeRouteParams) =>
     withNode(
       request,
       context,
-      (token, id) => nodeControlRequest(token, 'POST', `/v1/nodes/${id}/${action}`, {}),
+      (token, id) => {
+        const answer = nodeControlRequest(token, 'POST', `/v1/nodes/${id}/${action}`, {});
+        return answersNode ? publicNodes(answer) : answer;
+      },
       { write: true },
     );

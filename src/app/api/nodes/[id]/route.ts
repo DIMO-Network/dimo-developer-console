@@ -1,7 +1,12 @@
 import type { NextRequest } from 'next/server';
 import { readJson } from '@/app/api/auth/sameOrigin';
 import { nodeControlRequest } from '@/services/nodeControl/client';
-import { invalid, withNode, type NodeRouteParams } from '@/services/nodeControl/route';
+import {
+  invalid,
+  publicNodes,
+  withNode,
+  type NodeRouteParams,
+} from '@/services/nodeControl/route';
 import type { MaintenanceWindow, Node } from '@/types/node';
 
 type Patch = Pick<Node, 'channel' | 'maintenanceWindow' | 'notifyEmail'>;
@@ -25,7 +30,7 @@ const windowOf = (value: unknown): MaintenanceWindow | null | undefined => {
 
 export const GET = (request: NextRequest, context: NodeRouteParams) =>
   withNode(request, context, (token, id) =>
-    nodeControlRequest(token, 'GET', `/v1/nodes/${id}`),
+    publicNodes(nodeControlRequest(token, 'GET', `/v1/nodes/${id}`)),
   );
 
 export const PATCH = (request: NextRequest, context: NodeRouteParams) =>
@@ -54,7 +59,7 @@ export const PATCH = (request: NextRequest, context: NodeRouteParams) =>
         }
         patch.notifyEmail = body.notifyEmail;
       }
-      return nodeControlRequest(token, 'PATCH', `/v1/nodes/${id}`, patch);
+      return publicNodes(nodeControlRequest(token, 'PATCH', `/v1/nodes/${id}`, patch));
     },
     { write: true },
   );

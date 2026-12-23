@@ -26,6 +26,7 @@ export const nodeControlRequest = async <T>(
   method: 'GET' | 'POST' | 'PATCH',
   path: string,
   body?: unknown,
+  { timeoutMs = DEFAULT_TIMEOUT_MS }: { timeoutMs?: number } = {},
 ): Promise<NodeControlResult<T>> => {
   const baseUrl = process.env.NODE_CONTROL_URL;
   if (!baseUrl) {
@@ -52,7 +53,7 @@ export const nodeControlRequest = async <T>(
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       },
-      { timeoutMs: DEFAULT_TIMEOUT_MS, label: 'node-control' },
+      { timeoutMs, label: 'node-control' },
     );
     json = await response.json().catch(() => undefined);
   } catch {

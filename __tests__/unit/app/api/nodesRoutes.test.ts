@@ -75,11 +75,35 @@ describe('/api/nodes', () => {
     expect(await response.json()).toEqual([{ id: 'a-node' }]);
   });
 
+  it("keeps node-control's own fields out of the browser, in every answer with a node", async () => {
+    const data = {
+      id: 'acme-fleet',
+      state: 'failed',
+      lastError: 'arn:aws:iam::111111111111:role/x is not authorized',
+    };
+    const shown = { id: 'acme-fleet', state: 'failed' };
+    upstream.mockResolvedValue({ ok: true, status: 200, data: [data] });
+    expect(await (await nodes.GET(request())).json()).toEqual([shown]);
+    upstream.mockResolvedValue({ ok: true, status: 200, data });
+    for (const answer of [
+      node.GET(request(), on()),
+      node.PATCH(request('PATCH', { channel: 'slow' }), on()),
+      retire.POST(request('POST', {}), on()),
+      connectCode.POST(request('POST', {}), on()),
+    ]) {
+      expect(await (await answer).json()).toEqual(shown);
+    }
+  });
+
   it('POST forwards only create keys', async () => {
     const response = await nodes.POST(
       request('POST', { ...CREATE, price: 5, toString: 1 }),
     );
-    expect(upstream).toHaveBeenCalledWith('tok', 'POST', '/v1/nodes', CREATE);
+    expect(upstream).toHaveBeenCalledWith('tok', 'POST', '/v1/nodes', CREATE, {
+      timeoutMs: 45_000,
+    });
+    // The function outlives its own wait for node-control.
+    expect(nodes.maxDuration * 1000).toBeGreaterThan(45_000);
     expect(response.status).toBe(201);
   });
 
