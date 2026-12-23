@@ -26,6 +26,7 @@ import {
 import type { TeamRole } from '@/types/team';
 import {
   HOSTNAME_TONE,
+  MANAGED_STATE_TONE,
   RECORD_TONE,
   STATE_TONE,
 } from '@/app/nodes/components/NodeStatusChip';
@@ -323,6 +324,7 @@ describe('nodes keys from tables', () => {
   it.each(
     common([
       ...under('state', STATE_TONE),
+      ...under('managedState', MANAGED_STATE_TONE),
       ...under('hostnameState', HOSTNAME_TONE),
       ...under('recordStatus', RECORD_TONE),
       ...under('records.purpose', purposes),

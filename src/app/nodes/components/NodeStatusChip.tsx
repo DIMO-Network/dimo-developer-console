@@ -3,7 +3,7 @@
 import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { StatusChip, type StatusTone } from '@/components/StatusChip/StatusChip';
-import type { HostnameState, NodeState, RecordStatus } from '@/types/node';
+import type { HostnameState, NodeMode, NodeState, RecordStatus } from '@/types/node';
 
 export const STATE_TONE: Record<NodeState, StatusTone> = {
   'running': 'live',
@@ -43,6 +43,24 @@ const chipFor = (tones: Record<string, StatusTone>, labels: string) => {
   return Chip;
 };
 
-export const NodeStatusChip = chipFor(STATE_TONE, 'state');
+const StateChip = chipFor(STATE_TONE, 'state');
+// On DIMO's cloud these two are DIMO's to do, so they don't read as a wait for
+// the owner.
+export const MANAGED_STATE_TONE = {
+  'pending-connect': 'on',
+  'needs-connection-update': 'on',
+} satisfies Partial<Record<NodeState, StatusTone>>;
+const ManagedStateChip = chipFor(MANAGED_STATE_TONE, 'managedState');
+
+export const NodeStatusChip: FC<{ state: string; mode?: NodeMode }> = ({
+  state,
+  mode,
+}) =>
+  mode === 'managed' && Object.hasOwn(MANAGED_STATE_TONE, state) ? (
+    <ManagedStateChip state={state} />
+  ) : (
+    <StateChip state={state} />
+  );
+
 export const HostnameChip = chipFor(HOSTNAME_TONE, 'hostnameState');
 export const RecordStatusChip = chipFor(RECORD_TONE, 'recordStatus');

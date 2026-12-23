@@ -377,6 +377,10 @@
     "destroying": "删除中",
     "retired": "已停用"
   },
+  "managedState": {
+    "pending-connect": "准备中",
+    "needs-connection-update": "更新中"
+  },
   "hostnameState": {
     "pending": "等待中",
     "active": "有效",

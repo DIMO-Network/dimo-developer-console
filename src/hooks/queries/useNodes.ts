@@ -17,6 +17,13 @@ export const nodeKeys = {
 
 const nodePath = (id: string) => `/api/nodes/${encodeURIComponent(id)}`;
 
+const useReportSession = (error: Error | null) => {
+  const checkSession = useSessionCheck();
+  useEffect(() => {
+    if (error) checkSession(error);
+  }, [error, checkSession]);
+};
+
 interface NodesAccess {
   allowed: boolean;
   hasNodes: boolean;
@@ -28,12 +35,15 @@ interface NodesAccess {
 const NO_ACCESS: NodesAccess = { allowed: false, hasNodes: false, isLoading: false };
 
 const useNodesAccessQuery = (): NodesAccess => {
-  const { data, isLoading, isLoadingError } = useQuery({
+  const { data, isLoading, isLoadingError, error } = useQuery({
     queryKey: nodeKeys.access,
     queryFn: () => nodeRequest<{ allowed: boolean; hasNodes: boolean }>('/api/me/nodes'),
     staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
+    // An outage, or a session renewed in the dialog, clears up by itself.
+    refetchInterval: ({ state }) => state.status === 'error' && 30_000,
   });
+  useReportSession(error);
   return {
     allowed: data?.allowed ?? false,
     hasNodes: data?.hasNodes ?? false,
@@ -49,13 +59,6 @@ const useNodesAccessQuery = (): NodesAccess => {
 export const useNodesAccess: () => NodesAccess = NODES_ENABLED
   ? useNodesAccessQuery
   : () => NO_ACCESS;
-
-const useReportSession = (error: Error | null) => {
-  const checkSession = useSessionCheck();
-  useEffect(() => {
-    if (error) checkSession(error);
-  }, [error, checkSession]);
-};
 
 export const useNodes = () => {
   const query = useQuery({

@@ -60,6 +60,14 @@ describe('status chips', () => {
       screen.getByText(en.recordStatus[state as keyof typeof en.recordStatus]),
     ).toBeVisible();
   });
+  it.each([
+    ['pending-connect', 'Being set up'],
+    ['needs-connection-update', 'Updating'],
+    ['running', 'Running'],
+  ])("a %s node on DIMO's cloud never waits for its owner", (state, label) => {
+    render(<NodeStatusChip state={state} mode="managed" />);
+    expect(screen.getByText(label)).toBeVisible();
+  });
   it("shows 'Hibernating' for an unknown 'hibernating' state", () => {
     render(<NodeStatusChip state="hibernating" />);
     expect(screen.getByText('Hibernating')).toBeVisible();
@@ -69,9 +77,9 @@ describe('status chips', () => {
 describe('RecordsTable', () => {
   it('shows the TXT ownership record with its value and Found', () => {
     table();
-    expect(screen.getByText('TXT')).toBeInTheDocument();
+    // Type and value: once in their column, once with the name for phones.
+    expect(screen.getAllByText('TXT')).toHaveLength(2);
     expect(screen.getByText(ownership.name)).toBeInTheDocument();
-    // Once in its column, once under the name for phones.
     expect(screen.getAllByText(ownership.value)).toHaveLength(2);
     expect(screen.getByText('Proves you own the domain')).toBeInTheDocument();
     expect(screen.getByText('Found')).toBeInTheDocument();

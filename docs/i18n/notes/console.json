@@ -1134,6 +1134,8 @@
   "nodes.state.failed": "status chip, about 25 characters",
   "nodes.state.destroying": "status chip, about 25 characters",
   "nodes.state.retired": "status chip, about 25 characters",
+  "nodes.managedState.pending-connect": "status chip, about 25 characters; DIMO is setting the node up",
+  "nodes.managedState.needs-connection-update": "status chip, about 25 characters; DIMO is updating the node",
   "nodes.hostnameState.pending": "status chip, about 25 characters",
   "nodes.hostnameState.active": "status chip, about 25 characters",
   "nodes.hostnameState.moved": "status chip, about 25 characters",

@@ -54,7 +54,7 @@ export const Overview: FC<{ node: Node }> = ({ node }) => {
           <span className="flex flex-col gap-1">
             {/* The chip's own fill is this grid's. */}
             <span className="[&>span]:bg-highest">
-              <NodeStatusChip state={node.state} />
+              <NodeStatusChip state={node.state} mode={node.mode} />
             </span>
             {message && <Hint>{message}</Hint>}
           </span>

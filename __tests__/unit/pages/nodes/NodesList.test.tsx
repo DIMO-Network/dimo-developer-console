@@ -44,10 +44,11 @@ describe('nodes list', () => {
       'href',
       '/nodes/acme-fleet',
     );
-    expect(screen.getByText('dq.nodes.northwind.io')).toBeInTheDocument();
-    expect(screen.getByText('dq.demo-lab.dimonodes.net')).toBeInTheDocument();
+    // Once in its column, once under the name for phones.
+    expect(screen.getAllByText('dq.nodes.northwind.io')).toHaveLength(2);
+    expect(screen.getAllByText('dq.demo-lab.dimonodes.net')).toHaveLength(2);
     // No services yet: the hostname it will answer at.
-    expect(screen.getByText('nodes.acme.com')).toBeInTheDocument();
+    expect(screen.getAllByText('nodes.acme.com')).toHaveLength(2);
     expect(screen.getAllByText('Running')).toHaveLength(2);
     expect(screen.getByText('Deploying')).toBeInTheDocument();
     expect(screen.getAllByText('2026.12.18')).toHaveLength(2);

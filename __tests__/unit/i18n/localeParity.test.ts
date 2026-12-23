@@ -73,6 +73,7 @@ const KEYS: Record<string, string[]> = {
     'paused',
     'retired',
     'state',
+    'managedState',
     'hostnameState',
     'recordStatus',
     'services',

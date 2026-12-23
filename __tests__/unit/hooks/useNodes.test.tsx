@@ -7,7 +7,14 @@ jest.mock('@/hooks/useGlobalAccount', () => ({
   useGlobalAccount: () => ({ validateCurrentSession }),
 }));
 
-import { useConnectInfo, useNode, useStaleNote } from '@/hooks/queries/useNodes';
+jest.mock('@/utils/featureFlags', () => ({ NODES_ENABLED: true }));
+
+import {
+  useConnectInfo,
+  useNode,
+  useNodesAccess,
+  useStaleNote,
+} from '@/hooks/queries/useNodes';
 import { useCreateNode, useNodeJob, useRetireNode } from '@/hooks/useNodeActions';
 import type { CreateNodeInput } from '@/types/node';
 
@@ -33,6 +40,20 @@ beforeEach(() => {
 afterEach(() => {
   jest.useRealTimers();
   global.fetch = originalFetch;
+});
+
+describe('useNodesAccess', () => {
+  it('asks once while it holds, and again by itself after a failure', async () => {
+    fetchMock.mockResolvedValueOnce(reply(502, { allowed: false, hasNodes: false }));
+    fetchMock.mockResolvedValue(reply(200, { allowed: true, hasNodes: false }));
+    const { result } = renderHook(() => useNodesAccess(), { wrapper: setup().wrapper });
+    await advance(10);
+    expect(result.current).toMatchObject({ allowed: false, isError: true });
+    await advance(30_010);
+    expect(result.current).toMatchObject({ allowed: true, isError: false });
+    await advance(5 * 60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('useNode', () => {

@@ -377,6 +377,10 @@
     "destroying": "Deleting",
     "retired": "Retired"
   },
+  "managedState": {
+    "pending-connect": "Being set up",
+    "needs-connection-update": "Updating"
+  },
   "hostnameState": {
     "pending": "Pending",
     "active": "Active",

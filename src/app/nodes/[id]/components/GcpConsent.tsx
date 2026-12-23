@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useId, type FC } from 'react';
+import React, { useId, type FC, type PropsWithChildren } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { ExternalButton, Hint } from '@/app/nodes/components/ui';
 import { Button } from '@/components/Button';
@@ -79,6 +79,16 @@ export const GcpConsentControls: FC<GcpConsentControl> = (control) => {
   );
 };
 
+// The number lines up with the first line or button beside it.
+const Step: FC<PropsWithChildren<{ number: number }>> = ({ number, children }) => (
+  <li className="flex gap-3">
+    <span aria-hidden="true" className="flex h-10 shrink-0 items-center text-muted">
+      {number}.
+    </span>
+    <div className="flex min-w-0 flex-1 flex-col gap-2">{children}</div>
+  </li>
+);
+
 /** One command to run in the Cloud Shell checkout of the runner repository. */
 export const CloudShellCommand: FC<{
   href: string | null;
@@ -88,23 +98,21 @@ export const CloudShellCommand: FC<{
 }> = ({ href, command, variant, note }) => {
   const t = useTranslations('nodes');
   return (
-    <ol className="flex list-inside list-decimal flex-col gap-3 text-body-sm text-fg">
-      <li>
-        <span className="inline-flex max-w-full flex-col gap-2 align-top">
-          <ExternalButton href={href} variant={variant}>
-            {t('gcp.openCloudShell')}
-          </ExternalButton>
-          {note && <Hint>{note}</Hint>}
-        </span>
-      </li>
-      <li>
-        {t.rich('gcp.signIn', {
-          code: (chunks) => <code className="font-mono text-code">{chunks}</code>,
-        })}
-        <div className="mt-2">
-          <CopyableRow value={command} />
-        </div>
-      </li>
+    <ol className="flex flex-col gap-3 text-body-sm text-fg">
+      <Step number={1}>
+        <ExternalButton href={href} variant={variant}>
+          {t('gcp.openCloudShell')}
+        </ExternalButton>
+        {note && <Hint>{note}</Hint>}
+      </Step>
+      <Step number={2}>
+        <p className="min-h-10 content-center">
+          {t.rich('gcp.signIn', {
+            code: (chunks) => <code className="font-mono text-code">{chunks}</code>,
+          })}
+        </p>
+        <CopyableRow value={command} />
+      </Step>
     </ol>
   );
 };

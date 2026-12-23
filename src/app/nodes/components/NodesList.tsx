@@ -33,6 +33,10 @@ const addressOf = ({ hosts, hostname }: Node): string => {
   return dq?.replace(/^https?:\/\//, '').replace(/\/$/, '') ?? hostname ?? '—';
 };
 
+const Address: FC<{ node: Node }> = ({ node }) => (
+  <span className="font-mono text-code text-muted">{addressOf(node)}</span>
+);
+
 export const NodesList: FC = () => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
@@ -46,13 +50,18 @@ export const NodesList: FC = () => {
       name: 'id',
       label: t('list.columns.node'),
       className: 'pr-4',
-      render: ({ id }: Node) => (
-        <Link
-          href={`/nodes/${id}`}
-          className="font-semibold text-ink underline-offset-2 hover:underline"
-        >
-          {id}
-        </Link>
+      render: (node: Node) => (
+        <span className="flex flex-col gap-0.5">
+          <Link
+            href={`/nodes/${node.id}`}
+            className="break-normal font-semibold text-ink underline-offset-2 wrap-anywhere hover:underline"
+          >
+            {node.id}
+          </Link>
+          <span className="md:hidden">
+            <Address node={node} />
+          </span>
+        </span>
       ),
     },
     {
@@ -70,17 +79,16 @@ export const NodesList: FC = () => {
     {
       name: 'hostname',
       label: t('list.columns.address'),
-      className: 'pr-4',
-      render: (node: Node) => (
-        <span className="font-mono text-code text-muted">{addressOf(node)}</span>
-      ),
+      // Under the name on a phone.
+      className: 'hidden pr-4 md:table-cell',
+      render: (node: Node) => <Address node={node} />,
     },
     {
       name: 'state',
       label: t('list.columns.status'),
-      render: ({ state, hostnameState }: Node) => (
+      render: ({ state, mode, hostnameState }: Node) => (
         <span className="flex flex-wrap gap-1.5">
-          <NodeStatusChip state={state} />
+          <NodeStatusChip state={state} mode={mode} />
           {hostnameState === 'moved' && (
             <StatusChip tone="error">{t('list.recordsGone')}</StatusChip>
           )}

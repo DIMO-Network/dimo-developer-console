@@ -31,7 +31,7 @@ const Channel: FC<{ node: Node }> = ({ node }) => {
   const settable = node.channel === 'regular' || node.channel === 'slow';
   return (
     <div role="group" aria-label={t('updates.channel')} className="flex flex-col gap-2">
-      <span className="text-label text-muted">{t('updates.channel')}</span>
+      <span className="text-label text-fg">{t('updates.channel')}</span>
       {settable ? (
         <>
           <SegmentedControl

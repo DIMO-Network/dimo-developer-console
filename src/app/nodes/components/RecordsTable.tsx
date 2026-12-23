@@ -87,13 +87,14 @@ export const RecordsTable: FC<Props> = ({
     />
   );
 
+  const typeText = (record: DnsRecord) => (
+    <span className="break-normal text-label text-fg">{record.type}</span>
+  );
   const type: IColumn = {
     name: 'type',
     label: t('records.columns.type'),
     className: 'pr-4',
-    render: (record: DnsRecord) => (
-      <span className="break-normal text-label text-fg">{record.type}</span>
-    ),
+    render: typeText,
   };
   const statusColumn: IColumn = {
     name: 'status',
@@ -113,13 +114,15 @@ export const RecordsTable: FC<Props> = ({
         statusColumn,
       ]
     : [
-        type,
+        // Over the name on a phone, where the names and values need the width.
+        { ...type, className: 'hidden pr-4 md:table-cell' },
         {
           name: 'name',
           label: t('records.columns.name'),
           className: 'pr-4',
           render: (record: DnsRecord) => (
             <span className="flex flex-col gap-1">
+              <span className="md:hidden">{typeText(record)}</span>
               <Copyable
                 value={record.name}
                 label={t('records.copyName', { type: record.type })}

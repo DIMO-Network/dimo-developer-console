@@ -160,7 +160,7 @@
     "can": {
       "title": "DIMO能做什麼、不能做什麼",
       "manage": "透過僅存在於您帳號內的角色，建立、更新和刪除此節點的資源。",
-      "boundary": "部署建立的每個角色都受許可界限限制，無法讀取節點以外的密碼和資料。",
+      "boundary": "部署建立的每個角色都受許可界限限制，無法讀取節點以外的機密資訊和資料。",
       "noKeys": "DIMO不持有任何金鑰，也無法存取您的帳號。您帳號中的執行器會取得由DIMO簽署的工作，並在執行前檢查每個工作和映像檔。",
       "consent": "刪除節點需要您在自己的帳號中表示同意：在堆疊中設定AllowDestroy，或在指令碼中使用-allow-destroy。",
       "removeAccess": "您可以隨時透過刪除堆疊（或使用-remove執行指令碼）來移除存取權限。此後，DIMO將無法再更新或修復該節點。"
@@ -307,7 +307,7 @@
   "support": {
     "title": "支援存取",
     "managed": "當您請求協助時，DIMO支援人員可以存取代管節點。",
-    "intro": "DIMO對您的節點沒有長期存取權限。如需DIMO支援人員檢視，請授予唯讀存取權限，並選擇截止時間。該權限無法讀取密碼或資料，並會記錄在您的稽核記錄中。",
+    "intro": "DIMO對您的節點沒有長期存取權限。如需DIMO支援人員檢視，請授予唯讀存取權限，並選擇截止時間。該權限無法讀取機密資訊或資料，並會記錄在您的稽核記錄中。",
     "gcpScope": "在Google Cloud上，支援人員會取得DIMO專用的唯讀角色，有效至您選擇的時間：可檢視叢集、記錄檔和專案設定，但不包括執行器的工作。",
     "until": "允許存取，截至當日結束（UTC）",
     "awsSteps": "開啟堆疊{stackName} → Update → Use current template → 將SupportAccessUntil設為此值 → 提交：",
@@ -376,6 +376,10 @@
     "failed": "失敗",
     "destroying": "刪除中",
     "retired": "已停用"
+  },
+  "managedState": {
+    "pending-connect": "準備中",
+    "needs-connection-update": "更新中"
   },
   "hostnameState": {
     "pending": "等待中",

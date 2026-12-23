@@ -137,7 +137,7 @@ export const WizardLayout: FC<
 
 /** What node-control or the run said, as it said it: never translated. */
 export const Verbatim: FC<{ text: string }> = ({ text }) => (
-  <p className="whitespace-pre-wrap break-all rounded-control bg-control px-3 py-2 font-mono text-code text-fg">
+  <p className="whitespace-pre-wrap break-normal wrap-anywhere rounded-control bg-control px-3 py-2 font-mono text-code text-fg">
     {text}
   </p>
 );
