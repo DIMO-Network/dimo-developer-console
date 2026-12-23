@@ -7,7 +7,14 @@ import { BEFORE_YOU_START_URL } from '@/app/nodes/components/docs';
 import { Field } from '@/app/nodes/components/Field';
 import { CLOUD_NAMES, DEFAULT_REGION } from '@/app/nodes/components/regions';
 import { BYO_STEPS } from '@/app/nodes/components/steps';
-import { ExternalLink, Hint, WizardLayout } from '@/app/nodes/components/ui';
+import {
+  Body,
+  ExternalLink,
+  Hint,
+  RICH,
+  WithName,
+  WizardLayout,
+} from '@/app/nodes/components/ui';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TextField } from '@/components/TextField';
 import type { CreateNodeInput, NodeCloud } from '@/types/node';
@@ -74,10 +81,8 @@ const trimmed =
 
 export const ByoSetup: FC = () => {
   const t = useTranslations('nodes');
-  const { form, rules, rule, onSubmit, formError, submitting } = useCreateNodeForm(
-    DEFAULTS,
-    toInput,
-  );
+  const { form, rules, rule, onSubmit, formError, submitting, checking } =
+    useCreateNodeForm(DEFAULTS, toInput);
   const {
     register,
     control,
@@ -86,6 +91,7 @@ export const ByoSetup: FC = () => {
   } = form;
   const cloud = useWatch({ control, name: 'cloud' });
   const hostname = normalizeHostname(useWatch({ control, name: 'hostname' }));
+  const shownHostname = hostname || EXAMPLE_HOSTNAME;
   const code = {
     autoComplete: 'off',
     autoCapitalize: 'none',
@@ -116,12 +122,7 @@ export const ByoSetup: FC = () => {
               label: CLOUD_NAMES[value],
             }))}
           />
-          <p className="text-body-sm text-muted">
-            {cloud === 'aws' ? t('byo.prerequisitesAws') : t('byo.prerequisitesGcp')}{' '}
-            <ExternalLink href={BEFORE_YOU_START_URL}>
-              {t('byo.beforeYouStart')}
-            </ExternalLink>
-          </p>
+          <Prerequisites cloud={cloud} />
         </div>
         <NodeNameField
           registration={register('nodeId', rules.nodeId)}
@@ -167,7 +168,12 @@ export const ByoSetup: FC = () => {
               key="adminPrincipalArn"
               label={t('byo.adminArn')}
               error={errors.adminPrincipalArn?.message}
-              help={t('byo.adminArnHelp')}
+              help={
+                <>
+                  <span className="block">{t('byo.adminArnHelp')}</span>
+                  <span className="block">{t.rich('byo.adminArnFind', RICH)}</span>
+                </>
+              }
             >
               <TextField
                 {...register('adminPrincipalArn', {
@@ -184,7 +190,12 @@ export const ByoSetup: FC = () => {
           <Field
             label={t('byo.hostname')}
             error={errors.hostname?.message}
-            help={t('byo.hostnameHelp', { hostname: hostname || EXAMPLE_HOSTNAME })}
+            help={
+              <WithName
+                text={t('byo.hostnameHelp', { hostname: shownHostname })}
+                name={shownHostname}
+              />
+            }
           >
             <TextField
               {...register('hostname', rule('hostname', validateHostname))}
@@ -199,13 +210,33 @@ export const ByoSetup: FC = () => {
           registration={register('notifyEmail', rules.notifyEmail)}
           error={errors.notifyEmail?.message}
         />
-        <NextAction submitting={submitting} error={formError} />
+        <NextAction submitting={submitting} checking={checking} error={formError} />
       </form>
     </WizardLayout>
   );
 };
 
-const NextAction: FC<{ submitting: boolean; error: string | null }> = (props) => {
+/** What the owner's account has to be, in words for someone new to it. */
+const Prerequisites: FC<{ cloud: NodeCloud }> = ({ cloud }) => {
+  const t = useTranslations('nodes');
+  return (
+    <div className="flex flex-col gap-2">
+      <Body>{t(`byo.sets.${cloud}`)}</Body>
+      <Body>{t(`byo.separate.${cloud}`)}</Body>
+      <Body>
+        <WithName text={t(`byo.limits.${cloud}`)} name="e2-standard-2" />{' '}
+        <ExternalLink href={BEFORE_YOU_START_URL}>{t('byo.beforeYouStart')}</ExternalLink>
+      </Body>
+      <Body>{t('byo.duration')}</Body>
+    </div>
+  );
+};
+
+const NextAction: FC<{
+  submitting: boolean;
+  checking: string | null;
+  error: string | null;
+}> = (props) => {
   const tCommon = useTranslations('common');
   return <CreateActions submitLabel={tCommon('actions.next')} {...props} />;
 };

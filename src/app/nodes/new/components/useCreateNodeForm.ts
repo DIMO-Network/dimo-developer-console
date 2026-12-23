@@ -1,15 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm, type DefaultValues, type Path } from 'react-hook-form';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { useCreateNode } from '@/hooks/useNodeActions';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import type { CreateNodeInput } from '@/types/node';
 import { validateEmail, validateNodeId } from '@/utils/nodeValidation';
-import { asNodeError } from '@/utils/nodeRequest';
+import { asNodeError, mayHaveWorked } from '@/utils/nodeRequest';
+import {
+  currentNodes,
+  forgetPending,
+  readPending,
+  rememberFailed,
+  rememberSent,
+  settleCreate,
+  type PendingCreate,
+} from './pendingCreate';
 
 export interface CommonFields {
   nodeId: string;
@@ -20,7 +30,8 @@ export interface CommonFields {
 /**
  * What both create forms share: the account's email as the default for
  * notices, node-control's refusals shown where they belong, and the way to the
- * new node's page.
+ * new node's page. One create at a time, and never a second one before it is
+ * known what became of the last.
  */
 export const useCreateNodeForm = <T extends CommonFields>(
   defaultValues: T,
@@ -30,7 +41,11 @@ export const useCreateNodeForm = <T extends CommonFields>(
   const router = useRouter();
   const errorText = useNodeErrorText();
   const create = useCreateNode();
+  const client = useQueryClient();
   const [formError, setFormError] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  // The node whose creation got no answer, while the page looks for it.
+  const [checking, setChecking] = useState<string | null>(null);
   const email = useGlobalAccount().currentUser?.email ?? '';
   const form = useForm<T>({
     defaultValues: { ...defaultValues, notifyEmail: email } as DefaultValues<T>,
@@ -52,24 +67,107 @@ export const useCreateNodeForm = <T extends CommonFields>(
     },
   });
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    setFormError(null);
+  // A click can come before the page shows the last one's effect. Stays set once
+  // the new node's page is on its way.
+  const busy = useRef(false);
+  const start = () => {
+    busy.current = true;
+    setWorking(true);
+  };
+  const stop = useCallback(() => {
+    busy.current = false;
+    setWorking(false);
+  }, []);
+
+  const open = useCallback(
+    (nodeId: string) => {
+      forgetPending();
+      router.push(`/nodes/${nodeId}`);
+    },
+    [router],
+  );
+
+  /** Whether a create may be sent: finds the last one's node, and opens it. */
+  const settle = useCallback(
+    async (pending: PendingCreate, signal: AbortSignal): Promise<boolean> => {
+      setChecking(pending.nodeId);
+      const outcome = await settleCreate(client, pending, signal);
+      if (signal.aborted) return false;
+      if (outcome === 'created') {
+        open(pending.nodeId);
+        return false;
+      }
+      setChecking(null);
+      if (outcome === 'absent') {
+        forgetPending();
+        return true;
+      }
+      setFormError(t('create.unknown', { id: pending.nodeId }));
+      stop();
+      return false;
+    },
+    [client, open, stop, t],
+  );
+
+  const leaving = useRef(new AbortController());
+  useEffect(() => {
+    const controller = new AbortController();
+    leaving.current = controller;
+    // The page was reloaded, or left, before an answer came.
+    const pending = readPending();
+    if (pending) {
+      start();
+      void settle(pending, controller.signal).then((mayCreate) => {
+        if (!mayCreate) return;
+        setFormError(t('create.notCreated', { id: pending.nodeId }));
+        stop();
+      });
+    }
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+
+  const send = async (values: T, signal: AbortSignal) => {
+    const last = readPending();
+    if (last && !(await settle(last, signal))) return;
+    const sent = rememberSent(values.nodeId);
     try {
       const { nodeId } = await create.mutateAsync(toInput(values));
-      router.push(`/nodes/${nodeId}`);
+      if (signal.aborted) forgetPending();
+      else open(nodeId);
+      return;
     } catch (thrown) {
       const error = asNodeError(thrown);
-      const field = error.code === 'id-taken' ? 'nodeId' : error.field;
-      if (field && field in values && ['id-taken', 'invalid'].includes(error.code)) {
-        const message =
-          error.code === 'id-taken'
-            ? errorText(error, 'create')
-            : t('validation.refused');
-        setError(field as Path<T>, { message }, { shouldFocus: true });
+      if (mayHaveWorked(error)) {
+        const failed = rememberFailed(sent);
+        if (signal.aborted || !(await settle(failed, signal))) return;
+        setFormError(t('create.notCreated', { id: values.nodeId }));
       } else {
-        setFormError(errorText(error, 'create'));
+        forgetPending();
+        await showRefusal(error, values);
       }
+      stop();
     }
+  };
+
+  const showRefusal = async (error: ReturnType<typeof asNodeError>, values: T) => {
+    if (error.code === 'id-taken') {
+      const mine = (await currentNodes(client))?.some(({ id }) => id === values.nodeId);
+      const message = mine ? t('errors.idYours') : errorText(error, 'create');
+      setError('nodeId' as Path<T>, { message }, { shouldFocus: true });
+    } else if (error.code === 'invalid' && error.field && error.field in values) {
+      const message = t('validation.refused');
+      setError(error.field as Path<T>, { message }, { shouldFocus: true });
+    } else {
+      setFormError(errorText(error, 'create'));
+    }
+  };
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (busy.current) return;
+    setFormError(null);
+    start();
+    await send(values, leaving.current.signal);
   });
 
   return {
@@ -82,6 +180,7 @@ export const useCreateNodeForm = <T extends CommonFields>(
     onSubmit,
     formError,
     // Also until the new page takes over, so a second click can't send again.
-    submitting: create.isPending || create.isSuccess,
+    submitting: working,
+    checking,
   };
 };

@@ -17,6 +17,7 @@ import {
   NO_PRICE,
   refusal,
   renderWithQuery,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 
 const CREATE = 'POST /api/nodes';
@@ -33,7 +34,7 @@ const fill = () => {
 };
 
 const ACCOUNT = 'AWS account ID (optional)';
-const ARN = 'Admin role or user ARN (optional)';
+const ARN = 'Admin role or user ARN (recommended)';
 
 describe('BYO setup', () => {
   afterAll(() => {
@@ -55,24 +56,36 @@ describe('BYO setup', () => {
 
   it('says what the node needs before asking for anything', () => {
     const { container } = renderWithQuery(<ByoSetup />);
-    const needsAws = /EKS.*22 on-demand standard vCPUs.*CodeBuild/;
-    expect(container.textContent).toMatch(needsAws);
+    expect(container.textContent).toMatch(
+      /Use a separate AWS account.*at least 22 vCPUs.*CodeBuild.*about 40 minutes/,
+    );
     expect(screen.getByRole('link', { name: 'Before you start' })).toHaveAttribute(
       'href',
       BEFORE_YOU_START_URL,
     );
     expect(container.textContent).not.toMatch(NO_PRICE);
     chooseGoogle();
-    expect(container.textContent).toMatch(/GKE/);
-    expect(container.textContent).not.toMatch(/EKS|vCPUs|CodeBuild/);
+    expect(container.textContent).toMatch(
+      /Use a separate project.*starts with 6 servers of the type e2-standard-2, and uses 3 to 10 in all.*about 40 minutes/,
+    );
+    expect(container.textContent).not.toMatch(/AWS account|vCPUs|CodeBuild/);
     expect(container.textContent).not.toMatch(NO_PRICE);
+  });
+
+  it('says why to name an admin, and how to find the ARN', () => {
+    const { container } = renderWithQuery(<ByoSetup />);
+    expect(container.textContent).toMatch(
+      /Without it, you can't restore a backup or run the node without DIMO.*open IAM in the AWS console.*Users or Roles/,
+    );
   });
 
   it('shows where services will answer as the hostname is typed', () => {
     renderWithQuery(<ByoSetup />);
     type('Hostname', 'nodes.acme.com');
     expect(
-      screen.getByText(/Services answer at dq\.nodes\.acme\.com, din\.nodes\.acme\.com/),
+      screen.getByText(
+        whole(/Services answer at dq\.nodes\.acme\.com, din\.nodes\.acme\.com/),
+      ),
     ).toBeInTheDocument();
   });
 

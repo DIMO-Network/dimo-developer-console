@@ -7,6 +7,7 @@ import { DEFAULT_REGION } from '@/app/nodes/components/regions';
 import { serviceLabelKey } from '@/app/nodes/components/services';
 import { MANAGED_STEPS } from '@/app/nodes/components/steps';
 import { Body, Hint, NodeSection, WizardLayout } from '@/app/nodes/components/ui';
+import { BreakableText } from '@/components/BreakableText';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { NODES_ZONE } from '@/utils/featureFlags';
 import { managedHosts, validateNodeId } from '@/utils/nodeValidation';
@@ -26,7 +27,7 @@ const DEFAULTS: CommonFields = {
 
 export const ManagedSetup: FC = () => {
   const t = useTranslations('nodes');
-  const { form, rules, onSubmit, formError, submitting } = useCreateNodeForm(
+  const { form, rules, onSubmit, formError, submitting, checking } = useCreateNodeForm(
     DEFAULTS,
     ({ nodeId, region, notifyEmail }) => ({
       nodeId,
@@ -85,6 +86,7 @@ export const ManagedSetup: FC = () => {
         <CreateActions
           submitLabel={t('form.deployNode')}
           submitting={submitting}
+          checking={checking}
           error={formError}
         />
       </form>
@@ -105,7 +107,9 @@ const AddressPreview: FC<{ nodeId: string }> = ({ nodeId }) => {
             <dt className="text-body-sm text-muted sm:w-36 sm:shrink-0">
               {labelKey && t(labelKey)}
             </dt>
-            <dd className="min-w-0 break-all font-mono text-code text-fg">{host}</dd>
+            <dd className="min-w-0 font-mono text-code text-fg">
+              <BreakableText text={host} long="break" />
+            </dd>
           </div>
         );
       })}

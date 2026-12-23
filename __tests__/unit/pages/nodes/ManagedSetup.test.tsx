@@ -20,6 +20,7 @@ import {
   NO_PRICE,
   refusal,
   renderWithQuery,
+  whole,
 } from '@/app/nodes/__fixtures__/nodes';
 
 const CREATE = 'POST /api/nodes';
@@ -40,7 +41,7 @@ describe('managed setup', () => {
   it("previews the addresses from the name on DIMO's node domain", () => {
     const { container } = renderWithQuery(<ManagedSetup />);
     type('Node name', 'demo-lab');
-    expect(screen.getByText('dq.demo-lab.dimonodes.net')).toBeInTheDocument();
+    expect(screen.getByText(whole('dq.demo-lab.dimonodes.net'))).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/dimo\.xyz|cloudflare/i);
   });
 
