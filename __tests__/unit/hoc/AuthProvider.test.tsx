@@ -402,6 +402,7 @@ describe('withAuth and the shared session', () => {
     expect(createNewUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'a@b.co' }),
       't',
+      'tk.passkey.jwt',
     );
     expect(lastResult).toMatchObject({ status: 'signed-in', newConsoleUser: true });
   });

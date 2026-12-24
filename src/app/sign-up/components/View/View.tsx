@@ -11,6 +11,7 @@ import { IAuth } from '@/types/auth';
 import { toast } from 'sonner';
 import { useErrorHandler } from '@/hooks/useErrorHandler';
 import { getUser } from '@/actions/user';
+import { hardNavigate } from '@/utils/hardNavigate';
 import { Anchor } from '@/components/Anchor';
 
 import './View.css';
@@ -44,7 +45,8 @@ const View = () => {
   const { Component: SignUpFlow } =
     signUpFlows[flow as keyof typeof signUpFlows] ?? signUpFlows['wallet-creation'];
 
-  const handleCompleteUserData = async (auth: Partial<IAuth>) => {
+  // Whether the page is being left, so the button stays off until it is.
+  const handleCompleteUserData = async (auth: Partial<IAuth>): Promise<boolean> => {
     setIsLoading(true);
     const result = await completeUserData(auth);
     if (!result.ok) {
@@ -53,17 +55,27 @@ const View = () => {
         () => router.replace('/sign-in'),
         t,
       );
-      setIsLoading(false);
-      return;
+      return false;
     }
-    router.replace('/app');
+    // Not router.replace: someone who left sign-up unfinished was sent from /app
+    // back here, and the router would reuse that redirect without asking again.
+    hardNavigate('/app');
+    return true;
   };
 
   const handleNext = async (actualFlow: string, inputAuth?: Partial<IAuth>) => {
+    let leaving = false;
     try {
       setIsLoading(true);
       if (currentFlow !== 'wallet-creation') {
         const user = await getUser();
+        if (!user) {
+          // Most likely the session ended: loading the step again lets the proxy
+          // send them to sign in, and say why.
+          leaving = true;
+          hardNavigate(`/sign-up?flow=${currentFlow}`);
+          return;
+        }
         inputAuth = {
           ...inputAuth,
           ...user,
@@ -90,13 +102,13 @@ const View = () => {
       const nextProcess =
         processes[(currentProcess.order + 1) as keyof typeof processes] ?? 'complete';
       if (nextProcess !== 'complete') setFlow(nextProcess);
-      else await handleCompleteUserData(newUserData);
+      else leaving = await handleCompleteUserData(newUserData);
     } catch (error) {
       console.error('Something went wrong while the completing user information', error);
       Sentry.captureException(error);
       toast.error(tCommon('errors.somethingWentWrong'));
     } finally {
-      setIsLoading(false);
+      if (!leaving) setIsLoading(false);
     }
   };
 

@@ -2,26 +2,31 @@ import * as Sentry from '@sentry/nextjs';
 import { AxiosError } from 'axios';
 import type { ApiResult } from '@/types/team';
 
+// The person's account session, sent to console-api at sign-up (createNewUser).
+export const ACCOUNT_SESSION_HEADER = 'X-Account-Session';
+
 // Next logs what a Server Action throws, and that prints every field of the error: the
 // session token and the request body sit in its configs, and again in the raw requests.
 // Callers read the message, the code, and the response's status and data, so those stay.
-const dropAuthorization = (headers: unknown) => {
+const dropCredentials = (headers: unknown) => {
   if (!headers) return;
   // AxiosHeaders matches the name in any case. A plain object, which an adapter or a
   // rebuilt config can leave, has no delete(), and a TypeError here would replace the
   // AxiosError the caller reads.
   const { delete: remove } = headers as { delete?: unknown };
-  if (typeof remove === 'function') {
-    remove.call(headers, 'Authorization');
-  } else {
-    delete (headers as Record<string, unknown>).Authorization;
+  for (const name of ['Authorization', ACCOUNT_SESSION_HEADER]) {
+    if (typeof remove === 'function') {
+      remove.call(headers, name);
+    } else {
+      delete (headers as Record<string, unknown>)[name];
+    }
   }
 };
 
 export const stripRequestDetails = (error: unknown): void => {
   if (!(error instanceof AxiosError)) return;
   for (const config of [error.config, error.response?.config]) {
-    dropAuthorization(config?.headers);
+    dropCredentials(config?.headers);
     delete config?.data;
   }
   delete error.request;
