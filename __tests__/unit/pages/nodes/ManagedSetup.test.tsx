@@ -136,6 +136,19 @@ describe('managed setup', () => {
     );
   });
 
+  it.each([
+    'node limit reached: one owner can make 5 managed node(s) in 30 days, deleted ones included. You can make the next one from 2027-01-04 on',
+    'node limit reached: DIMO has made as many managed nodes as it can in 30 days. You can make one from 2027-01-04 on',
+  ])('says when the next one can be made, not to delete one: %s', async (message) => {
+    mockApi({ [CREATE]: refusal(409, 'limit-reached', { message }) });
+    renderWithQuery(<ManagedSetup />);
+    type('Node name', 'demo-lab');
+    deploy();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/until January 4, 2027/);
+    expect(alert).not.toHaveTextContent(/no longer need/);
+  });
+
   it('offers no Google Cloud option and never shows a price', () => {
     const { container } = renderWithQuery(<ManagedSetup />);
     expect(screen.queryByRole('button', { name: /Google Cloud/ })).toBeNull();

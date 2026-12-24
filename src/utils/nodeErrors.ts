@@ -54,12 +54,23 @@ const RATE_LIMIT_KEYS: Partial<Record<NodeAction, string>> = {
 export const NODE_ERROR_KEYS: Record<string, string> = {
   ...ERROR_KEYS,
   ...WRONG_STATE_KEYS,
+  'limit-reached:month': 'errors.monthlyLimit',
   'rate-limited:delete': 'errors.deleteLimit',
   'rate-limited:change': 'errors.changeLimit',
   'unconfigured': 'errors.unavailable',
   'unreachable': 'errors.generic',
   'generic': 'errors.generic',
 };
+
+/**
+ * The first day another managed node can be made, where the limit is on how
+ * many were made in 30 days; null for the one on how many there are.
+ */
+export const nextCreateDay = (err: NodeErrorLike): string | null =>
+  err.code === 'limit-reached'
+    ? (/ in 30 days.* from (\d{4}-\d{2}-\d{2}) on/.exec(err.upstreamMessage ?? '')?.[1] ??
+      null)
+    : null;
 
 const JOB_REASONS = [
   ['runner paused', 'job:paused'],
@@ -101,6 +112,7 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
         return ERROR_KEYS['wrong-state'];
     }
   }
+  if (nextCreateDay(err)) return NODE_ERROR_KEYS['limit-reached:month'];
   if (err.code === 'rate-limited') {
     return (action && RATE_LIMIT_KEYS[action]) ?? ERROR_KEYS['rate-limited'];
   }

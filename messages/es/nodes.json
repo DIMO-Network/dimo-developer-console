@@ -595,7 +595,8 @@
     "newerRelease": "Este nodo ya ejecutó una versión más reciente, así que no puede usar esta.",
     "beingRemoved": "Este nodo se está quitando.",
     "managedUnavailable": "Aún no se pueden crear nodos en la nube de DIMO.",
-    "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo."
+    "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo.",
+    "monthlyLimit": "DIMO no puede crear otro nodo en su nube para ti hasta el {date}. Eliminar un nodo no lo cambia. Si necesitas uno antes, escribe a {email}."
   },
   "refusal": {
     "destroyNotAllowed": "Tu cuenta rechazó la eliminación: AllowDestroy está desactivado, así que no se quitó nada.",

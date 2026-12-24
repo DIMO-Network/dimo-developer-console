@@ -595,7 +595,8 @@
     "newerRelease": "This node has already run a newer release, so it can't take this one.",
     "beingRemoved": "This node is being removed.",
     "managedUnavailable": "Nodes on DIMO's cloud can't be created yet.",
-    "refused": "DIMO didn't accept this. Check what you entered and try again."
+    "refused": "DIMO didn't accept this. Check what you entered and try again.",
+    "monthlyLimit": "DIMO can't create another node on its cloud for you until {date}. Deleting a node doesn't change that. If you need one sooner, email {email}."
   },
   "refusal": {
     "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",

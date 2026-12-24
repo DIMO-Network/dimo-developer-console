@@ -96,7 +96,7 @@ describe('nodeErrorKey', () => {
   it('every key has copy', async () => {
     const t = await getTranslations('nodes');
     for (const key of Object.values(NODE_ERROR_KEYS)) {
-      expect(t(key, { email: 'a@b.c' })).toEqual(expect.any(String));
+      expect(t(key, { email: 'a@b.c', date: 'May 1' })).toEqual(expect.any(String));
     }
   });
 });

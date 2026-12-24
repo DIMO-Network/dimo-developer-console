@@ -595,7 +595,8 @@
     "newerRelease": "此节点已运行过更新的版本，因此无法使用此版本。",
     "beingRemoved": "此节点正在移除。",
     "managedUnavailable": "尚无法在DIMO的云端创建节点。",
-    "refused": "DIMO未接受此内容。请检查您填写的内容后重试。"
+    "refused": "DIMO未接受此内容。请检查您填写的内容后重试。",
+    "monthlyLimit": "在{date}之前，DIMO无法在其云端为您创建新节点。删除节点也无法改变这一点。如需提前创建，请发送邮件至{email}。"
   },
   "refusal": {
     "destroyNotAllowed": "您的账号拒绝了删除：AllowDestroy已关闭，因此未移除任何内容。",

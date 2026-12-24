@@ -1308,6 +1308,7 @@
   "nodes.errors.beingRemoved": "error under a button",
   "nodes.errors.managedUnavailable": "error under a button",
   "nodes.errors.refused": "error under a button",
+  "nodes.errors.monthlyLimit": "error under a button; {date} is a day, {email} an address",
   "nodes.refusal.destroyNotAllowed": "why the runner in the customer's account refused a job",
   "nodes.refusal.releaseFloor": "why the runner in the customer's account refused a job",
   "nodes.refusal.badSignature": "why the runner in the customer's account refused a job",
