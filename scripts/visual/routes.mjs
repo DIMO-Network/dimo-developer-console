@@ -545,6 +545,14 @@ export const ROUTES = [
     fill: { 'input[name="nodeId"]': 'demo-lab' },
   },
   {
+    name: 'nodes-new-month-limit',
+    path: '/nodes/new/managed',
+    ready: 'They go live when the deploy finishes.',
+    fill: { 'input[name="nodeId"]': 'month-test' },
+    click: 'button[type="submit"]',
+    after: 'If you need one sooner, email',
+  },
+  {
     name: 'nodes-new-byo-aws',
     path: '/nodes/new/byo',
     ready: 'AWS limits what a new account can run.',
@@ -582,6 +590,11 @@ export const ROUTES = [
     },
     click: 'button[type="submit"]',
     after: 'Another node already uses this hostname.',
+  },
+  {
+    name: 'node-records-wrong',
+    path: '/nodes/rec-wrong',
+    ready: 'Connect unlocks once all three records are found.',
   },
   {
     name: 'node-records-taken',
@@ -632,6 +645,17 @@ export const ROUTES = [
     name: 'node-progress-unavailable',
     path: '/nodes/runs-down',
     ready: "The progress didn't load.",
+  },
+  { name: 'node-updating', path: '/nodes/updating', ready: 'Step 4 of 6' },
+  {
+    name: 'node-checking',
+    path: '/nodes/checking',
+    ready: 'DIMO is checking the node. This takes a few minutes.',
+  },
+  {
+    name: 'node-delete-queued',
+    path: '/nodes/delete-queued',
+    ready: 'The delete keeps running, and this page follows it.',
   },
   {
     name: 'node-deploying-paused',

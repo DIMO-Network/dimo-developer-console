@@ -14,6 +14,17 @@ const SERVICES = ['dq', 'din', 'dauth', 'vt', 'storage-node'];
 const hostsAt = (domain, services = SERVICES) =>
   services.map((service) => ({ service, url: `https://${service}.${domain}` }));
 
+// What node-control's DNS checks say of a record that isn't right.
+const DNS_SAYS = {
+  missing: { ownership: 'no TXT record' },
+  mismatch: { traffic: 'points at edge.old-provider.example' },
+  proxied: {
+    traffic:
+      'answers with addresses, not a CNAME: if its DNS is on Cloudflare, turn proxying off (DNS only)',
+  },
+  error: { certificate: 'lookup failed: 192.0.2.53:53: rcode RCodeServerFailure' },
+};
+
 const recordsFor = (id, hostname, statuses = {}) =>
   [
     ['ownership', 'TXT', `_dimo-verify.${hostname}`, 'dimo-verify=q7Xk2mPz9LwR4tNc'],
@@ -29,8 +40,14 @@ const recordsFor = (id, hostname, statuses = {}) =>
     type,
     name,
     value,
-    status: statuses[purpose] ?? 'found',
+    status:
+      { proxied: 'mismatch', error: 'missing' }[statuses[purpose]] ??
+      statuses[purpose] ??
+      'found',
     checkedAt: at(-2 * MINUTE),
+    message:
+      DNS_SAYS[statuses[purpose]]?.[purpose] ??
+      (statuses[purpose] === 'missing' ? 'no CNAME record' : undefined),
   }));
 
 const CONNECTED = {
@@ -186,6 +203,24 @@ export const NODES = Object.fromEntries(
       stateMessage: PAUSED,
     }),
     byo('late-delete'),
+    byo('updating', { availableRelease: NEXT_RELEASE }),
+    byo('checking', {
+      state: 'failed',
+      stateMessage: 'no report from the runner for 3h',
+    }),
+    byo('delete-queued', { state: 'destroying' }),
+    byo('rec-wrong', {
+      ...FRESH,
+      state: 'pending-records',
+      hostnameState: 'pending',
+      records: recordsFor('rec-wrong', 'nodes.acme.com', {
+        ownership: 'missing',
+        traffic: 'proxied',
+        certificate: 'error',
+      }),
+      connection: NOT_CONNECTED,
+      aws: { accountId: null, stackName: 'dimo-node-rec-wrong' },
+    }),
     byo('other-key', { stateMessage: 'connection changed: check the job-signing key' }),
     // Long names, for how they wrap.
     byo('northwind-logistics1', {
@@ -272,6 +307,20 @@ const NO_BUILDS =
 
 const RUNS = {
   'acme-fleet': { state: 'running', events: stepEvents(6, 8) },
+  'updating': {
+    command: 'upgrade',
+    state: 'running',
+    events: ['snapshot', 'refresh', 'crds', 'apply'].map((step, index) => ({
+      state: 'running',
+      step,
+      time: at((index - 4) * 2 * MINUTE),
+    })),
+  },
+  'checking': { command: 'verify', state: 'running' },
+  'delete-queued': {
+    state: 'succeeded',
+    events: [...stepEvents(6, 8), { state: 'succeeded', time: at(-MINUTE) }],
+  },
   'late-delete': { command: 'destroy', state: 'failed', message: 'cancelled' },
   'acme-dns': {
     state: 'succeeded',
@@ -413,6 +462,11 @@ export const NODE_CONTROL_ROUTES = [
     (m, url, req, body) =>
       ({
         'limit-test': refuse(409, 'limit-reached'),
+        'month-test': refuse(
+          409,
+          'limit-reached',
+          'node limit reached: one owner can make 5 managed node(s) in 30 days, deleted ones included. You can make the next one from 2027-01-04 on',
+        ),
         'taken-test': {
           mockStatus: 400,
           body: {

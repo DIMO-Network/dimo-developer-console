@@ -106,6 +106,8 @@ await fs.mkdir(outDir, { recursive: true });
 const keys = await loadKeys();
 const browser = await chromium.launch();
 const failures = [];
+// Hosts the pages asked for that no mock answers.
+const refused = new Set();
 const errorsFile = path.join(outDir, 'errors.json');
 // Every page error of the final attempt of each shot, for diffing against a
 // baseline run. A partial (--only) run replaces just the shots it re-took.
@@ -121,6 +123,15 @@ async function prepare(context, route, theme, locale) {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
     origin: BASE,
   });
+  // Nothing leaves this machine: what the mocks below don't answer is refused, and
+  // listed at the end. Playwright asks the newest route first, so this one is last.
+  await context.route(
+    (url) => /^(https?|wss?):$/.test(url.protocol) && url.hostname !== 'localhost',
+    (r) => {
+      refused.add(new URL(r.request().url()).origin);
+      return r.abort();
+    },
+  );
   await context.route('https://identity-api.dev.dimo.zone/query', (r) =>
     identityHandler(r, {
       noLicenses: route.noLicenses,
@@ -413,6 +424,7 @@ for (const locale of locales) {
   }
 }
 await browser.close();
+if (refused.size) console.log(`Not sent: ${[...refused].sort().join(', ')}`);
 let previous = [];
 try {
   previous = JSON.parse(await fs.readFile(errorsFile, 'utf8'));
