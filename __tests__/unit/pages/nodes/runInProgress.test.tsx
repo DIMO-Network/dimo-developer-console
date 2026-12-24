@@ -175,6 +175,45 @@ describe('a run on a node that stays as it is', () => {
     });
   });
 
+  // node-control finishes a create that only failed its checks with an update, and
+  // the node stays failed until that worked.
+  it.each(['queued', 'running'] as const)(
+    'a retry of the first deploy that runs as an update is still that deploy: %s',
+    async (state) => {
+      const retry = {
+        ...applying,
+        state,
+        runId: '1c7f2d2f-8a1a-4b66-8eac-1a1a6b2d3e4f',
+      };
+      const node = byoNode({ state: 'failed', release: null });
+      let runs: RunWithEvents[] = [run({ state: 'failed', message: 'dq is not ready' })];
+      show(node, [retry, ...runs], {
+        'GET /api/nodes/acme-fleet/runs': () => runs,
+        'POST /api/nodes/acme-fleet/jobs': () => {
+          runs = [{ ...retry, queuedAt: '2026-12-18T15:00:00Z' }, ...runs];
+          return retry;
+        },
+      });
+      fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+      const section = await card('Deploying acme-fleet');
+      expect(section).toHaveTextContent(en.steps.apply);
+      expect(screen.queryByText(/Updating/)).toBeNull();
+      // Nothing to attend to while it goes on, and no "No details yet."
+      expect(screen.queryByText(en.failed.nodeTitle)).toBeNull();
+      expect(screen.queryByText(en.failed.noDetail)).toBeNull();
+      expect(button('Retry')).toBeNull();
+    },
+  );
+
+  it('one that failed as well offers Retry again', async () => {
+    show(byoNode({ state: 'failed', release: null }), [
+      { ...applying, state: 'failed', message: 'dq is not ready' },
+    ]);
+    expect(await screen.findByText('dq is not ready')).toBeInTheDocument();
+    expect(await screen.findByText('Create failed at Apply the update')).toBeVisible();
+    expect(button('Retry')).toBeEnabled();
+  });
+
   it('offers no second check on a failed node', async () => {
     show(byoNode({ state: 'failed' }), [checking]);
     await card('Checking acme-fleet');

@@ -24,7 +24,7 @@ import {
 } from '@/hooks/queries/useNodes';
 import type { Node, Run, RunCommand, RunEvent, RunWithEvents } from '@/types/node';
 import { heldForUpdate, runnerPaused } from '@/utils/nodeLinks';
-import { ownerRun } from '@/utils/nodePolling';
+import { finishesCreate, ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
 import { ExportNotice } from './ExportNotice';
 import { ManagedDelete } from './ManagedDelete';
@@ -118,9 +118,10 @@ export const RunInProgress: FC<{
   const query = useNodeRun(node.id, run.runId);
   const stale = useStaleNote(query);
   const { data = { ...run, events: [] } } = query;
+  const command = finishesCreate(node, run) ? 'create' : run.command;
   return (
     <ProgressCard
-      title={t(RUN_TITLES[run.command] ?? 'progress.title.checking', { id: node.id })}
+      title={t(RUN_TITLES[command] ?? 'progress.title.checking', { id: node.id })}
       progress={runOnly(node, data)}
       failed={neverLoaded(query)}
       staleAt={stale.show ? stale.at : staleAt}

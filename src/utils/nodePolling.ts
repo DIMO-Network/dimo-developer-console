@@ -1,4 +1,4 @@
-import type { NodeState, Run } from '@/types/node';
+import type { Node, NodeState, Run } from '@/types/node';
 
 const WAITING_MS = 5_000;
 const SLOW_MS = 30_000;
@@ -39,6 +39,15 @@ export const backoffMs = (ms: number, failures: number): number =>
  */
 export const activeRun = (runs: Run[] | undefined): Run | undefined =>
   runs?.find(({ state }) => state === 'queued' || state === 'running');
+
+/**
+ * An update on a node whose first deploy never finished: node-control runs one
+ * when only the checks of that deploy failed. To the owner it is still the deploy.
+ */
+export const finishesCreate = (
+  node: Pick<Node, 'release'>,
+  run: Pick<Run, 'command'>,
+): boolean => run.command === 'upgrade' && !node.release;
 
 /**
  * The newest run someone asked for. node-control also lists the checks it runs

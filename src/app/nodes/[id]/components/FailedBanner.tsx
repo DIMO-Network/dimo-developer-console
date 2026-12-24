@@ -22,7 +22,7 @@ import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
 import { deleteStopped, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
 import { REFUSED } from '@/utils/nodeMessages';
-import { ownerRun } from '@/utils/nodePolling';
+import { finishesCreate, ownerRun } from '@/utils/nodePolling';
 
 interface Props {
   node: Node;
@@ -49,8 +49,14 @@ const wentWrong = (run: Run | undefined): run is Run =>
 
 const refusedDelete = (run: Run) => run.command === 'destroy' && run.state === 'refused';
 
+// The retry is under way: how it goes is on the page's progress card.
+const isRetrying = (run: Run | undefined): boolean =>
+  (run?.command === 'create' || run?.command === 'upgrade') &&
+  (run.state === 'queued' || run.state === 'running');
+
 const isShown = ({ node, lastRun }: Shown): boolean =>
-  node.state === 'failed' || (SETTLED.includes(node.state) && wentWrong(lastRun));
+  (node.state === 'failed' && !isRetrying(lastRun)) ||
+  (SETTLED.includes(node.state) && wentWrong(lastRun));
 
 /** What the owner can do about it: only jobs node-control accepts now. */
 const jobsFor = ({ node, lastRun }: Shown): JobCommand[] => {
@@ -116,10 +122,11 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
     if (!run)
       return t(node.release || lastRun ? 'failed.nodeTitle' : 'failed.setupTitle');
     if (!(run.command in JOB_TITLES)) return t('failed.nodeTitle');
+    const command = finishesCreate(node, run) ? 'create' : run.command;
     const labelKey = step && stepLabelKey(step);
     return step
-      ? t(`failed.titleAt.${run.command}`, { step: labelKey ? t(labelKey) : step })
-      : t(`failed.title.${run.command}`);
+      ? t(`failed.titleAt.${command}`, { step: labelKey ? t(labelKey) : step })
+      : t(`failed.title.${command}`);
   };
   const nodeMessage = useNodeMessage();
   const { mode } = node;
