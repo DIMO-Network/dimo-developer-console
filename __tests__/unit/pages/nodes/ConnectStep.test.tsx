@@ -251,9 +251,16 @@ describe('connect', () => {
     const { writes } = mockApi({ [RETIRE]: {} });
     renderWithQuery(<ConnectStep node={pending()} mode="connect" />);
     click('Cancel setup');
-    fireEvent.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirm' }),
-    );
+    const inDialog = (name: string) =>
+      within(screen.getByRole('dialog')).getByRole('button', { name });
+    // "Cancel" could mean either.
+    expect(
+      within(screen.getByRole('dialog')).queryByText(/^(Cancel|Confirm)$/),
+    ).toBeNull();
+    fireEvent.click(inDialog('Keep setup'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    click('Cancel setup');
+    fireEvent.click(inDialog('Cancel setup'));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
     expect(writes()).toEqual([RETIRE]);
   });

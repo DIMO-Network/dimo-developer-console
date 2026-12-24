@@ -203,7 +203,8 @@
     "cancel": {
       "button": "Cancel setup",
       "title": "Cancel the setup of {id}?",
-      "body": "DIMO removes this setup, and the name can't be used again. If you already created anything in your cloud account, delete it there."
+      "body": "DIMO removes this setup, and the name can't be used again. If you already created anything in your cloud account, delete it there.",
+      "keep": "Keep setup"
     },
     "trouble": {
       "title": "If something goes wrong",

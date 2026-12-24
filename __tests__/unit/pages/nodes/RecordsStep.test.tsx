@@ -87,7 +87,7 @@ describe('DNS records step', () => {
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText('Cancel the setup of acme-fleet?')).toBeVisible();
     expect(writes()).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel setup' }));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/nodes'));
     expect(writes()).toEqual([RETIRE]);
   });
@@ -96,7 +96,9 @@ describe('DNS records step', () => {
     mockApi({ [RETIRE]: refusal(409, 'wrong-state') });
     renderWithQuery(<RecordsStep node={node()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel setup' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel setup' }),
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "This node can't be removed right now.",
     );

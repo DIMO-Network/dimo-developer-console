@@ -17,6 +17,8 @@ export const CancelSetup: FC<{ id: string }> = ({ id }) => {
       label={t('connect.cancel.button')}
       title={t('connect.cancel.title', { id })}
       subtitle={t('connect.cancel.body')}
+      confirmLabel={t('connect.cancel.button')}
+      cancelLabel={t('connect.cancel.keep')}
       onConfirm={async () => {
         await retire.mutateAsync();
         router.push('/nodes');

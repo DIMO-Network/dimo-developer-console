@@ -12,6 +12,8 @@ interface Props {
   subtitle?: string;
   // Names the action on its button, instead of "Confirm".
   confirmLabel?: string;
+  // The other button's, where "Cancel" could mean the action.
+  cancelLabel?: string;
   loadingLabel?: string;
   error?: string | null;
   onConfirm: () => void | Promise<void>;
@@ -24,6 +26,7 @@ export const DeleteConfirmationModal: FC<Props> = ({
   title,
   subtitle,
   confirmLabel,
+  cancelLabel,
   loadingLabel,
   error,
   onConfirm,
@@ -75,7 +78,7 @@ export const DeleteConfirmationModal: FC<Props> = ({
             disabled={isLoading}
             onClick={onCancel}
           >
-            {t('actions.cancel')}
+            {cancelLabel ?? t('actions.cancel')}
           </Button>
           {isLoading && !!loadingLabel && (
             <p className={'text-center text-body-sm text-muted'}>{loadingLabel}</p>

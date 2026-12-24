@@ -203,7 +203,8 @@
     "cancel": {
       "button": "Cancelar configuración",
       "title": "¿Cancelar la configuración de {id}?",
-      "body": "DIMO quita esta configuración y el nombre no se puede volver a usar. Si ya creaste algo en tu cuenta de nube, elimínalo allí."
+      "body": "DIMO quita esta configuración y el nombre no se puede volver a usar. Si ya creaste algo en tu cuenta de nube, elimínalo allí.",
+      "keep": "Conservar configuración"
     },
     "trouble": {
       "title": "Si algo sale mal",

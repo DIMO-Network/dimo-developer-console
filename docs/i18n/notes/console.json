@@ -993,6 +993,7 @@
   "nodes.connect.cancel.button": "button, about 30 characters",
   "nodes.connect.cancel.title": "card, page or dialog title",
   "nodes.connect.cancel.body": "instruction on the page that connects the customer's cloud; stack is a CloudFormation stack, runner is DIMO's agent in the customer's account",
+  "nodes.connect.cancel.keep": "button that closes the dialog “Cancel the setup of X?” and changes nothing",
   "nodes.connect.trouble.title": "section heading",
   "nodes.connect.trouble.aws": "paragraph; the <b> words are AWS statuses and stay as they are",
   "nodes.connect.trouble.gcp": "paragraph",
