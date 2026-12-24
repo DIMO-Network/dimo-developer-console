@@ -87,7 +87,11 @@ export interface Node {
   notifyEmail?: string; // where owner notices go; the owner can change it. Absent only after erasure
   stateMessage?: string; // why the node is failed or waiting (vending, account limits) when no run explains it
   connectUrl?: string; // the link that lets a vehicle's controller send its data here through DIMO's relay; absent until the node can take data
-  aws?: { accountId: string | null; stackName: string };
+  aws?: {
+    accountId: string | null; // the bound account; null before the runner enrolled
+    expectedAccountId?: string; // the owner entered it at creation: enrollment binds only this one
+    stackName: string;
+  };
   gcp?: { project: string; bootstrapCommand: string };
 }
 export interface CreateNodeInput {

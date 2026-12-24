@@ -181,6 +181,7 @@
     "newLink": "Get a new setup link",
     "newLinkCancels": "This cancels any setup link you already opened. If AWS or Google is still working on that one, wait for it to finish instead.",
     "recordsFirst": "A record that was there before isn't found any more. Put it back, and leave all three in place. If you connect before that, the deploy waits until they are found.",
+    "entered": "You entered {account} for this node, and DIMO accepts no other. If that is wrong, cancel this setup below and create a new node. It needs a new name too.",
     "badLink": "This page can't confirm that the setup link leads to DIMO's setup, so it isn't shown. Email {email}.",
     "waiting": "Waiting for the runner to check in…",
     "connected": "Connected",

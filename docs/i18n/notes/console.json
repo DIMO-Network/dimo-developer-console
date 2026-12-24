@@ -975,6 +975,7 @@
   "nodes.connect.newLink": "button, about 30 characters",
   "nodes.connect.newLinkCancels": "instruction on the page that connects the customer's cloud; stack is a CloudFormation stack, runner is DIMO's agent in the customer's account",
   "nodes.connect.recordsFirst": "above the DNS records table on the page that connects the customer's cloud; the three are DNS records",
+  "nodes.connect.entered": "on the page that connects the customer's cloud; {account} is detail.account.aws or detail.account.gcp, such as AWS account 111122223333 or Google Cloud project acme; below names the button Cancel setup",
   "nodes.connect.badLink": "error when a link failed a safety check; {email} is a support address",
   "nodes.connect.waiting": "status line while the runner in the customer's account starts",
   "nodes.connect.connected": "status line while the runner in the customer's account starts",

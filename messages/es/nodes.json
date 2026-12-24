@@ -181,6 +181,7 @@
     "newLink": "Obtener un nuevo enlace de configuración",
     "newLinkCancels": "Esto cancela cualquier enlace de configuración que ya hayas abierto. Si AWS o Google todavía está trabajando con ese enlace, espera a que termine.",
     "recordsFirst": "Un registro que antes estaba ya no se encuentra. Vuelve a agregarlo y deja los tres en su lugar. Si conectas antes de eso, el despliegue espera hasta que se encuentren.",
+    "entered": "Indicaste {account} para este nodo, y DIMO no acepta otra opción. Si no es lo correcto, cancela esta configuración abajo y crea un nodo nuevo. También necesita un nombre nuevo.",
     "badLink": "Esta página no puede confirmar que el enlace lleve a la configuración de DIMO, así que no se muestra. Escribe a {email}.",
     "waiting": "Esperando a que el ejecutor se reporte…",
     "connected": "Conectado",

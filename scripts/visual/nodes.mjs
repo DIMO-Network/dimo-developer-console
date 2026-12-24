@@ -160,7 +160,11 @@ export const NODES = Object.fromEntries(
       ...FRESH,
       state: 'pending-connect',
       connection: NOT_CONNECTED,
-      aws: { accountId: null, stackName: 'dimo-node-conn-aws' },
+      aws: {
+        accountId: null,
+        expectedAccountId: ACCOUNT,
+        stackName: 'dimo-node-conn-aws',
+      },
     }),
     byoGcp('conn-gcp', {
       ...FRESH,

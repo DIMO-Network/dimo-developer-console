@@ -138,6 +138,10 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
   const reconnect = useReconnect(node.id);
   const connect = info?.connect;
   const gcp = node.cloud === 'gcp';
+  const accountId = node.aws?.expectedAccountId;
+  const bound = useAccountName(node);
+  // Fixed since the node was made, and nothing else on the page shows a slip in it.
+  const entered = accountId ? t('detail.account.aws', { accountId }) : gcp && bound;
   const awsUrl = useSafeAwsUrl(node)('create', connect?.awsQuickCreateURL);
   const gcpCommand = useSafeGcpCommand(node)(
     connect?.gcpCloudShellCommand,
@@ -183,6 +187,7 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
             />
           </Body>
         )}
+        {entered && <Body>{t('connect.entered', { account: entered })}</Body>}
         {!connect ? (
           <div className="flex flex-col gap-3">
             <Body>{t('connect.newLinkIntro')}</Body>

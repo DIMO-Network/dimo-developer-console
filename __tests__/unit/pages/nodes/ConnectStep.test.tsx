@@ -84,6 +84,38 @@ describe('connect', () => {
     expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
   });
 
+  // node-control takes no other, and nothing can change it any more.
+  it.each([
+    [
+      'account',
+      pending({
+        aws: {
+          accountId: null,
+          expectedAccountId: '111122223333',
+          stackName: 'dimo-node-acme-fleet',
+        },
+      }),
+      'AWS account 111122223333',
+    ],
+    ['project', pendingGcp(), 'Google Cloud project acme-dimo-node'],
+  ])(
+    'shows the %s that was entered, and the way out of a wrong one',
+    (_, node, account) => {
+      mockApi({});
+      withLink(node, {});
+      expect(screen.getByText(new RegExp(`You entered ${account} `))).toHaveTextContent(
+        /no other.*cancel this setup below and create a new node/,
+      );
+      expect(screen.getByRole('button', { name: 'Cancel setup' })).toBeEnabled();
+    },
+  );
+
+  it('names no account where none was entered', () => {
+    mockApi({});
+    withLink(pending(), { awsQuickCreateURL: QUICK });
+    expect(document.body).not.toHaveTextContent(/You entered/);
+  });
+
   it('uses the quick-create link from creation without calling connect', () => {
     const { writes } = mockApi({});
     withLink(pending(), { awsQuickCreateURL: QUICK });
