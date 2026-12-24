@@ -110,15 +110,22 @@ const runOnly = (node: Node, run: RunWithEvents): Progress => {
 };
 
 /** A run on a node that otherwise stays as it is: an update, or a check. */
-export const RunInProgress: FC<{ node: Node; run: Run }> = ({ node, run }) => {
+export const RunInProgress: FC<{
+  node: Node;
+  run: Run;
+  // Since when the list it is from didn't load.
+  staleAt: number | null;
+}> = ({ node, run, staleAt }) => {
   const t = useTranslations('nodes');
-  const { data = { ...run, events: [] } } = useNodeRun(node.id, run.runId);
+  const query = useNodeRun(node.id, run.runId);
+  const stale = useStaleNote(query);
+  const { data = { ...run, events: [] } } = query;
   return (
     <ProgressCard
       title={t(RUN_TITLES[run.command] ?? 'progress.title.checking', { id: node.id })}
       progress={runOnly(node, data)}
-      failed={false}
-      staleAt={null}
+      failed={neverLoaded(query)}
+      staleAt={stale.show ? stale.at : staleAt}
       // One that waits can wait for ever, and there is nothing to cut off.
       stateMessage={
         node.mode === 'byo' && data.state === 'running' && t('progress.keepRunner')

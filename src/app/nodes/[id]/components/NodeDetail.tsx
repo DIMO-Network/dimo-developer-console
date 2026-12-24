@@ -11,8 +11,13 @@ import {
   RecordsGone,
   RecordsTable,
 } from '@/app/nodes/components/RecordsTable';
-import { Body, WithName } from '@/app/nodes/components/ui';
-import { neverLoaded, nodeKeys, useNodeRuns } from '@/hooks/queries/useNodes';
+import { Body, Notice, WithName } from '@/app/nodes/components/ui';
+import {
+  neverLoaded,
+  nodeKeys,
+  useNodeRuns,
+  useStaleNote,
+} from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node } from '@/types/node';
 import { needsReconnect, runnerPaused } from '@/utils/nodeLinks';
@@ -51,19 +56,36 @@ export const NodeDetail: FC<{ node: Node }> = ({ node }) => (
 );
 
 const LiveNode: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
   const consent = useGcpConsent(node);
   const runs = useNodeRuns(node.id, { pollMs: nodePollMs(node.state) });
   const lastRun = ownerRun(runs.data);
   const active = activeRun(runs.data);
   useFreshNodeAfter(node.id, active?.runId);
+  const stale = useStaleNote(runs);
+  // Silence would read as "nothing is running", and a job may be under way.
+  const unknown = !active && (neverLoaded(runs) || stale.show);
+  const busy = !!active || unknown;
   const byo = node.mode === 'byo';
   const allFound = node.records.every(({ status }) => status === 'found');
   return (
     <>
       <Attention node={node} consent={consent} />
-      <FailedBanner node={node} runs={runs.data} runsFailed={neverLoaded(runs)} />
-      {active && <RunInProgress node={node} run={active} />}
-      <Overview node={node} busy={!!active} />
+      <FailedBanner
+        node={node}
+        runs={runs.data}
+        runsFailed={neverLoaded(runs)}
+        busy={busy}
+      />
+      {unknown && (
+        <Notice title={t('progress.unknown')}>
+          {node.mode === 'byo' && <Body>{t('progress.unknownKeep')}</Body>}
+        </Notice>
+      )}
+      {active && (
+        <RunInProgress node={node} run={active} staleAt={stale.show ? stale.at : null} />
+      )}
+      <Overview node={node} busy={busy} />
       <div
         className={classNames(
           'grid grid-cols-1 items-start gap-4',
@@ -74,7 +96,7 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
         {byo && <Records node={node} compact={allFound} />}
       </div>
       <ConnectVehicles node={node} />
-      <Updates node={node} busy={!!active} />
+      <Updates node={node} busy={busy} />
       <Notices node={node} />
       <SupportAccess node={node} control={consent} />
       {byo && <CloudAccess node={node} />}

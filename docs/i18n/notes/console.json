@@ -1065,6 +1065,8 @@
   "nodes.progress.checking": "row in the progress list while a check runs",
   "nodes.progress.keepRunner": "small note under the step in progress",
   "nodes.progress.queuedPaused": "row in the progress list: an update or a check that waits because the owner paused the runner",
+  "nodes.progress.unknown": "title of a notice at the top of a node's page",
+  "nodes.progress.unknownKeep": "second line of that notice",
   "nodes.failed.title.create": "banner title, about 30 characters",
   "nodes.failed.title.upgrade": "banner title, about 30 characters",
   "nodes.failed.title.verify": "banner title, about 30 characters",

@@ -22,13 +22,15 @@ import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
 import { deleteStopped, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
 import { REFUSED } from '@/utils/nodeMessages';
-import { activeRun, ownerRun } from '@/utils/nodePolling';
+import { ownerRun } from '@/utils/nodePolling';
 
 interface Props {
   node: Node;
   runs: Run[] | undefined;
   // They never loaded, so what went wrong isn't known.
   runsFailed?: boolean;
+  // node-control takes no job now, or it isn't known whether it does.
+  busy?: boolean;
 }
 
 interface Shown {
@@ -83,15 +85,15 @@ const failedStep = (run: RunWithEvents | undefined): string | undefined =>
   run?.events.findLast(({ step }) => step)?.step;
 
 /** What went wrong on a node, and the way out of it. */
-export const FailedBanner: FC<Props> = ({ node, runs, runsFailed = false }) => {
+export const FailedBanner: FC<Props> = ({
+  node,
+  runs,
+  runsFailed = false,
+  busy = false,
+}) => {
   const lastRun = ownerRun(runs?.filter((run) => !refusedDelete(run)));
   return isShown({ node, lastRun }) ? (
-    <Banner
-      node={node}
-      lastRun={lastRun}
-      runsFailed={runsFailed}
-      busy={!!activeRun(runs)}
-    />
+    <Banner node={node} lastRun={lastRun} runsFailed={runsFailed} busy={busy} />
   ) : null;
 };
 

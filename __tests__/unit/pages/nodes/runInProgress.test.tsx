@@ -122,6 +122,59 @@ describe('a run on a node that stays as it is', () => {
     expect(section).not.toHaveTextContent(en.progress.keepRunner);
   });
 
+  describe('when the runs do not load', () => {
+    const down = { __status: 503, code: 'unavailable' };
+    const RUNS = 'GET /api/nodes/acme-fleet/runs';
+    const node = byoNode({ availableRelease: NEWER });
+
+    it('says that it does not know, and takes no job', async () => {
+      show(node, [], { [RUNS]: down });
+      expect(await screen.findByText(en.progress.unknown)).toBeInTheDocument();
+      expect(button('Update node')).toBeDisabled();
+    });
+
+    it('so it does after they loaded once, and takes it back when they load again', async () => {
+      jest.useFakeTimers();
+      try {
+        let answer: unknown = [];
+        show(node, [applying], { [RUNS]: () => answer });
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        expect(button('Update node')).toBeEnabled();
+        expect(screen.queryByText(en.progress.unknown)).toBeNull();
+        answer = down;
+        await act(() => jest.advanceTimersByTimeAsync(61_000));
+        expect(screen.getByText(en.progress.unknown)).toBeInTheDocument();
+        expect(button('Update node')).toBeDisabled();
+        answer = [];
+        await act(() => jest.advanceTimersByTimeAsync(121_000));
+        expect(screen.queryByText(en.progress.unknown)).toBeNull();
+        expect(button('Update node')).toBeEnabled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('a run already on the page says since when nothing newer loaded', async () => {
+      jest.useFakeTimers();
+      try {
+        let failing = false;
+        show(node, [applying], {
+          [RUNS]: () => (failing ? down : [applying]),
+        });
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        failing = true;
+        await act(() => jest.advanceTimersByTimeAsync(6_000));
+        const section = screen.getByText('Updating acme-fleet').closest('section')!;
+        expect(
+          within(section).getByText(/Couldn't refresh, showing data from/),
+        ).toBeInTheDocument();
+        expect(screen.queryByText(en.progress.unknown)).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
   it('offers no second check on a failed node', async () => {
     show(byoNode({ state: 'failed' }), [checking]);
     await card('Checking acme-fleet');

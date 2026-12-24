@@ -288,7 +288,9 @@
     "unavailable": "No se pudo cargar el avance. El trabajo continúa y esta página lo sigue intentando.",
     "checking": "DIMO está comprobando el nodo. Tarda unos minutos.",
     "keepRunner": "No desconectes tu ejecutor hasta que esto termine. El trabajo se interrumpiría a la mitad.",
-    "queuedPaused": "Ahora no se ejecuta nada. Esto empieza cuando reanudes tu ejecutor."
+    "queuedPaused": "Ahora no se ejecuta nada. Esto empieza cuando reanudes tu ejecutor.",
+    "unknown": "No se cargó lo que se está ejecutando en este nodo, así que puede haber una actualización o una comprobación en curso. Esta página sigue intentándolo.",
+    "unknownKeep": "No desconectes tu ejecutor hasta que este mensaje desaparezca."
   },
   "failed": {
     "title": {

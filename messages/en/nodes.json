@@ -288,7 +288,9 @@
     "unavailable": "The progress didn't load. The work itself goes on, and this page keeps trying.",
     "checking": "DIMO is checking the node. This takes a few minutes.",
     "keepRunner": "Don't disconnect your runner until this is done. That would cut the work off half way.",
-    "queuedPaused": "Nothing is running now. This starts once you resume your runner."
+    "queuedPaused": "Nothing is running now. This starts once you resume your runner.",
+    "unknown": "What is running on this node didn't load, so an update or a check may be running now. This page keeps trying.",
+    "unknownKeep": "Don't disconnect your runner until this message is gone."
   },
   "failed": {
     "title": {
