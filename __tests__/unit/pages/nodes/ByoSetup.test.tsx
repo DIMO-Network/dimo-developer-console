@@ -144,7 +144,9 @@ describe('BYO setup', () => {
 
   it('defaults the notice email to the account email', () => {
     renderWithQuery(<ByoSetup />);
-    expect(screen.getByLabelText('Email for node notices')).toHaveValue('owner@example.com');
+    expect(screen.getByLabelText('Email for node notices')).toHaveValue(
+      'owner@example.com',
+    );
   });
 
   it('shows the limit-reached copy as a form line', async () => {

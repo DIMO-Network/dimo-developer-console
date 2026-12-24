@@ -9,7 +9,9 @@ jest.mock('@/utils/featureFlags', () => ({
 }));
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
-const account = { currentUser: { email: 'owner@example.com' } as { email: string } | null };
+const account = {
+  currentUser: { email: 'owner@example.com' } as { email: string } | null,
+};
 jest.mock('@/hooks/useGlobalAccount', () => ({
   useGlobalAccount: () => ({ ...account, validateCurrentSession: async () => null }),
 }));
@@ -58,7 +60,9 @@ describe('managed setup', () => {
   it('defaults the notice email to the account email and requires one', async () => {
     const { writes } = mockApi({});
     renderWithQuery(<ManagedSetup />);
-    expect(screen.getByLabelText('Email for node notices')).toHaveValue('owner@example.com');
+    expect(screen.getByLabelText('Email for node notices')).toHaveValue(
+      'owner@example.com',
+    );
     type('Node name', 'demo-lab');
     type('Email for node notices', '');
     deploy();

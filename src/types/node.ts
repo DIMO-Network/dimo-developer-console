@@ -63,7 +63,7 @@ export interface NodeConnection {
   lastPollAt: string | null;
   allowDestroy: boolean | null; // the runner's last reported destroy consent; null = not reported yet. The console uses it as the default for GCP consent commands (FR M18)
   paused: boolean;
-} // the runner's last `paused` signal (R70)
+} // the runner's last `paused` signal
 export interface Node {
   id: string;
   state: NodeState;
@@ -84,9 +84,9 @@ export interface Node {
   certificateNotAfter: string | null;
   createdAt: string;
   exportUntil: string | null; // managed teardown: data export window end
-  notifyEmail?: string; // where owner notices go; the owner can change it (R83). Absent only after erasure
+  notifyEmail?: string; // where owner notices go; the owner can change it. Absent only after erasure
   stateMessage?: string; // why the node is failed or waiting (vending, account limits) when no run explains it
-  connectUrl?: string; // the link that lets a vehicle's controller send its data here through DIMO's relay (R105); absent until the node can take data
+  connectUrl?: string; // the link that lets a vehicle's controller send its data here through DIMO's relay; absent until the node can take data
   aws?: { accountId: string | null; stackName: string };
   gcp?: { project: string; bootstrapCommand: string };
 }
@@ -95,11 +95,11 @@ export interface CreateNodeInput {
   mode: NodeMode;
   cloud: NodeCloud;
   region: string;
-  notifyEmail: string; // required (R35); the console defaults it to the account email
+  notifyEmail: string; // required; the console defaults it to the account email
   hostname?: string;
   gcpProject?: string;
   awsAccountId?: string;
-} // BYO AWS only (R43): enrollment binds only this account
+} // BYO AWS only: enrollment binds only this account
 export interface ConnectInfo {
   awsQuickCreateURL?: string;
   awsStackUpdateURL?: string;
