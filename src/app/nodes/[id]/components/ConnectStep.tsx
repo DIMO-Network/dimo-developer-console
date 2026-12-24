@@ -35,18 +35,23 @@ interface Props {
   mode: 'connect' | 'update' | 'reconnect';
   // The page's one consent state; its own on the setup page, which has no other.
   consent?: GcpConsentControl;
+  // The update is for DIMO's new signing key, where the node itself doesn't say.
+  newKey?: boolean;
 }
+
+// Where a refused delete leads.
+export const UPDATE_ID = 'update-connection';
 
 /**
  * Connecting the runner in the customer's own account: the first time, for an
  * update of it, or again after it went away. Never for a node on DIMO's cloud,
  * whose runner is DIMO's.
  */
-export const ConnectStep: FC<Props> = ({ node, mode, consent }) => {
+export const ConnectStep: FC<Props> = ({ node, mode, consent, newKey = false }) => {
   const own = useGcpConsent(node);
   const control = consent ?? own;
   if (mode === 'connect') return <Connect node={node} control={control} />;
-  if (mode === 'update') return <Update node={node} control={control} />;
+  if (mode === 'update') return <Update node={node} control={control} newKey={newKey} />;
   return <Reconnect node={node} control={control} />;
 };
 
@@ -208,9 +213,9 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
   );
 };
 
-const updateReason = (node: Node): string => {
+const updateReason = (node: Node, newKey: boolean): string => {
   const gcp = node.cloud === 'gcp';
-  if (keyRotation(node)) {
+  if (newKey || keyRotation(node)) {
     return gcp ? 'connect.update.keyGcp' : 'connect.update.keyAws';
   }
   if (node.availableRelease) {
@@ -219,7 +224,7 @@ const updateReason = (node: Node): string => {
   return gcp ? 'connect.update.gcpNext' : 'connect.update.awsNext';
 };
 
-const Update: FC<ModeProps> = ({ node, control }) => {
+const Update: FC<ModeProps & { newKey: boolean }> = ({ node, control, newKey }) => {
   const t = useTranslations('nodes');
   const { mutate, data, error, isPending } = useReconnect(node.id);
   // No token is made for an update, so asking on view cancels nothing.
@@ -230,8 +235,10 @@ const Update: FC<ModeProps> = ({ node, control }) => {
   const awsUrl = useSafeAwsUrl(node)('update', connect?.awsStackUpdateURL);
 
   return (
-    <NodeSection title={t('connect.update.title')}>
-      <Body>{t(updateReason(node), { name: node.availableRelease?.name ?? '' })}</Body>
+    <NodeSection id={UPDATE_ID} title={t('connect.update.title')}>
+      <Body>
+        {t(updateReason(node, newKey), { name: node.availableRelease?.name ?? '' })}
+      </Body>
       <Hint>{t('runner.what')}</Hint>
       {error && <RetryLine error={error} onRetry={() => mutate()} />}
       {isPending && (

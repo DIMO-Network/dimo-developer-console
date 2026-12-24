@@ -43,6 +43,9 @@ const REFUSALS = {
 } satisfies Record<Refusal, string>;
 const CONSENT = 'delete is not allowed in your account';
 const PAUSED = 'runner paused by the account owner';
+// Word for word from node-control's internal/lifecycle: RequestDestroy, MsgKeyRotation.
+const RUNNING = 'a job is running; delete the node when it has ended';
+const NEW_KEY = 'update your connection: DIMO changed its job-signing key';
 
 describe('nodeErrorKey', () => {
   it.each(CODES)('%s (%s) is %s', (code, status, key) => {
@@ -55,6 +58,8 @@ describe('nodeErrorKey', () => {
     ['destroy', 'node not connected', 'errors.reconnectFirst'],
     ['destroy', PAUSED, 'errors.runnerPaused'],
     ['destroy', 'a job is running', 'errors.busy'],
+    ['destroy', RUNNING, 'errors.busy'],
+    ['destroy', NEW_KEY, 'errors.updateFirst'],
     ['retire', '', 'errors.cantRemove'],
     ['connect', '', 'errors.noConnectNeeded'],
     ['records-check', '', 'errors.recordsDone'],
@@ -107,6 +112,8 @@ describe('destroyRefusalReason', () => {
     ['node not connected', 'not-connected'],
     [PAUSED, 'paused'],
     ['a job is running', 'busy'],
+    [RUNNING, 'busy'],
+    [NEW_KEY, 'outdated'],
   ])('"%s" is %s', (upstream, reason) => {
     expect(destroyRefusalReason(wrongState(upstream))).toBe(reason);
   });

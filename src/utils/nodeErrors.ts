@@ -32,6 +32,7 @@ const WRONG_STATE_KEYS = {
   'destroy:consent': 'errors.destroyConsent',
   'destroy:not-connected': 'errors.reconnectFirst',
   'destroy:paused': 'errors.runnerPaused',
+  'destroy:outdated': 'errors.updateFirst',
   'destroy:busy': 'errors.busy',
   'job:paused': 'errors.resumeFirst',
   'job:delete-stopped': 'errors.deleteFirst',
@@ -80,7 +81,7 @@ const JOB_REASONS = [
   ['is being removed', 'job:removing'],
 ] as const;
 
-export type DestroyRefusal = 'consent' | 'not-connected' | 'paused' | 'busy';
+export type DestroyRefusal = 'consent' | 'not-connected' | 'paused' | 'outdated' | 'busy';
 
 /** Why node-control wouldn't start a delete, from its fixed messages; null for any other error. */
 export const destroyRefusalReason = (err: NodeErrorLike): DestroyRefusal | null => {
@@ -89,6 +90,8 @@ export const destroyRefusalReason = (err: NodeErrorLike): DestroyRefusal | null 
   if (message.includes('not allowed in your account')) return 'consent';
   if (message.includes('not connected')) return 'not-connected';
   if (message.includes('runner paused')) return 'paused';
+  // Its runner doesn't trust DIMO's new signing key, and would never take it.
+  if (message.includes('update your connection')) return 'outdated';
   return 'busy';
 };
 

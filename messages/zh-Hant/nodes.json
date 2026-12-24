@@ -462,7 +462,10 @@
     "allowFirstAws": "您需要先在AWS中允許此動作。在此之前，您的帳號會拒絕，不會刪除任何內容。",
     "allowFirstGcp": "您需要先在Google Cloud中允許此動作。請勾選核取方塊並執行命令。在此之前，您的專案會拒絕，不會刪除任何內容。",
     "allowed": "您的帳號已允許DIMO刪除此節點。",
-    "thenDelete": "等待一分鐘，然後返回此處並選擇<b>刪除節點</b>。"
+    "thenDelete": "等待一分鐘，然後返回此處並選擇<b>刪除節點</b>。",
+    "showUpdate": "檢視步驟",
+    "updateSoon": "幾分鐘後，步驟會顯示在此頁面頂端。",
+    "notStarted": "刪除未開始"
   },
   "retire": {
     "button": "從DIMO移除",
@@ -604,7 +607,8 @@
     "managedUnavailable": "尚無法在DIMO的雲端建立節點。",
     "refused": "DIMO未接受此內容。請檢查您填寫的內容後重試。",
     "monthlyLimit": "在{date}之前，DIMO無法在其雲端為您建立新節點。刪除節點也無法改變這一點。如需提前建立，請寄信至{email}。",
-    "offline": "您已離線，因此未傳送任何內容。請在連線後再試一次。"
+    "offline": "您已離線，因此未傳送任何內容。請在連線後再試一次。",
+    "updateFirst": "DIMO更換了用於簽署工作的金鑰，而您的執行器尚未信任新金鑰，因此不會接受刪除工作。未刪除任何內容。請先更新連線，然後再次刪除節點。"
   },
   "refusal": {
     "destroyNotAllowed": "您的帳號拒絕了刪除：AllowDestroy已關閉，因此未移除任何內容。",

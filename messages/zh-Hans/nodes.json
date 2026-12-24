@@ -462,7 +462,10 @@
     "allowFirstAws": "您需要先在AWS中允许此操作。在此之前，您的账号会拒绝，不会删除任何内容。",
     "allowFirstGcp": "您需要先在Google Cloud中允许此操作。请勾选复选框并运行命令。在此之前，您的项目会拒绝，不会删除任何内容。",
     "allowed": "您的账号已允许DIMO删除此节点。",
-    "thenDelete": "等待一分钟，然后返回此处并选择<b>删除节点</b>。"
+    "thenDelete": "等待一分钟，然后返回此处并选择<b>删除节点</b>。",
+    "showUpdate": "查看步骤",
+    "updateSoon": "几分钟后，步骤会显示在此页面顶部。",
+    "notStarted": "删除未开始"
   },
   "retire": {
     "button": "从DIMO移除",
@@ -604,7 +607,8 @@
     "managedUnavailable": "尚无法在DIMO的云端创建节点。",
     "refused": "DIMO未接受此内容。请检查您填写的内容后重试。",
     "monthlyLimit": "在{date}之前，DIMO无法在其云端为您创建新节点。删除节点也无法改变这一点。如需提前创建，请发送邮件至{email}。",
-    "offline": "您已离线，因此未发送任何内容。请在联网后重试。"
+    "offline": "您已离线，因此未发送任何内容。请在联网后重试。",
+    "updateFirst": "DIMO更换了用于签署任务的密钥，而您的运行器尚未信任新密钥，因此不会接受删除任务。未删除任何内容。请先更新连接，然后再次删除节点。"
   },
   "refusal": {
     "destroyNotAllowed": "您的账号拒绝了删除：AllowDestroy已关闭，因此未移除任何内容。",

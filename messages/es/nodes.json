@@ -462,7 +462,10 @@
     "allowFirstAws": "Primero tienes que permitirlo en AWS. Hasta entonces, tu cuenta lo rechaza y no se elimina nada.",
     "allowFirstGcp": "Primero tienes que permitirlo en Google Cloud. Marca la casilla y ejecuta el comando. Hasta entonces, tu proyecto lo rechaza y no se elimina nada.",
     "allowed": "Tu cuenta permite que DIMO elimine este nodo.",
-    "thenDelete": "Espera un minuto, vuelve aquí y elige <b>Eliminar nodo</b>."
+    "thenDelete": "Espera un minuto, vuelve aquí y elige <b>Eliminar nodo</b>.",
+    "showUpdate": "Ver los pasos",
+    "updateSoon": "Los pasos aparecerán en la parte superior de esta página en unos minutos.",
+    "notStarted": "La eliminación no empezó"
   },
   "retire": {
     "button": "Quitar de DIMO",
@@ -604,7 +607,8 @@
     "managedUnavailable": "Aún no se pueden crear nodos en la nube de DIMO.",
     "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo.",
     "monthlyLimit": "DIMO no puede crear otro nodo en su nube para ti hasta el {date}. Eliminar un nodo no lo cambia. Si necesitas uno antes, escribe a {email}.",
-    "offline": "No tienes conexión, así que no se envió nada. Inténtalo de nuevo cuando te conectes."
+    "offline": "No tienes conexión, así que no se envió nada. Inténtalo de nuevo cuando te conectes.",
+    "updateFirst": "DIMO cambió la clave con la que firma sus trabajos y tu ejecutor aún no confía en la nueva, así que no aceptaría la eliminación. No se eliminó nada. Primero actualiza tu conexión y luego vuelve a eliminar el nodo."
   },
   "refusal": {
     "destroyNotAllowed": "Tu cuenta rechazó la eliminación: AllowDestroy está desactivado, así que no se quitó nada.",

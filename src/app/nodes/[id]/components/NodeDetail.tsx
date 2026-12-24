@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, type FC } from 'react';
+import React, { useEffect, useRef, useState, type FC } from 'react';
 import classNames from 'classnames';
 import '@/components/Button/Button.css';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -66,11 +66,14 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
   // Silence would read as "nothing is running", and a job may be under way.
   const unknown = !active && (neverLoaded(runs) || stale.show);
   const busy = !!active || unknown;
+  // A delete was refused because the runner doesn't trust DIMO's new key.
+  const [outdated, setOutdated] = useState(false);
+  useEffect(() => setOutdated(false), [node.state]);
   const byo = node.mode === 'byo';
   const allFound = node.records.every(({ status }) => status === 'found');
   return (
     <>
-      <Attention node={node} consent={consent} />
+      <Attention node={node} consent={consent} outdated={outdated} />
       <FailedBanner
         node={node}
         runs={runs.data}
@@ -105,6 +108,8 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
         lastRun={lastRun}
         running={active?.state === 'running'}
         control={consent}
+        outdated={outdated}
+        onOutdated={setOutdated}
       />
     </>
   );
@@ -123,16 +128,23 @@ const useFreshNodeAfter = (id: string, activeId: string | undefined) => {
 };
 
 /** What the node waits for, above everything else. */
-const Attention: FC<{ node: Node; consent: GcpConsentControl }> = ({ node, consent }) => {
+const Attention: FC<{
+  node: Node;
+  consent: GcpConsentControl;
+  outdated: boolean;
+}> = ({ node, consent, outdated }) => {
   const t = useTranslations('nodes');
   const { relativeTime } = useFreshnessText();
   const byo = node.mode === 'byo';
   const { lastPollAt } = node.connection;
   return (
     <>
-      {byo && node.state === 'needs-connection-update' && (
-        <ConnectStep node={node} mode="update" consent={consent} />
-      )}
+      {/* A failed node stays failed, also when its runner needs an update. */}
+      {byo &&
+        (node.state === 'needs-connection-update' ||
+          (node.state === 'failed' && outdated)) && (
+          <ConnectStep node={node} mode="update" consent={consent} newKey={outdated} />
+        )}
       {needsReconnect(node) && (
         <ConnectStep node={node} mode="reconnect" consent={consent} />
       )}

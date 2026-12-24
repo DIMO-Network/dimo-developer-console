@@ -462,7 +462,10 @@
     "allowFirstAws": "You have to allow it in AWS first. Until then your account refuses, and nothing is deleted.",
     "allowFirstGcp": "You have to allow it in Google Cloud first. Tick the box and run the command. Until then your project refuses, and nothing is deleted.",
     "allowed": "Your account allows DIMO to delete this node.",
-    "thenDelete": "Wait a minute, then come back here and choose <b>Delete node</b>."
+    "thenDelete": "Wait a minute, then come back here and choose <b>Delete node</b>.",
+    "showUpdate": "Show the steps",
+    "updateSoon": "The steps show at the top of this page in a few minutes.",
+    "notStarted": "The delete didn't start"
   },
   "retire": {
     "button": "Remove from DIMO",
@@ -604,7 +607,8 @@
     "managedUnavailable": "Nodes on DIMO's cloud can't be created yet.",
     "refused": "DIMO didn't accept this. Check what you entered and try again.",
     "monthlyLimit": "DIMO can't create another node on its cloud for you until {date}. Deleting a node doesn't change that. If you need one sooner, email {email}.",
-    "offline": "You're offline, so nothing was sent. Try again once you're connected."
+    "offline": "You're offline, so nothing was sent. Try again once you're connected.",
+    "updateFirst": "DIMO changed the key it signs its jobs with, and your runner doesn't trust the new one yet, so it wouldn't take the delete. Nothing was deleted. Update your connection first, then delete the node again."
   },
   "refusal": {
     "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",

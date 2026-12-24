@@ -17,6 +17,7 @@ import {
   refusal,
   renderWithQuery,
   run,
+  updateStackUrl,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { Node, RunWithEvents } from '@/types/node';
 
@@ -158,6 +159,60 @@ describe('delete', () => {
     expect(
       await within(screen.getByRole('dialog')).findByRole('alert'),
     ).toHaveTextContent(copy);
+  });
+
+  // The runner doesn't trust DIMO's new signing key, so it would never take the
+  // delete. The words are node-control's (internal/lifecycle, MsgKeyRotation).
+  describe('a destroy refused because the runner has to be updated', () => {
+    const NEW_KEY = 'update your connection: DIMO changed its job-signing key';
+    const CONNECT = 'POST /api/nodes/acme-fleet/connect';
+    const refuse = async (over: Partial<Node>) => {
+      const node = byoNode(over);
+      const api = show(node, {
+        [JOBS]: refusal(409, 'wrong-state', { message: NEW_KEY }),
+        [CONNECT]: { connect: { awsStackUpdateURL: updateStackUrl(node) } },
+      });
+      fireEvent.click(button('Delete node')!);
+      confirm();
+      expect(await screen.findByText(en.errors.updateFirst)).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryByText(en.errors.busy)).toBeNull();
+      return api;
+    };
+    const step = () => screen.getByRole('heading', { name: 'Update your connection' });
+    const leads = () => {
+      const link = within(section('Delete node')).getByRole('link', {
+        name: 'Show the steps',
+      });
+      expect(link).toHaveAttribute('href', '#update-connection');
+      expect(document.getElementById('update-connection')).toContainElement(step());
+    };
+
+    it('leads to the step that is there already', async () => {
+      await refuse({ state: 'needs-connection-update', stateMessage: NEW_KEY });
+      leads();
+      expect(screen.getAllByText('Update your connection')).toHaveLength(1);
+    });
+
+    // node-control moves a failed node to no other state for it.
+    it('shows the step on a failed node, for the new key, and only then', async () => {
+      const { writes } = await refuse({ state: 'failed' });
+      leads();
+      expect(screen.getByText(en.connect.update.keyAws)).toBeInTheDocument();
+      expect(
+        await screen.findByRole('link', { name: 'Open AWS console' }),
+      ).toHaveAttribute('href', expect.stringContaining('/stacks/update/template'));
+      expect(writes()).toEqual([JOBS, CONNECT]);
+    });
+
+    // There it follows the runner's next poll, and asking for a link is refused.
+    it('says on a running node that the step is about to show', async () => {
+      const { writes } = await refuse({ state: 'running' });
+      expect(section('Delete node')).toHaveTextContent(en.delete.updateSoon);
+      expect(screen.queryByRole('link', { name: 'Show the steps' })).toBeNull();
+      expect(screen.queryByText(en.connect.update.title)).toBeNull();
+      expect(writes()).toEqual([JOBS]);
+    });
   });
 
   it('a destroy refused for consent shows the AllowDestroy instructions', async () => {

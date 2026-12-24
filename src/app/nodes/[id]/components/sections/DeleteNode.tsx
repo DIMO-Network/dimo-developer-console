@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, type FC } from 'react';
 import { useTranslations } from 'next-intl';
+import '@/components/Button/Button.css';
 import { ConfirmAction } from '@/app/nodes/components/ConfirmAction';
 import { RefusalText, useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { Body, NodeSection, Notice, RICH } from '@/app/nodes/components/ui';
@@ -13,6 +14,7 @@ import { cloudShellOpenUrl, needsReconnect, runnerPaused } from '@/utils/nodeLin
 import { asNodeError } from '@/utils/nodeRequest';
 import { StackSettingSteps } from '../AwsSteps';
 import { ExportNotice } from '../ExportNotice';
+import { UPDATE_ID } from '../ConnectStep';
 import { AllowDestroyCheckbox, GcpBootstrapCommand } from '../GcpConsent';
 import { ManagedDelete } from '../ManagedDelete';
 import type { GcpConsentControl } from '../useGcpConsent';
@@ -24,6 +26,9 @@ interface Props {
   // A run has started: node-control deletes nothing until it is over.
   running: boolean;
   control: GcpConsentControl;
+  // A delete was refused until the runner is updated.
+  outdated: boolean;
+  onOutdated: (outdated: boolean) => void;
 }
 
 // The failed banner links here.
@@ -54,7 +59,14 @@ const DeleteManaged: FC<{ node: Node }> = ({ node }) => {
  * Deletes a node in the customer's own cloud, through their runner: it has to
  * be there, running, and allowed to.
  */
-const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
+const DeleteByo: FC<Props> = ({
+  node,
+  lastRun,
+  running,
+  control,
+  outdated,
+  onOutdated,
+}) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const { relativeTime } = useFreshnessText();
@@ -99,20 +111,22 @@ const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
             subtitle={allowed ? what : `${what} ${allowFirst}`}
             onConfirm={async () => {
               setConsentMissing(false);
+              onOutdated(false);
               await job.mutateAsync({ command: 'destroy' });
             }}
             errorText={(thrown) => {
-              // How to allow it is on the page, behind the modal.
-              if (destroyRefusalReason(asNodeError(thrown)) === 'consent') {
-                setConsentMissing(true);
-                return null;
-              }
-              return errorText(thrown, 'destroy');
+              // What to do about these is on the page, behind the modal.
+              const reason = destroyRefusalReason(asNodeError(thrown));
+              if (reason === 'consent') setConsentMissing(true);
+              else if (reason === 'outdated') onOutdated(true);
+              else return errorText(thrown, 'destroy');
+              return null;
             }}
           />
         )
       }
     >
+      {outdated && <UpdateFirst node={node} />}
       {consentMissing || refusal === 'destroy-not-allowed' ? (
         <Notice title={t('delete.refusedTitle')}>
           <Body>{t('delete.refusedBody')}</Body>
@@ -151,5 +165,23 @@ const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
         </>
       )}
     </NodeSection>
+  );
+};
+
+/** What a delete waits for, and the way to it: the step at the top of the page. */
+const UpdateFirst: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
+  return (
+    <Notice title={t('delete.notStarted')}>
+      <Body>{t('errors.updateFirst')}</Body>
+      {/* node-control asks for the update at the runner's next poll. */}
+      {node.state === 'running' ? (
+        <Body>{t('delete.updateSoon')}</Body>
+      ) : (
+        <a className="button secondary w-fit" href={`#${UPDATE_ID}`}>
+          {t('delete.showUpdate')}
+        </a>
+      )}
+    </Notice>
   );
 };
