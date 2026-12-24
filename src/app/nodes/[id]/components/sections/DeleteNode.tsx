@@ -74,14 +74,21 @@ const DeleteByo: FC<Props> = ({
   // node-control said the account doesn't allow it, before a run was queued.
   const [consentMissing, setConsentMissing] = useState(false);
   useEffect(() => setConsentMissing(false), [node.state]);
+  // The runner has said since that it does.
+  const allowedNow = node.connection.allowDestroy === true;
+  useEffect(() => {
+    if (allowedNow) setConsentMissing(false);
+  }, [allowedNow]);
 
-  const refusal =
+  const { lastPollAt, state: runner } = node.connection;
+  const what = t(node.gcp ? 'delete.byoGcp' : 'delete.byoAws');
+  const allowed = allowedNow && !consentMissing;
+  const refused =
     lastRun?.command === 'destroy' && lastRun.state === 'refused'
       ? lastRun.refusal
       : undefined;
-  const { lastPollAt, state: runner } = node.connection;
-  const what = t(node.gcp ? 'delete.byoGcp' : 'delete.byoAws');
-  const allowed = node.connection.allowDestroy === true && !consentMissing;
+  // Why the last delete was refused, unless that is put right.
+  const refusal = refused === 'destroy-not-allowed' && allowed ? undefined : refused;
   const allowFirst = t(node.gcp ? 'delete.allowFirstGcp' : 'delete.allowFirstAws');
 
   const blocked = runnerPaused(node) ? (

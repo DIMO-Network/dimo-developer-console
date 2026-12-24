@@ -234,6 +234,41 @@ describe('delete', () => {
     expect(screen.queryByText('Your account refused the delete')).toBeNull();
   });
 
+  describe('once the owner has allowed the delete that was refused', () => {
+    const allowing = connection({ allowDestroy: true });
+    const isAllowed = () => {
+      const text = section('Delete node');
+      expect(text).toHaveTextContent(en.delete.allowed);
+      expect(text).not.toHaveTextContent(/AllowDestroy|bootstrap\.sh/);
+      expect(screen.queryByText(en.delete.refusedTitle)).toBeNull();
+    };
+
+    it.each([
+      ['AWS', byoNode],
+      ['Google Cloud', gcpNode],
+    ])('says so, and drops the steps: %s', async (_name, make) => {
+      const node = make({ connection: connection({ allowDestroy: false }) });
+      const { rerender } = show(node, {
+        [JOBS]: refusal(409, 'wrong-state', {
+          message: 'delete is not allowed in your account',
+        }),
+      });
+      fireEvent.click(button('Delete node')!);
+      confirm();
+      expect(await screen.findByText(en.delete.refusedTitle)).toBeInTheDocument();
+      rerender(<NodeDetail node={{ ...node, connection: allowing }} />);
+      isAllowed();
+    });
+
+    it('says so after a run that was refused too', async () => {
+      const node = byoNode();
+      const { rerender } = show(node, {}, [refusedDestroy('destroy-not-allowed')]);
+      expect(await screen.findByText(en.delete.refusedTitle)).toBeInTheDocument();
+      rerender(<NodeDetail node={{ ...node, connection: allowing }} />);
+      isAllowed();
+    });
+  });
+
   it.each([
     ['destroy-not-allowed', en.delete.refusedBody],
     ['bad-image', en.refusal.badImage],
