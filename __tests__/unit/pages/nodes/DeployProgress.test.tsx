@@ -332,4 +332,29 @@ describe('deploy progress', () => {
     show(byoNode({ state: 'destroying' }), [run({ command: 'destroy', events })]);
     expect(await screen.findByText(en.progress.deleteLog)).toBeInTheDocument();
   });
+
+  it.each(['failed', 'refused'] as const)(
+    'deleting again shows no log of the delete that %s before it',
+    async (state) => {
+      const events = [
+        { state: 'failed' as const, message: 'no access', time: '2026-12-18T13:58:00Z' },
+      ];
+      show(byoNode({ state: 'destroying' }), [
+        run({ command: 'destroy', state, events }),
+      ]);
+      await waitFor(() => expect(current()).toHaveLength(1));
+      expect(screen.queryByText(en.progress.deleteLog)).toBeNull();
+      expect(screen.queryByText(/no access/)).toBeNull();
+    },
+  );
+
+  it('shows the log of a delete that is over', async () => {
+    const events = [
+      { state: 'succeeded' as const, message: 'all gone', time: '2026-12-18T13:58:00Z' },
+    ];
+    show(byoNode({ state: 'destroying' }), [
+      run({ command: 'destroy', state: 'succeeded', events }),
+    ]);
+    expect(await screen.findByText(/all gone/)).toBeInTheDocument();
+  });
 });

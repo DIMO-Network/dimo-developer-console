@@ -54,9 +54,7 @@ const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
   const created = CREATE_STEPS[node.cloud];
 
   if (node.state === 'destroying') {
-    // A node turns destroying minutes before its delete is queued.
-    const deleting = run?.command === 'destroy' && run.state !== 'failed';
-    if (!deleting || run.state === 'refused') {
+    if (!run || !isThisDelete(run)) {
       return { rows: [{ step: 'destroy', status: 'current', at: null }] };
     }
     const { rows } = runProgress(run, node.cloud);
@@ -134,6 +132,11 @@ export const RunInProgress: FC<{
   );
 };
 
+// A node turns destroying minutes before its delete is queued. Until then the
+// newest run is one before it, a delete that failed included.
+const isThisDelete = ({ command, state }: Run): boolean =>
+  command === 'destroy' && state !== 'failed' && state !== 'refused';
+
 /** What is happening to a node while it is being set up or deleted. */
 export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
@@ -174,8 +177,7 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           }
           closing={node.stateMessage?.startsWith(CLOSING)}
         />
-        {/* A node turns destroying minutes before its delete runs. */}
-        {!!run?.events.length && (!deleting || run.command === 'destroy') && (
+        {!!run?.events.length && (!deleting || isThisDelete(run)) && (
           <CollapsibleSection
             title={t(deleting ? 'progress.deleteLog' : 'progress.log')}
             defaultOpen
