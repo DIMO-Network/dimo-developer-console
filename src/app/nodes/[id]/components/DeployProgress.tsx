@@ -98,7 +98,9 @@ const RUN_TITLES: Record<RunCommand, string> = {
 const runOnly = (node: Node, run: RunWithEvents): Progress => {
   const { rows, index, total } = runProgress(run, node.cloud);
   if (run.state === 'queued') {
-    const held = node.mode === 'byo' && node.state === 'needs-connection-update';
+    const held =
+      heldForUpdate(node) ||
+      (node.mode === 'byo' && node.state === 'needs-connection-update');
     const why = runnerPaused(node) ? 'queuedPaused' : held ? 'waitingUpdate' : 'queued';
     return { rows: [wait(`progress.${why}`), ...rows] };
   }

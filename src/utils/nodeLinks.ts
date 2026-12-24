@@ -256,9 +256,14 @@ export const MSG_UPDATE = 'update your connection';
 
 const says = (node: Node, start: string) => !!node.stateMessage?.startsWith(start);
 
-/** A deploy waiting for the owner to update their runner first. */
+/**
+ * A deploy, or a job of a failed node, waiting for the owner to update their
+ * runner first. A running node gets a state of its own for it.
+ */
 export const heldForUpdate = (node: Node): boolean =>
-  node.mode === 'byo' && node.state === 'deploying' && says(node, MSG_UPDATE);
+  node.mode === 'byo' &&
+  (node.state === 'deploying' || node.state === 'failed') &&
+  says(node, MSG_UPDATE);
 
 /** Its records are found, but the hostname is another node's. */
 export const hostnameTaken = (node: Node): boolean =>

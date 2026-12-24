@@ -20,7 +20,7 @@ import {
 } from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node } from '@/types/node';
-import { needsReconnect, runnerPaused } from '@/utils/nodeLinks';
+import { heldForUpdate, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
 import { activeRun, nodePollMs, ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
 import { RunInProgress } from './DeployProgress';
@@ -151,6 +151,8 @@ const Attention: FC<{
       {/* A failed node stays failed, also when its runner needs an update. */}
       {byo &&
         (node.state === 'needs-connection-update' ||
+          // Reconnecting a runner that is gone updates it too.
+          (heldForUpdate(node) && !needsReconnect(node)) ||
           (node.state === 'failed' && outdated)) && (
           <ConnectStep node={node} mode="update" consent={consent} newKey={outdated} />
         )}

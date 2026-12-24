@@ -462,9 +462,11 @@ describe('what a stateMessage means', () => {
   const NEWER = 'update your connection: this job needs runner template v3';
   const KEY = 'update your connection: DIMO changed its job-signing key';
 
-  it('heldForUpdate: a deploying BYO node only', () => {
+  it('heldForUpdate: a deploying or failed BYO node only', () => {
     const node = byoNode({ state: 'deploying', stateMessage: NEWER });
     expect(heldForUpdate(node)).toBe(true);
+    expect(heldForUpdate({ ...node, state: 'failed' })).toBe(true);
+    expect(heldForUpdate({ ...node, state: 'failed', stateMessage: 'boom' })).toBe(false);
     expect(heldForUpdate({ ...node, stateMessage: undefined })).toBe(false);
     expect(heldForUpdate({ ...node, state: 'needs-connection-update' })).toBe(false);
     expect(heldForUpdate(managedNode({ state: 'deploying', stateMessage: NEWER }))).toBe(

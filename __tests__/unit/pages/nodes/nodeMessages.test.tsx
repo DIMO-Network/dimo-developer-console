@@ -36,8 +36,8 @@ const say = en.stateMessage;
 type Case = [message: string, states: NodeState[], shown: string];
 
 const BYO: Case[] = [
-  [UPDATE, ['needs-connection-update', 'deploying'], en.connect.update.title],
-  [NEW_KEY, ['needs-connection-update', 'deploying'], en.connect.update.keyAws],
+  [UPDATE, ['needs-connection-update', 'deploying', 'failed'], en.connect.update.title],
+  [NEW_KEY, ['needs-connection-update', 'deploying', 'failed'], en.connect.update.keyAws],
   // A runner that enrolled early, and one whose node is being deleted: no
   // update link is to be had, so the page says what to do.
   [UPDATE, ['pending-records', 'destroying'], say.update],

@@ -20,9 +20,14 @@ import { useNodeRun } from '@/hooks/queries/useNodes';
 import { useNodeJob } from '@/hooks/useNodeActions';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
-import { deleteStopped, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
+import {
+  deleteStopped,
+  heldForUpdate,
+  needsReconnect,
+  runnerPaused,
+} from '@/utils/nodeLinks';
 import { REFUSED } from '@/utils/nodeMessages';
-import { finishesCreate, ownerRun } from '@/utils/nodePolling';
+import { activeRun, finishesCreate, ownerRun } from '@/utils/nodePolling';
 
 interface Props {
   node: Node;
@@ -98,7 +103,10 @@ export const FailedBanner: FC<Props> = ({
   busy = false,
 }) => {
   const lastRun = ownerRun(runs?.filter((run) => !refusedDelete(run)));
-  return isShown({ node, lastRun }) ? (
+  // Its next job waits for a runner update: the update panel and the progress card
+  // say so, and what failed before is no longer what the node waits for.
+  const held = heldForUpdate(node) && activeRun(runs)?.state === 'queued';
+  return !held && isShown({ node, lastRun }) ? (
     <Banner node={node} lastRun={lastRun} runsFailed={runsFailed} busy={busy} />
   ) : null;
 };
@@ -116,6 +124,8 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
   const run = wentWrong(lastRun) ? lastRun : undefined;
   const step = failedStep(useNodeRun(node.id, run?.runId).data);
   const partWay = deleteStopped(node);
+  // Said by the update panel above.
+  const held = heldForUpdate(node);
 
   const title = () => {
     if (partWay) return t('failed.deleteStopped');
@@ -136,7 +146,7 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
     run?.message === 'cancelled' && node.stateMessage
       ? null
       : nodeMessage(run?.message, { mode, command: run?.command }),
-    partWay || (run?.refusal && node.stateMessage?.startsWith(REFUSED))
+    partWay || held || (run?.refusal && node.stateMessage?.startsWith(REFUSED))
       ? null
       : nodeMessage(node.stateMessage, { mode }),
   ].filter((message) => message !== null);
@@ -161,7 +171,7 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
           </p>
         ),
       )}
-      {!reasons.length && !partWay && !run?.refusal && (
+      {!reasons.length && !partWay && !held && !run?.refusal && (
         <Body>{t(runsFailed ? 'failed.runsUnavailable' : 'failed.noDetail')}</Body>
       )}
       {node.state === 'failed' && needsReconnect(node) && (

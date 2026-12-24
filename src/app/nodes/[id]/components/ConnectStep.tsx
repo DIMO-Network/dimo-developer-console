@@ -227,7 +227,7 @@ const updateReason = (node: Node, newKey: boolean): string => {
 const Update: FC<ModeProps & { newKey: boolean }> = ({ node, control, newKey }) => {
   const t = useTranslations('nodes');
   const { mutate, data, error, isPending } = useReconnect(node.id);
-  // No token is made for an update, so asking on view cancels nothing.
+  // Its runner is connected and waits for no token, so asking on view cancels nothing.
   useEffect(() => mutate(), [mutate]);
 
   const gcp = node.cloud === 'gcp';

@@ -14,6 +14,7 @@ import {
   nodeRoutes,
   renderWithQuery,
   run,
+  updateStackUrl,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { Node, RunWithEvents } from '@/types/node';
 
@@ -120,6 +121,72 @@ describe('a run on a node that stays as it is', () => {
     const section = await card('Updating acme-fleet');
     expect(section).toHaveTextContent(en.progress.queuedPaused);
     expect(section).not.toHaveTextContent(en.progress.keepRunner);
+  });
+
+  // node-control leaves a failed node failed: only its message says what the job
+  // waits for.
+  describe('a job of a failed node that waits for a runner update', () => {
+    const NEWER_RUNNER = 'update your connection: this job needs runner template v3';
+    const NEW_KEY = 'update your connection: DIMO changed its job-signing key';
+    const CONNECT = 'POST /api/nodes/acme-fleet/connect';
+    const failed = run({
+      runId: '00000000-0000-4000-8000-000000000001',
+      command: 'upgrade',
+      state: 'failed',
+      message: 'dq is not ready',
+      queuedAt: '2026-01-01T00:00:00Z',
+    });
+    const held = (over: Partial<Node>, runs: RunWithEvents[]) => {
+      const node = byoNode({ state: 'failed', ...over });
+      return show(node, runs, {
+        [CONNECT]: { connect: { awsStackUpdateURL: updateStackUrl(node) } },
+      });
+    };
+
+    it.each([
+      ['upgrade', NEWER_RUNNER, 'Updating acme-fleet', /needs a newer DIMO runner/],
+      ['verify', NEW_KEY, 'Checking acme-fleet', en.connect.update.keyAws],
+    ] as const)(
+      'shows the steps for it: %s, %s',
+      async (command, stateMessage, title, why) => {
+        held({ stateMessage }, [queued(command), failed]);
+        const section = await card(title);
+        expect(section).toHaveTextContent(en.progress.waitingUpdate);
+        expect(section).not.toHaveTextContent(en.progress.queued);
+        expect(await card('Update your connection')).toHaveTextContent(why);
+        expect(
+          await screen.findByRole('link', { name: 'Open AWS console' }),
+        ).toHaveAttribute('href', expect.stringContaining('/stacks/update/template'));
+        // Said once, and nothing to do about the failure until the job has run.
+        expect(document.body).not.toHaveTextContent(/If this is still here in an hour/);
+        expect(screen.queryByText(en.failed.nodeTitle)).toBeNull();
+        expect(button('Check again')).toBeNull();
+      },
+    );
+
+    it('keeps the way out when no job waits any more', async () => {
+      held({ stateMessage: NEWER_RUNNER }, [failed]);
+      expect(await screen.findByText('dq is not ready')).toBeInTheDocument();
+      expect(screen.queryByText(/If this is still here in an hour/)).toBeNull();
+      expect(await card('Update your connection')).toBeInTheDocument();
+      expect(button('Retry update')).toBeEnabled();
+    });
+
+    it('offers to reconnect instead, once the runner is gone', async () => {
+      held(
+        { stateMessage: NEWER_RUNNER, connection: connection({ state: 'disconnected' }) },
+        [queued('upgrade'), failed],
+      );
+      expect(await card('Reconnect your runner')).toBeInTheDocument();
+      expect(screen.queryByText('Update your connection')).toBeNull();
+    });
+
+    it('says that it waits where the node names no update', async () => {
+      const { writes } = held({ stateMessage: 'boom' }, [queued('upgrade'), failed]);
+      expect(await card('Updating acme-fleet')).toHaveTextContent(en.progress.queued);
+      expect(screen.queryByText('Update your connection')).toBeNull();
+      expect(writes()).toEqual([]);
+    });
   });
 
   describe('when the runs do not load', () => {
