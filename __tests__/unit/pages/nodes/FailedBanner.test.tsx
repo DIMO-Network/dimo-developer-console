@@ -341,12 +341,12 @@ describe('failure banner', () => {
       [
         'AWS',
         byoFailed({ stateMessage: message }),
-        /AWS account ended.*Try again first.*CodeBuild in us-east-2, then the project dimo-node-acme-fleet\./,
+        /AWS account ended.*CodeBuild in us-east-2, then the project dimo-node-acme-fleet\./,
       ],
       [
         'Google Cloud',
         gcpNode({ state: 'failed', release: null, stateMessage: message }),
-        /Google Cloud project ended.*Try again first.*Cloud Run in the project acme-dimo-node, then the job dimo-nodectl in us-central1\./,
+        /Google Cloud project ended.*Cloud Run in the project acme-dimo-node, then the job dimo-nodectl in us-central1\./,
       ],
     ])('on %s says to retry, and where its log is', (_, node, words) => {
       show(node, [died]);

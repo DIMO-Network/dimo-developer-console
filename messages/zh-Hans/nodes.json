@@ -371,8 +371,8 @@
     "noReport": "运行器停止报告，因此DIMO不知道结果如何。",
     "overran": "未在{hours}小时内完成。",
     "noReason": "操作失败，未提供原因。",
-    "diedAws": "您AWS账号中的运行在报告原因之前就已结束。请先重试。如果再次这样结束，其日志可能会显示原因：在AWS控制台中打开{region}的CodeBuild，然后打开项目{project}。",
-    "diedGcp": "您Google Cloud项目中的运行在报告原因之前就已结束。请先重试。如果再次这样结束，其日志可能会显示原因：在Google Cloud控制台中打开项目{project}的Cloud Run，然后打开{region}的作业{job}。"
+    "diedAws": "您AWS账号中的运行在报告原因之前就已结束。如果再次这样结束，其日志可能会显示原因：在AWS控制台中打开{region}的CodeBuild，然后打开项目{project}。",
+    "diedGcp": "您Google Cloud项目中的运行在报告原因之前就已结束。如果再次这样结束，其日志可能会显示原因：在Google Cloud控制台中打开项目{project}的Cloud Run，然后打开{region}的作业{job}。"
   },
   "detail": {
     "account": {

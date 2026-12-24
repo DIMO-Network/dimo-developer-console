@@ -371,8 +371,8 @@
     "noReport": "El ejecutor dejó de informar, así que DIMO no sabe cómo terminó.",
     "overran": "Esto no terminó en {hours} horas.",
     "noReason": "Falló sin indicar el motivo.",
-    "diedAws": "La ejecución en tu cuenta de AWS terminó antes de poder indicar el motivo. Primero inténtalo de nuevo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de AWS, abre CodeBuild en {region} y luego el proyecto {project}.",
-    "diedGcp": "La ejecución en tu proyecto de Google Cloud terminó antes de poder indicar el motivo. Primero inténtalo de nuevo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de Google Cloud, abre Cloud Run en el proyecto {project} y luego el trabajo {job} en {region}."
+    "diedAws": "La ejecución en tu cuenta de AWS terminó antes de poder indicar el motivo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de AWS, abre CodeBuild en {region} y luego el proyecto {project}.",
+    "diedGcp": "La ejecución en tu proyecto de Google Cloud terminó antes de poder indicar el motivo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de Google Cloud, abre Cloud Run en el proyecto {project} y luego el trabajo {job} en {region}."
   },
   "detail": {
     "account": {

@@ -371,8 +371,8 @@
     "noReport": "The runner stopped reporting, so DIMO doesn't know how this ended.",
     "overran": "This didn't finish within {hours} hours.",
     "noReason": "This failed without giving a reason.",
-    "diedAws": "The run in your AWS account ended before it could say why. Try again first. If it ends like this again, its log may show the reason: in the AWS console, open CodeBuild in {region}, then the project {project}.",
-    "diedGcp": "The run in your Google Cloud project ended before it could say why. Try again first. If it ends like this again, its log may show the reason: in the Google Cloud console, open Cloud Run in the project {project}, then the job {job} in {region}."
+    "diedAws": "The run in your AWS account ended before it could say why. If it ends like this again, its log may show the reason: in the AWS console, open CodeBuild in {region}, then the project {project}.",
+    "diedGcp": "The run in your Google Cloud project ended before it could say why. If it ends like this again, its log may show the reason: in the Google Cloud console, open Cloud Run in the project {project}, then the job {job} in {region}."
   },
   "detail": {
     "account": {
