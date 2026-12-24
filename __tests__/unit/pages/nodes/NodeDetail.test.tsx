@@ -464,6 +464,25 @@ describe('node page', () => {
     });
   });
 
+  it('says that the DNS records are gone above everything, once, and what that costs', () => {
+    show(byoNode({ hostnameState: 'moved' }));
+    const title = screen.getByText(
+      whole(en.records.moved.title.replace('{hostname}', 'nodes.acme.com')),
+    );
+    const overview = screen.getByRole('heading', { name: 'Overview' });
+    expect(
+      title.compareDocumentPosition(overview) & document.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText(en.records.moved.loses)).toHaveTextContent(
+      /at once.*14 days.*a day later/i,
+    );
+    expect(screen.getByRole('link', { name: 'View records' })).toHaveAttribute(
+      'href',
+      '#records',
+    );
+    expect(document.getElementById('records')).not.toBeNull();
+  });
+
   it('shows nothing about drift', async () => {
     const { container, fetchMock } = show(byoNode(), {
       runs: [

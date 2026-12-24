@@ -1,6 +1,6 @@
 'use client';
 
-import React, { type FC, type ReactNode } from 'react';
+import React, { type FC, type PropsWithChildren, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { BreakableText } from '@/components/BreakableText';
 import { Button } from '@/components/Button';
@@ -16,6 +16,7 @@ import { useNodeMessage } from './useNodeMessage';
 interface Props {
   records: DnsRecord[];
   hostname: string;
+  // 'moved' puts a notice above the table; null where the page has it elsewhere.
   hostnameState: HostnameState | null;
   checkedAt: string | null;
   onCheckNow?: () => void;
@@ -50,6 +51,23 @@ const Copyable = ({ value, label }: { value: string; label: string }) => (
     <CopyButton value={value} ariaLabel={label} className="shrink-0" />
   </span>
 );
+
+/** The records of a node that was running, and what their loss costs. */
+export const RecordsGone: FC<PropsWithChildren<{ hostname: string }>> = ({
+  hostname,
+  children,
+}) => {
+  const t = useTranslations('nodes');
+  return (
+    <Notice
+      title={<WithName text={t('records.moved.title', { hostname })} name={hostname} />}
+    >
+      <p className="text-body-sm text-fg">{t('records.moved.body')}</p>
+      <p className="text-body-sm text-fg">{t('records.moved.loses')}</p>
+      {children}
+    </Notice>
+  );
+};
 
 export const RecordsTable: FC<Props> = ({
   records,
@@ -152,15 +170,7 @@ export const RecordsTable: FC<Props> = ({
 
   return (
     <>
-      {hostnameState === 'moved' && (
-        <Notice
-          title={
-            <WithName text={t('records.moved.title', { hostname })} name={hostname} />
-          }
-        >
-          <p className="text-body-sm text-muted">{t('records.moved.body')}</p>
-        </Notice>
-      )}
+      {hostnameState === 'moved' && <RecordsGone hostname={hostname} />}
       <NodeSection
         id={id}
         title={<WithName text={t('records.title', { hostname })} name={hostname} />}

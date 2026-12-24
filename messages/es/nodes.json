@@ -125,7 +125,8 @@
     },
     "moved": {
       "title": "Los registros de {hostname} ya no están",
-      "body": "Es posible que las direcciones del nodo dejen de responder, y su certificado no se puede renovar. Vuelve a agregar los registros de abajo en tu proveedor de DNS."
+      "body": "Es posible que las direcciones del nodo dejen de responder, y su certificado no se puede renovar. Vuelve a agregar los registros de abajo en tu proveedor de DNS.",
+      "loses": "Si el registro de tráfico ya no lleva a este nodo, DIMO deja de enviarle de inmediato los datos de tus vehículos. Si solo falta el registro de propiedad, eso ocurre a los 14 días. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos."
     },
     "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez. Los registros nuevos pueden tardar hasta una hora en aparecer.",
     "nameHint": "Algunos proveedores agregan tu dominio al nombre por su cuenta. Si el tuyo lo hace, quita tu dominio del final del nombre; si no, el registro queda en una dirección duplicada y nunca se encuentra.",

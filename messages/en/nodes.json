@@ -125,7 +125,8 @@
     },
     "moved": {
       "title": "The records for {hostname} are gone",
-      "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider."
+      "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider.",
+      "loses": "If the traffic record no longer leads to this node, DIMO stops sending it your vehicles' data at once. If only the ownership record is gone, that happens after 14 days. A day later, the connected vehicles are lost, and their owners have to connect them again."
     },
     "intro": "Add these at your DNS provider, any provider works. You set them once. New records can take up to an hour to show up.",
     "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",

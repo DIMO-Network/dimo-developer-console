@@ -2,10 +2,15 @@
 
 import React, { useEffect, useRef, type FC } from 'react';
 import classNames from 'classnames';
+import '@/components/Button/Button.css';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
-import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
+import {
+  lastCheckedAt,
+  RecordsGone,
+  RecordsTable,
+} from '@/app/nodes/components/RecordsTable';
 import { Body, WithName } from '@/app/nodes/components/ui';
 import { neverLoaded, nodeKeys, useNodeRuns } from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
@@ -120,6 +125,13 @@ const Attention: FC<{ node: Node; consent: GcpConsentControl }> = ({ node, conse
             : t('detail.managedNeverHeard')}
         </Body>
       )}
+      {node.hostnameState === 'moved' && (
+        <RecordsGone hostname={node.hostname ?? node.id}>
+          <a className="button secondary w-fit" href="#records">
+            {t('progress.viewRecords')}
+          </a>
+        </RecordsGone>
+      )}
       {runnerPaused(node) && <RunnerPausedNotice node={node} />}
       <ExportNotice exportUntil={node.exportUntil} />
     </>
@@ -137,7 +149,8 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         id="records"
         records={node.records}
         hostname={hostname}
-        hostnameState={node.hostnameState}
+        // Said at the top of the page.
+        hostnameState={null}
         checkedAt={lastCheckedAt(node.records)}
         compact={compact}
       >
