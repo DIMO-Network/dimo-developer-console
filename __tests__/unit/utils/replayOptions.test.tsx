@@ -96,7 +96,7 @@ it('records neither the setup links nor the connect link, and does record the pa
       gcpCloudShellCommand: `${GCP_BASE.replace('acme-fleet', gcp.id)} -enrollment-token '${TOKEN}'`,
     },
   });
-  const connectUrl = `https://login.dimo.org/connect-node?code=${CODE}&node=acme-fleet`;
+  const connectUrl = `https://login.dimo.org/connect-node#code=${CODE}&node=acme-fleet`;
   Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
 
   const page = (links: boolean) => (
@@ -145,7 +145,7 @@ it('an error or a breadcrumb that names one leaves without it', async () => {
   const urls = [
     createStackUrl(aws, { param_EnrollmentToken: TOKEN }),
     updateStackUrl(aws),
-    `https://login.dimo.org/connect-node?code=${CODE}&node=acme-fleet`,
+    `https://login.dimo.org/connect-node#code=${CODE}&node=acme-fleet`,
     `${GCP_BASE.replace('acme-fleet', gcp.id)} -enrollment-token '${TOKEN}'`,
   ];
   sent.length = 0;

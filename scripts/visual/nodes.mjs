@@ -134,7 +134,7 @@ export const NODES = Object.fromEntries(
       hostname: 'nodes.northwind.io',
       availableRelease: NEXT_RELEASE,
       connection: { ...CONNECTED, allowDestroy: false },
-      connectUrl: 'https://login.dimo.org/connect-node?code=7Qx2k9Fp41aZ',
+      connectUrl: 'https://login.dimo.org/connect-node#code=7Qx2k9Fp41aZ&node=northwind',
     }),
     byo('acme-fleet', { ...FRESH, state: 'deploying' }),
     byo('acme-dns', { ...FRESH, state: 'deploying' }),
@@ -214,7 +214,8 @@ export const NODES = Object.fromEntries(
     byo('retried', { ...FRESH, state: 'failed' }),
     byo('moving-host', {
       hostnameState: 'moved',
-      connectUrl: 'https://login.dimo.org/connect-node?code=7Qx2k9Fp41aZ',
+      connectUrl:
+        'https://login.dimo.org/connect-node#code=7Qx2k9Fp41aZ&node=moving-host',
       records: recordsFor('moving-host', 'nodes.acme.com', { ownership: 'missing' }),
     }),
     byo('checking', {

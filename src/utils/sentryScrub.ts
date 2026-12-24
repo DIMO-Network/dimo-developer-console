@@ -62,10 +62,10 @@ export const scrubEmails = (text: string): string => {
 
 // What lets someone else act on a customer's node: the enrollment token (in the
 // AWS setup link and in the Google Cloud setup command) binds a cloud account to
-// it, and the code in its connect link lets vehicles send data to it. Plain, or
-// URL-encoded once or more.
+// it, and the code in its connect link lets vehicles send data to it, in the
+// link's fragment or, as it was, its query. Plain, or URL-encoded once or more.
 const NODE_SECRETS =
-  /((?:EnrollmentToken|connect-node(?:\?|%(?:25)*3F)(?:[^\s#"']*?(?:&|%(?:25)*26))?code)(?:=|%(?:25)*3D)|-enrollment-token(?:\s|\+|%(?:25)*20)+(?:'|%(?:25)*27)?|"enrollmentToken":\s*")[\w.~%-]+/gi;
+  /((?:EnrollmentToken|connect-node(?:[?#]|%(?:25)*(?:3F|23))(?:[^\s"']*?(?:[&#]|%(?:25)*(?:26|23)))?code)(?:=|%(?:25)*3D)|-enrollment-token(?:\s|\+|%(?:25)*20)+(?:'|%(?:25)*27)?|"enrollmentToken":\s*")[\w.~%-]+/gi;
 // The same by name, in node-control's answers.
 const NODE_SECRET_KEYS = new Set([
   'enrollmentToken',

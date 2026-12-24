@@ -71,6 +71,27 @@ describe('sentryScrub', () => {
       ],
       ['x.sh -enrollment-token tok', 'x.sh -enrollment-token [secret]'],
       [
+        'https://login.dimo.org/connect-node#code=x_-1&node=acme',
+        'https://login.dimo.org/connect-node#code=[secret]&node=acme',
+      ],
+      [
+        'https://login.dimo.org/connect-node#node=acme&code=x_-1',
+        'https://login.dimo.org/connect-node#node=acme&code=[secret]',
+      ],
+      [
+        'https://login.dimo.org/connect-node?utm=a#code=x_-1',
+        'https://login.dimo.org/connect-node?utm=a#code=[secret]',
+      ],
+      [
+        '?to=https%3A%2F%2Flogin.dimo.org%2Fconnect-node%23code%3Dx_-1%26node%3Dacme',
+        '?to=https%3A%2F%2Flogin.dimo.org%2Fconnect-node%23code%3D[secret]',
+      ],
+      [
+        '?to=connect-node%2523node%253Dacme%2526code%253Dx_-1',
+        '?to=connect-node%2523node%253Dacme%2526code%253D[secret]',
+      ],
+      // The link as it was before.
+      [
         'https://login.dimo.org/connect-node?code=x_-1&node=acme',
         'https://login.dimo.org/connect-node?code=[secret]&node=acme',
       ],
@@ -81,6 +102,7 @@ describe('sentryScrub', () => {
       ['{"enrollmentToken": "tok"}', '{"enrollmentToken": "[secret]"}'],
       ['?to=param_EnrollmentToken%3Dtok', '?to=param_EnrollmentToken%3D[secret]'],
       ['/sign-in?code=other', '/sign-in?code=other'],
+      ['/sign-in#code=other', '/sign-in#code=other'],
     ])('%s', (text, expected) => expect(scrubNodeSecrets(text)).toBe(expected));
   });
 

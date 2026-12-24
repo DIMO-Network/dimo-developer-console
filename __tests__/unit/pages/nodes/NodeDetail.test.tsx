@@ -174,8 +174,8 @@ describe('node page', () => {
   });
 
   describe('connect vehicles', () => {
-    const OLD = 'https://login.dimo.org/connect?code=old';
-    const NEW = 'https://login.dimo.org/connect?code=new';
+    const OLD = 'https://login.dimo.org/connect-node#code=old&node=acme-fleet';
+    const NEW = 'https://login.dimo.org/connect-node#code=new&node=acme-fleet';
     const REPLACE = 'POST /api/nodes/acme-fleet/connect-code';
 
     it.each([
@@ -490,7 +490,7 @@ describe('node page', () => {
     expect(document.getElementById('records')).not.toBeNull();
   });
 
-  const connectUrl = 'https://login.dimo.org/connect-node?code=c&node=acme-fleet';
+  const connectUrl = 'https://login.dimo.org/connect-node#code=c&node=acme-fleet';
 
   // node-control leaves connectUrl out once it gave the hostname up, and then only a
   // new ownership value counts: anybody could have copied the old one.
