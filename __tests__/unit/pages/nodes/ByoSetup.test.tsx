@@ -159,6 +159,17 @@ describe('BYO setup', () => {
     );
   });
 
+  it('takes the hostname out of a pasted address', async () => {
+    const { sent } = mockApi({ [CREATE]: CREATED });
+    renderWithQuery(<ByoSetup />);
+    fill();
+    type('Hostname', 'https://Nodes.Acme.com/');
+    expect(document.body.textContent).toContain('dq.nodes.acme.com');
+    next();
+    await waitFor(() => expect(sent(CREATE)).toHaveLength(1));
+    expect(sent(CREATE)[0]).toMatchObject({ hostname: 'nodes.acme.com' });
+  });
+
   it.each([
     ['hostname', 'hostname is used by another node', en.validation.hostname.taken],
     [

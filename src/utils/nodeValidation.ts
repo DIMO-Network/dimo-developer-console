@@ -32,8 +32,15 @@ export const isDomainName = (value: string): boolean => {
   );
 };
 
+/** The hostname in what was typed, or copied from an address bar. */
 export const normalizeHostname = (value: string) =>
-  value.trim().toLowerCase().replace(/\.$/, '');
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '')
+    .replace(/\.$/, '');
 
 export const validateHostname = (
   value: string,

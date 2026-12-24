@@ -7,6 +7,7 @@ jest.mock('@/utils/featureFlags', () => ({
 
 import {
   managedHosts,
+  normalizeHostname,
   validateAwsAccountId,
   validateEmail,
   validateGcpProject,
@@ -39,13 +40,27 @@ describe('node form validation', () => {
     ['acme.com', 'tooShallow'],
     ['a..b.com', 'format'],
     ['_x.acme.com', 'format'],
-    ['https://nodes.acme.com', 'format'],
+    ['https://nodes.acme.com', null],
+    ['https://acme.com/', 'tooShallow'],
+    ['https://', 'required'],
     [`${'a'.repeat(63)}.${'b'.repeat(63)}.${'c'.repeat(63)}.xacme.com`, 'format'],
     ['x.dimo.xyz', 'reserved'],
     ['dimo.zone', 'reserved'],
     ['nodes.notdimo.xyz', null],
     ['acme.n1.dimonodes.net', null],
   ])('hostname %s: %s', (value, code) => expect(validateHostname(value)).toBe(code));
+
+  // Copied from an address bar, or from a DNS provider's page.
+  it.each([
+    ['https://nodes.acme.com/', 'nodes.acme.com'],
+    [' HTTP://Nodes.Acme.com:8443/graphql?x=1#y ', 'nodes.acme.com'],
+    ['nodes.acme.com/', 'nodes.acme.com'],
+    ['*.nodes.acme.com', '*.nodes.acme.com'],
+    ['nodes.acme.com.', 'nodes.acme.com'],
+    ['nodes acme.com', 'nodes acme.com'],
+  ])('takes the host out of %j', (value, hostname) =>
+    expect(normalizeHostname(value)).toBe(hostname),
+  );
 
   it("refuses DIMO's managed-node domain once it is set", () => {
     flags.NODES_ZONE = 'dimonodes.net';
