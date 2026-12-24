@@ -102,6 +102,67 @@ describe('deploy progress', () => {
     expect(screen.queryByText(/^Step/)).toBeNull();
   });
 
+  describe('what earlier runs of the same create finished stays done', () => {
+    const queuedAt = '2026-12-18T13:40:00Z';
+    const second = (over: Partial<RunWithEvents> = {}) =>
+      run({ runId: 'second', queuedAt, state: 'queued', startedAt: null, ...over });
+    const rows = () =>
+      screen
+        .getAllByRole('listitem')
+        .filter((item) => item.closest('section')?.querySelector('[role=progressbar]'));
+    const done = () => rows().filter((row) => row.querySelector('.text-positive')).length;
+    const bar = () => screen.getByRole('progressbar').getAttribute('aria-valuenow');
+    const at = (step: string, stepIndex: number): RunWithEvents['events'][number] => ({
+      state: 'running',
+      step,
+      stepIndex,
+      stepTotal: 8,
+      time: '2026-12-18T13:41:00Z',
+    });
+
+    it('while the second one waits to start', async () => {
+      show(deploying(), [second(), partial]);
+      await waitFor(() => expect(done()).toBe(2));
+      expect(rows()[2]).toHaveTextContent(en.progress.queued);
+      expect(rows()).toHaveLength(9);
+      expect(bar()).toBe('2');
+      // The log of what is done so far stays until there is a newer one.
+      expect(screen.getByText(/13:21:00|:21:00/)).toBeInTheDocument();
+    });
+
+    it.each([
+      ['starts', []],
+      ['goes over the first steps again', [at('kube-cluster', 1)]],
+    ])('while the second one %s', async (_, events) => {
+      show(deploying(), [second({ state: 'running', events }), partial]);
+      await waitFor(() => expect(done()).toBe(2));
+      expect(current()[0]).toHaveTextContent(en.steps.operators);
+      expect(screen.getByText('Step 3 of 8')).toBeInTheDocument();
+    });
+
+    it('and the second one goes on from there', async () => {
+      const events = [at('operators', 3), at('infra', 4)];
+      show(deploying(), [second({ state: 'running', events }), partial]);
+      expect(await screen.findByText('Step 4 of 8')).toBeInTheDocument();
+      await waitFor(() => expect(done()).toBe(3));
+    });
+
+    it('and after one that failed on the way', async () => {
+      const failed = second({
+        state: 'failed',
+        events: [at('apps', 6), { ...at('apps', 6), state: 'failed' }],
+      });
+      const third = run({
+        runId: 'third',
+        queuedAt: '2026-12-18T15:00:00Z',
+        state: 'queued',
+      });
+      show(deploying(), [third, failed, partial]);
+      await waitFor(() => expect(done()).toBe(5));
+      expect(rows()[5]).toHaveTextContent(en.progress.queued);
+    });
+  });
+
   it('says that the page can be left while the deploy goes on by itself', async () => {
     show(deploying(), [partial]);
     expect(await screen.findByText(/Connecting your node's DNS/)).toBeInTheDocument();

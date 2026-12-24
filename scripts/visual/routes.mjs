@@ -669,6 +669,11 @@ export const ROUTES = [
     path: '/nodes/runs-down',
     ready: "The progress didn't load.",
   },
+  {
+    name: 'node-deploying-second',
+    path: '/nodes/acme-second',
+    ready: 'Waiting to start',
+  },
   { name: 'node-updating', path: '/nodes/updating', ready: 'Step 4 of 6' },
   {
     name: 'node-update-waits',

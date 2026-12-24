@@ -284,6 +284,30 @@ describe('a run on a node that stays as it is', () => {
     expect(button('Retry')).toBeEnabled();
   });
 
+  it('a retry of a create keeps the steps that the first run finished', async () => {
+    const first = run({
+      runId: 'first',
+      state: 'succeeded',
+      queuedAt: '2026-12-18T12:00:00Z',
+      events: [
+        {
+          state: 'running',
+          step: 'cloud-dependencies',
+          stepTotal: 2,
+          time: '2026-12-18T12:20:00Z',
+        },
+      ],
+    });
+    show(byoNode({ state: 'failed', release: null }), [run({ state: 'queued' }), first]);
+    const progress = await card('Deploying acme-fleet');
+    await waitFor(() =>
+      expect(within(progress).getByRole('progressbar')).toHaveAttribute(
+        'aria-valuenow',
+        '2',
+      ),
+    );
+  });
+
   it('offers no second check on a failed node', async () => {
     show(byoNode({ state: 'failed' }), [checking]);
     await card('Checking acme-fleet');

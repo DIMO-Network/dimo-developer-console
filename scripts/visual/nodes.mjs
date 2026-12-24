@@ -147,6 +147,7 @@ export const NODES = Object.fromEntries(
     }),
     byo('acme-fleet', { ...FRESH, state: 'deploying' }),
     byo('acme-dns', { ...FRESH, state: 'deploying' }),
+    byo('acme-second', { ...FRESH, state: 'deploying' }),
     byo('rec-pending', {
       ...FRESH,
       state: 'pending-records',
@@ -397,6 +398,13 @@ const RUNS = {
     state: 'succeeded',
     events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
   },
+  'acme-second': [
+    queued('create'),
+    {
+      state: 'succeeded',
+      events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
+    },
+  ],
   'acme-dns-gone': {
     state: 'succeeded',
     events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],

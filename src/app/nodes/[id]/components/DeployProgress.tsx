@@ -9,7 +9,12 @@ import {
   lastCheckedAt,
   RecordsTable,
 } from '@/app/nodes/components/RecordsTable';
-import { runProgress, type ProgressRow } from '@/app/nodes/components/runProgress';
+import {
+  continueFrom,
+  finishedSteps,
+  runProgress,
+  type ProgressRow,
+} from '@/app/nodes/components/runProgress';
 import { Spinner } from '@/app/nodes/components/Spinner';
 import { CREATE_STEPS, stepLabelKey, UPGRADE_STEPS } from '@/app/nodes/components/steps';
 import { StaleNote } from '@/app/nodes/components/StaleNote';
@@ -68,7 +73,37 @@ const betweenParts = (node: Node, run: RunWithEvents): boolean =>
   run.state === 'succeeded' &&
   runProgress(run, node.cloud).total < CREATE_STEPS[node.cloud].length;
 
-const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
+/**
+ * What the runs before this one finished of the same create: the most any of
+ * them did, and the last one's log.
+ */
+const useEarlierRuns = (
+  node: Node,
+  runs: Run[] | undefined,
+  run: RunWithEvents | Run | undefined,
+) => {
+  const earlier =
+    run?.command === 'create'
+      ? (runs ?? []).filter(
+          ({ command, queuedAt }) =>
+            command === 'create' && Date.parse(queuedAt) < Date.parse(run.queuedAt),
+        )
+      : [];
+  const last = ownerRun(earlier);
+  const good = ownerRun(earlier.filter(({ state }) => state === 'succeeded'));
+  const lastRun = useNodeRun(node.id, last?.runId).data;
+  const goodRun = useNodeRun(node.id, good?.runId).data;
+  const finished = [lastRun, goodRun]
+    .map((one) => (one ? finishedSteps(one, node.cloud) : []))
+    .reduce((most, one) => (one.length > most.length ? one : most));
+  return { finished, events: lastRun?.events ?? [] };
+};
+
+const progressOf = (
+  node: Node,
+  run: RunWithEvents | undefined,
+  finished: ProgressRow[],
+): Progress => {
   const created = CREATE_STEPS[node.cloud];
 
   if (node.state === 'destroying') {
@@ -85,17 +120,17 @@ const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
   if (node.state === 'pending-connect') return { rows: [wait('progress.preparing')] };
 
   const planned = run?.command === 'upgrade' ? UPGRADE_STEPS : created;
-  if (heldForUpdate(node)) {
-    return { rows: [wait('progress.waitingUpdate'), ...upcoming(planned)] };
-  }
-  if (!run || run.state === 'queued') {
-    return { rows: [wait('progress.queued'), ...upcoming(planned)] };
-  }
+  const waitAfter = (done: ProgressRow[], labelKey: string): Progress => ({
+    rows: [...done, wait(labelKey), ...upcoming(planned.slice(done.length))],
+  });
+  if (heldForUpdate(node)) return waitAfter(finished, 'progress.waitingUpdate');
+  if (!run || run.state === 'queued') return waitAfter(finished, 'progress.queued');
   if (run.state === 'failed' || run.state === 'refused') {
-    return { rows: [wait('progress.waiting'), ...upcoming(planned)] };
+    const own = finishedSteps(run, node.cloud);
+    return waitAfter(own.length > finished.length ? own : finished, 'progress.waiting');
   }
 
-  const { rows, index, total } = runProgress(run, node.cloud);
+  const { rows, index, total } = continueFrom(runProgress(run, node.cloud), finished);
   if (betweenParts(node, run)) {
     // It goes on by itself, but not without the owner's records.
     const between = allFound(node.records)
@@ -115,15 +150,18 @@ const RUN_TITLES: Record<RunCommand, string> = {
   preview: 'progress.title.checking',
 };
 
-const runOnly = (node: Node, run: RunWithEvents): Progress => {
-  const { rows, index, total } = runProgress(run, node.cloud);
+const runOnly = (node: Node, run: RunWithEvents, finished: ProgressRow[]): Progress => {
   if (run.state === 'queued') {
     const held =
       heldForUpdate(node) ||
       (node.mode === 'byo' && node.state === 'needs-connection-update');
     const why = runnerPaused(node) ? 'queuedPaused' : held ? 'waitingUpdate' : 'queued';
-    return { rows: [wait(`progress.${why}`), ...rows] };
+    const { rows } = runProgress(run, node.cloud);
+    return {
+      rows: [...finished, wait(`progress.${why}`), ...rows.slice(finished.length)],
+    };
   }
+  const { rows, index, total } = continueFrom(runProgress(run, node.cloud), finished);
   // A check reports no steps.
   if (!rows.length) return { rows: [wait('progress.checking')] };
   return { rows, counter: index > 0 ? { index, total } : undefined };
@@ -133,18 +171,21 @@ const runOnly = (node: Node, run: RunWithEvents): Progress => {
 export const RunInProgress: FC<{
   node: Node;
   run: Run;
+  // All of the node's, this one among them.
+  runs: Run[] | undefined;
   // Since when the list it is from didn't load.
   staleAt: number | null;
-}> = ({ node, run, staleAt }) => {
+}> = ({ node, run, runs, staleAt }) => {
   const t = useTranslations('nodes');
   const query = useNodeRun(node.id, run.runId);
   const stale = useStaleNote(query);
   const { data = { ...run, events: [] } } = query;
+  const { finished } = useEarlierRuns(node, runs, run);
   const command = finishesCreate(node, run) ? 'create' : run.command;
   return (
     <ProgressCard
       title={t(RUN_TITLES[command] ?? 'progress.title.checking', { id: node.id })}
-      progress={runOnly(node, data)}
+      progress={runOnly(node, data, finished)}
       failed={neverLoaded(query)}
       staleAt={stale.show ? stale.at : staleAt}
       // One that waits can wait for ever, and there is nothing to cut off.
@@ -168,12 +209,13 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const latest = ownerRun(runs.data);
   const latestRun = useNodeRun(node.id, latest?.runId);
   const run = latestRun.data;
+  const earlier = useEarlierRuns(node, runs.data, latest);
   const staleRuns = useStaleNote(runs);
   const staleRun = useStaleNote(latestRun);
   const failed = neverLoaded(runs) || neverLoaded(latestRun);
   const paused = runnerPaused(node);
   const held = heldForUpdate(node);
-  const message = useNodeMessage()(node.stateMessage, { mode: node.mode });
+  const message = useNodeMessage()(node.stateMessage, node);
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
   const quiet = neverPolled(node, latest);
@@ -184,6 +226,8 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
     quiet ||
     (!deleting && !!run && betweenParts(node, run) && !allFound(node.records));
   const loading = runs.isLoading || (!!latest && !run);
+  // Until a run has said something, what the one before it said.
+  const log = run?.events.length ? run.events : earlier.events;
 
   return (
     <>
@@ -196,7 +240,7 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           title={t(deleting ? 'progress.title.deleting' : 'progress.title.deploying', {
             id: node.id,
           })}
-          progress={loading ? undefined : progressOf(node, run)}
+          progress={loading ? undefined : progressOf(node, run, earlier.finished)}
           failed={failed}
           staleAt={staleRun.show ? staleRun.at : staleRuns.show ? staleRuns.at : null}
           // Unless a panel above says it, and what to do.
@@ -217,13 +261,13 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           }
           closing={node.stateMessage?.startsWith(CLOSING)}
         />
-        {!!run?.events.length && (!deleting || isThisDelete(run)) && (
+        {!!run && !!log.length && (!deleting || isThisDelete(run)) && (
           <CollapsibleSection
             title={t(deleting ? 'progress.deleteLog' : 'progress.log')}
             defaultOpen
           >
             <ol className="flex flex-col gap-1 px-5 pb-4">
-              {run.events.map((event, index) => (
+              {log.map((event, index) => (
                 <LogLine key={index} event={event} />
               ))}
             </ol>

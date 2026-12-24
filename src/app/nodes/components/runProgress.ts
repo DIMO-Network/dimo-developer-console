@@ -74,3 +74,31 @@ export const runProgress = (run: ProgressRun, cloud: NodeCloud): RunProgress => 
   }
   return { rows, index: at + 1, total: rows.length };
 };
+
+/** The steps a run finished before it ended, or got to the one it is at. */
+export const finishedSteps = (run: ProgressRun, cloud: NodeCloud): ProgressRow[] => {
+  const { rows } = runProgress(run, cloud);
+  const open = rows.findIndex(({ status }) => status !== 'done');
+  return open === -1 ? rows : rows.slice(0, open);
+};
+
+/**
+ * A create that goes on where the run before it ended. It goes over those steps
+ * again, and finds nothing to do in them: they stay done.
+ */
+export const continueFrom = (
+  { rows, index, total }: RunProgress,
+  finished: ProgressRow[],
+): RunProgress => {
+  const next = finished.length;
+  if (index > next || next >= total) return { rows, index, total };
+  return {
+    rows: rows.map((row, at) => {
+      if (row.status === 'failed') return row;
+      if (at < next) return finished[at];
+      return at === next ? { ...row, status: 'current' } : row;
+    }),
+    index: next + 1,
+    total,
+  };
+};

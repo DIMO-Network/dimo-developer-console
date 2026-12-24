@@ -96,7 +96,12 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
         </Notice>
       )}
       {active && (
-        <RunInProgress node={node} run={active} staleAt={stale.show ? stale.at : null} />
+        <RunInProgress
+          node={node}
+          run={active}
+          runs={runs.data}
+          staleAt={stale.show ? stale.at : null}
+        />
       )}
       <Overview node={node} busy={busy} />
       <div
