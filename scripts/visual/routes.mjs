@@ -656,6 +656,14 @@ export const ROUTES = [
     ready: 'This starts once you resume your runner.',
   },
   {
+    name: 'node-delete-new-key',
+    path: '/nodes/new-key',
+    ready: 'This node needs attention',
+    click: ['#delete-node button', '[role=dialog] button.destructive'],
+    after: "The delete didn't start",
+  },
+  { name: 'node-retried', path: '/nodes/retried', ready: 'Snapshot volumes' },
+  {
     name: 'node-runs-unknown',
     path: '/nodes/runs-unknown',
     ready: "What is running on this node didn't load",

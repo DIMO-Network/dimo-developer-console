@@ -209,6 +209,8 @@ export const NODES = Object.fromEntries(
       stateMessage: PAUSED,
     }),
     byo('runs-unknown', { availableRelease: NEXT_RELEASE }),
+    byo('new-key', { state: 'failed' }),
+    byo('retried', { ...FRESH, state: 'failed' }),
     byo('checking', {
       state: 'failed',
       stateMessage: 'no report from the runner for 3h',
@@ -322,6 +324,11 @@ const RUNS = {
     })),
   },
   'checking': { command: 'verify', state: 'running' },
+  'retried': {
+    command: 'upgrade',
+    state: 'running',
+    events: [{ state: 'running', step: 'snapshot', time: at(-MINUTE) }],
+  },
   'update-waits': { command: 'upgrade', state: 'queued', startedAt: null },
   'delete-queued': {
     state: 'succeeded',
@@ -517,7 +524,13 @@ export const NODE_CONTROL_ROUTES = [
     withNode((node, body) =>
       node.id === 'stale-conn' && body?.command === 'destroy'
         ? refuse(409, 'wrong-state', 'delete is not allowed in your account')
-        : accepted(),
+        : node.id === 'new-key' && body?.command === 'destroy'
+          ? refuse(
+              409,
+              'wrong-state',
+              'update your connection: DIMO changed its job-signing key',
+            )
+          : accepted(),
     ),
   ],
   ['POST', route(String.raw`${ID}\/records\/check`), withNode(() => accepted())],
