@@ -4,7 +4,7 @@ import React, { type FC } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
-import { DELETE_WITHOUT_DIMO_URL } from '@/app/nodes/components/docs';
+import { DELETE_WHAT_IS_LEFT_URL } from '@/app/nodes/components/docs';
 import { Body, ExternalLink, NodeSection } from '@/app/nodes/components/ui';
 import { useNodesAccess } from '@/hooks/queries/useNodes';
 import type { Node } from '@/types/node';
@@ -33,7 +33,7 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
             />
           )}
           <p className="text-body-sm">
-            <ExternalLink href={DELETE_WITHOUT_DIMO_URL}>
+            <ExternalLink href={DELETE_WHAT_IS_LEFT_URL}>
               {t('retired.docs')}
             </ExternalLink>
           </p>
