@@ -128,7 +128,7 @@
     "moved": {
       "title": "The records for {hostname} are gone",
       "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider.",
-      "loses": "If the traffic record no longer leads to this node, DIMO stops sending it your vehicles' data at once. If only the ownership record is gone, that happens after 14 days. A day later, the connected vehicles are lost, and their owners have to connect them again.",
+      "loses": "If the traffic record no longer leads to this node, DIMO stops sending it your vehicles' data within hours. If only the ownership record is gone, that happens after 14 days. A day later, the connected vehicles are lost, and their owners have to connect them again.",
       "lost": "DIMO has stopped sending your vehicles' data to this node, because its hostname may belong to somebody else by now. A day later, the connected vehicles are lost, and their owners have to connect them again.",
       "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only."
     },
@@ -138,7 +138,7 @@
       "fix": "Delete this node, and create a new one with another name and another hostname. Then connect your vehicles to the new node."
     },
     "intro": "Add these at your DNS provider, any provider works. You set them once, and they have to stay in place as long as the node exists. New records can take up to an hour to show up.",
-    "stay": "If the TXT record goes missing, DIMO stops sending your vehicles' data to the node after 14 days. If the traffic record leads anywhere else, DIMO stops at once.",
+    "stay": "If the TXT record goes missing, DIMO stops sending your vehicles' data to the node after 14 days. If the traffic record leads anywhere else, DIMO stops within hours.",
     "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",
     "unlocks": "Connect unlocks once all three records are found.",
     "deploys": "Your cloud account is connected. The deploy starts by itself once all three records are found.",

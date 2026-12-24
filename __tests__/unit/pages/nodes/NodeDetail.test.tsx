@@ -601,7 +601,7 @@ describe('node page', () => {
       title.compareDocumentPosition(overview) & document.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByText(en.records.moved.loses)).toHaveTextContent(
-      /at once.*14 days.*a day later/i,
+      /within hours.*14 days.*a day later/i,
     );
     expect(screen.getByRole('link', { name: 'View records' })).toHaveAttribute(
       'href',
