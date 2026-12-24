@@ -7,6 +7,7 @@
 // dataErrors: data API operation names answered 200 with data: null and a
 // privilege error (fixtures DATA_ERRORS), like gqlgen refusing a privilege.
 // hover: a selector the pointer rests on for the shot (hover states).
+// offline: the browser loses its connection before the clicks.
 // team: active_team cookie (fixtures teamsFor: team-acme = member of Acme
 // Mobility, team-empty = owner alone, team-down = /api/my/teams answers 500).
 // inviteToken: a pending invite cookie.
@@ -626,7 +627,9 @@ export const ROUTES = [
   {
     name: 'node-detail-gcp',
     path: '/nodes/run-gcp',
-    ready: 'This command turns that off.',
+    ready: 'Your account allows DIMO to delete this node.',
+    click: 'text="End support access"',
+    after: 'This command turns that off.',
   },
   {
     name: 'node-connect-gcp',
@@ -678,6 +681,21 @@ export const ROUTES = [
     ready: 'Release 2026.12.30 is available.',
   },
   { name: 'node-detail-moved', path: '/nodes/moved-host', ready: 'are gone' },
+  {
+    name: 'node-cancel-setup',
+    path: '/nodes/rec-pending',
+    ready: 'Connect unlocks once all three records are found.',
+    click: 'text="Cancel setup"',
+    after: 'Keep setup',
+  },
+  {
+    name: 'node-write-offline',
+    path: '/nodes/export-window',
+    ready: 'The delete has started.',
+    offline: true,
+    click: ['text="Slow"'],
+    after: "You're offline, so nothing was sent.",
+  },
   {
     name: 'node-long-names',
     path: '/nodes/northwind-logistics1',

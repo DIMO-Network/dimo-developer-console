@@ -332,6 +332,7 @@ async function shootOnce(route, theme, vp, locale, say, file, errors) {
       await page.getByText(say.anyOf(route.ready)).first().waitFor({ timeout: 30_000 });
     for (const [selector, value] of Object.entries(route.fill ?? {}))
       await page.locator(selector).first().fill(value);
+    if (route.offline) await context.setOffline(true);
     for (const selector of [route.click ?? []].flat()) {
       await page
         .locator(
