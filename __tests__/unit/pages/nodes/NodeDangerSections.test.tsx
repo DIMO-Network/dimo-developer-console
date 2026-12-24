@@ -81,10 +81,33 @@ describe('delete', () => {
     expect(section('Delete node').querySelector('.copyable-row')).toBeNull();
   });
 
-  it("leaves the delete consent off where only node-control says it's on", () => {
+  it('drops the Google steps too once the project allows it: they would turn it off', () => {
     show(gcpNode({ connection: connection({ allowDestroy: true }) }));
-    expect(command('Delete node')).toBe(GCP_BASE);
-    expect(section('Delete node')).toHaveTextContent(/This command turns that off/);
+    const text = section('Delete node');
+    expect(text).toHaveTextContent(en.delete.allowed);
+    expect(text).not.toHaveTextContent(/bootstrap\.sh|Cloud Shell/);
+    expect(within(text).queryByRole('checkbox')).toBeNull();
+  });
+
+  it('says what comes after the Google steps', () => {
+    show(gcpNode());
+    expect(section('Delete node')).toHaveTextContent(
+      /Wait a minute, then come back here and choose Delete node\./,
+    );
+  });
+
+  it('a support command turns the delete consent off, unless the owner ticks it there', () => {
+    show(gcpNode({ connection: connection({ allowDestroy: true }) }));
+    fireEvent.click(button('End support access')!);
+    // node-control's word that it is on ticks nothing.
+    expect(command('Support access')).toBe(GCP_BASE);
+    expect(section('Support access')).toHaveTextContent(/This command turns that off/);
+    fireEvent.click(
+      within(section('Support access')).getByRole('checkbox', {
+        name: 'Allow DIMO to delete this node',
+      }),
+    );
+    expect(command('Support access')).toBe(`${GCP_BASE} -allow-destroy`);
   });
 
   it('drops the steps once the account allows the delete', () => {

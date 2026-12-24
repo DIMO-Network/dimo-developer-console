@@ -135,7 +135,8 @@ const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
               <p>{t.rich('delete.thenDelete', RICH)}</p>
             </StackSettingSteps>
           )}
-          {node.gcp && (
+          {/* Run once it is allowed, the script would turn it off again. */}
+          {node.gcp && !allowed && (
             <>
               <AllowDestroyCheckbox {...control} />
               <GcpBootstrapCommand
@@ -144,6 +145,7 @@ const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
                 sent={node.gcp.bootstrapCommand}
                 control={control}
               />
+              <Body>{t.rich('delete.thenDelete', RICH)}</Body>
             </>
           )}
         </>

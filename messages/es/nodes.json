@@ -424,7 +424,7 @@
     "grant": "Conceder acceso de soporte",
     "end": "Terminar el acceso de soporte",
     "gcpRun": "Ejecuta esto en tu proyecto para que tenga efecto:",
-    "gcpKeepsConsent": "El script aplica exactamente el acceso que indicas. Este comando mantiene tu permiso de eliminación como lo elegiste abajo."
+    "gcpKeepsConsent": "El script aplica exactamente el acceso que indicas. En cuanto a la eliminación, este comando usa lo que elegiste en esta página."
   },
   "cloudAccess": {
     "title": "Acceso a la nube",

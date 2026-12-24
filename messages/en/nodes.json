@@ -424,7 +424,7 @@
     "grant": "Grant support access",
     "end": "End support access",
     "gcpRun": "Run this in your project for it to take effect:",
-    "gcpKeepsConsent": "The script sets exactly the access you pass. This command keeps your delete permission as chosen below."
+    "gcpKeepsConsent": "The script sets exactly the access you pass. For deleting, this command passes what you chose on this page."
   },
   "cloudAccess": {
     "title": "Cloud access",

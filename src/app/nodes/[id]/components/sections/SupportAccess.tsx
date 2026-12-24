@@ -9,7 +9,7 @@ import { TextField } from '@/components/TextField';
 import type { Node } from '@/types/node';
 import { cloudShellOpenUrl, endOfDayUtc } from '@/utils/nodeLinks';
 import { StackSettingSteps } from '../AwsSteps';
-import { GcpBootstrapCommand } from '../GcpConsent';
+import { AllowDestroyCheckbox, GcpBootstrapCommand } from '../GcpConsent';
 import type { GcpConsentControl } from '../useGcpConsent';
 
 const DAY_MS = 86_400_000;
@@ -74,7 +74,7 @@ const AwsGrant: FC<{ node: Node; date: string }> = ({ node, date }) => {
 
 const GcpGrant: FC<Props & { date: string }> = ({ node, control, date }) => {
   const t = useTranslations('nodes');
-  const { consent, setSupportUntil } = control;
+  const { consent, destroyAllowedNow, setSupportUntil } = control;
   // The command shows after either choice: ending access takes a run too.
   const [chosen, setChosen] = useState(false);
   const choose = (until: string | null) => {
@@ -97,6 +97,8 @@ const GcpGrant: FC<Props & { date: string }> = ({ node, control, date }) => {
       </div>
       {(chosen || consent.supportUntil) && (
         <>
+          {/* The delete section has the box only until deleting is allowed. */}
+          {destroyAllowedNow && <AllowDestroyCheckbox {...control} />}
           <p className="text-body-sm text-fg">{t('support.gcpRun')}</p>
           <GcpBootstrapCommand
             node={node}
