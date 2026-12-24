@@ -61,7 +61,7 @@ export interface MaintenanceWindow {
 export interface NodeConnection {
   state: 'not-connected' | 'connected' | 'stale' | 'disconnected';
   lastPollAt: string | null;
-  allowDestroy: boolean | null; // the runner's last reported destroy consent; null = not reported yet. The console uses it as the default for GCP consent commands (FR M18)
+  allowDestroy: boolean | null; // the runner's last reported destroy consent; null = not reported yet. Never a default for a consent command: only the owner's own choice is
   paused: boolean;
 } // the runner's last `paused` signal
 export interface Node {
