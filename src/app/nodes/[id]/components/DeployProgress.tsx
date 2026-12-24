@@ -62,6 +62,12 @@ interface Progress {
   counter?: { index: number; total: number };
 }
 
+/** Between the two parts of a create, which go to the runner as two runs. */
+const betweenParts = (node: Node, run: RunWithEvents): boolean =>
+  run.command === 'create' &&
+  run.state === 'succeeded' &&
+  runProgress(run, node.cloud).total < CREATE_STEPS[node.cloud].length;
+
 const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
   const created = CREATE_STEPS[node.cloud];
 
@@ -90,7 +96,7 @@ const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
   }
 
   const { rows, index, total } = runProgress(run, node.cloud);
-  if (run.command === 'create' && run.state === 'succeeded' && total < created.length) {
+  if (betweenParts(node, run)) {
     // It goes on by itself, but not without the owner's records.
     const between = allFound(node.records)
       ? 'progress.dnsBetween'
@@ -171,6 +177,12 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
   const quiet = neverPolled(node, latest);
+  // Nothing goes on by itself: it waits for the owner, or for a runner that never came.
+  const waiting =
+    paused ||
+    held ||
+    quiet ||
+    (!deleting && !!run && betweenParts(node, run) && !allFound(node.records));
   const loading = runs.isLoading || (!!latest && !run);
 
   return (
@@ -220,8 +232,7 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
         {byo && !deleting && <BoundTo node={node} />}
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {byo && <Records node={node} />}
-          {/* Nothing keeps running while the runner is paused. */}
-          {!paused && (
+          {!waiting && (
             <NodeSection title={t('progress.leave.title')}>
               <Body>
                 {t(deleting ? 'progress.leave.bodyDeleting' : 'progress.leave.body')}

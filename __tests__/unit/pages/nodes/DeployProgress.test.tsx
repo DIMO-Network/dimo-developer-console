@@ -102,6 +102,12 @@ describe('deploy progress', () => {
     expect(screen.queryByText(/^Step/)).toBeNull();
   });
 
+  it('says that the page can be left while the deploy goes on by itself', async () => {
+    show(deploying(), [partial]);
+    expect(await screen.findByText(/Connecting your node's DNS/)).toBeInTheDocument();
+    expect(screen.getByText(en.progress.leave.title)).toBeInTheDocument();
+  });
+
   // It would wait for them for ever.
   it('says that it waits for a record that is gone', async () => {
     show(
@@ -112,6 +118,7 @@ describe('deploy progress', () => {
       [partial],
     );
     expect(await screen.findByText(en.progress.recordsBetween)).toBeInTheDocument();
+    expect(screen.queryByText(en.progress.leave.title)).toBeNull();
     expect(screen.queryByText(en.progress.dnsBetween)).toBeNull();
     expect(screen.getByText(whole(/^The records for .* are gone$/))).toBeInTheDocument();
   });
@@ -139,6 +146,7 @@ describe('deploy progress', () => {
     ])('%s: what to look at, and what to do', async (_, node, text) => {
       show(node, [queued(5)]);
       expect(await screen.findByText(whole(text))).toBeInTheDocument();
+      expect(screen.queryByText(en.progress.leave.title)).toBeNull();
     });
 
     it.each([
@@ -208,6 +216,7 @@ describe('deploy progress', () => {
       await screen.findByText('Waiting for you to update your connection'),
     ).toBeInTheDocument();
     expect(screen.queryByText('Waiting to try again')).toBeNull();
+    expect(screen.queryByText(en.progress.leave.title)).toBeNull();
     expect(writes()).toEqual(['POST /api/nodes/acme-fleet/connect']);
   });
 
