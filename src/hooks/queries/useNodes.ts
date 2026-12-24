@@ -1,5 +1,11 @@
 import { useEffect } from 'react';
-import { skipToken, useQuery, type Query } from '@tanstack/react-query';
+import {
+  queryOptions,
+  skipToken,
+  useQueries,
+  useQuery,
+  type Query,
+} from '@tanstack/react-query';
 import { useSessionCheck } from '@/hooks/useSessionCheck';
 import type { Node, ReconnectResult, Run, RunWithEvents } from '@/types/node';
 import { NODES_ENABLED } from '@/utils/featureFlags';
@@ -132,8 +138,8 @@ export const useNodeRuns = (
     refetchInterval: polling<Run[]>((runs) => (activeRun(runs) ? RUNS_POLL_MS : pollMs)),
   });
 
-export const useNodeRun = (id: string, runId: string | undefined) =>
-  useQuery({
+const runQuery = (id: string, runId: string | undefined) =>
+  queryOptions({
     ...EVEN_OFFLINE,
     queryKey: nodeKeys.run(id, runId ?? ''),
     queryFn: runId
@@ -141,6 +147,17 @@ export const useNodeRun = (id: string, runId: string | undefined) =>
       : skipToken,
     refetchInterval: polling<RunWithEvents>(runPollMs),
   });
+
+export const useNodeRun = (id: string, runId: string | undefined) =>
+  useQuery(runQuery(id, runId));
+
+/** The creates among a node's runs with their events, as they load. */
+export const useNodeCreates = (id: string, runs: Run[] = []): RunWithEvents[] =>
+  useQueries({
+    queries: runs
+      .filter(({ command }) => command === 'create')
+      .map(({ runId }) => runQuery(id, runId)),
+  }).flatMap(({ data }) => data ?? []);
 
 // node-control's enrollment tokens last this long, and the links carry them.
 export const CONNECT_LINK_MS = 24 * 60 * 60_000;

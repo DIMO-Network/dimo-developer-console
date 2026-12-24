@@ -334,6 +334,7 @@
     "checkAgainDelete": "If nothing was deleted, a passing check puts the node back to running.",
     "halted": "DIMO has stopped this release and is looking into it. A repair puts your node back on release {name}.",
     "repair": "Repair node",
+    "built": "What was set up so far stays in your account, and your cloud provider charges you for it. Retry, or delete the node.",
     "runnerAway": "Your runner last checked in {time}. A retry starts only once it checks in again. Reconnect it above first.",
     "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
     "help": "Stuck? Email {email} with the node's name.",

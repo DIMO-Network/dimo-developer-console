@@ -1102,6 +1102,7 @@
   "nodes.failed.checkAgainDelete": "text in the failure banner; {time} is a relative time such as 5 min ago",
   "nodes.failed.halted": "text in the failure banner, after an update that failed; {name} is the release the node still has, such as 2026.12.18",
   "nodes.failed.repair": "button, about 20 characters; runs the release the node has again",
+  "nodes.failed.built": "text in the failure banner, after a first deploy that failed on the way; a Retry button stands under it, and Delete node is further down",
   "nodes.failed.runnerAway": "text in the failure banner; {time} is a relative time such as 5 min ago",
   "nodes.failed.runnerNeverSeen": "text in the failure banner; {time} is a relative time such as 5 min ago",
   "nodes.failed.help": "text in the failure banner; {time} is a relative time such as 5 min ago",

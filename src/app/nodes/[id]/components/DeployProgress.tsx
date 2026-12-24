@@ -34,6 +34,7 @@ import { CollapsibleSection } from '@/components/CollapsibleSection';
 import { Loader } from '@/components/Loader';
 import {
   neverLoaded,
+  useNodeCreates,
   useNodeRun,
   useNodeRuns,
   useStaleNote,
@@ -89,14 +90,13 @@ const useEarlierRuns = (
             command === 'create' && Date.parse(queuedAt) < Date.parse(run.queuedAt),
         )
       : [];
-  const last = ownerRun(earlier);
-  const good = ownerRun(earlier.filter(({ state }) => state === 'succeeded'));
-  const lastRun = useNodeRun(node.id, last?.runId).data;
-  const goodRun = useNodeRun(node.id, good?.runId).data;
-  const finished = [lastRun, goodRun]
-    .map((one) => (one ? finishedSteps(one, node.cloud) : []))
-    .reduce((most, one) => (one.length > most.length ? one : most));
-  return { finished, events: lastRun?.events ?? [] };
+  const loaded = useNodeCreates(node.id, earlier);
+  const finished = loaded
+    .map((one) => finishedSteps(one, node.cloud))
+    .reduce((most, one) => (one.length > most.length ? one : most), []);
+  const last = ownerRun(earlier)?.runId;
+  const events = loaded.find(({ runId }) => runId === last)?.events ?? [];
+  return { finished, events };
 };
 
 const progressOf = (

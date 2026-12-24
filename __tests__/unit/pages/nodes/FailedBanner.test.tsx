@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import en from '../../../../messages/en/nodes.json';
 import { FailedBanner } from '@/app/nodes/[id]/components/FailedBanner';
 import { DELETE_BY_HAND_URL, RUN_NODECTL_URL } from '@/app/nodes/components/docs';
@@ -240,6 +240,56 @@ describe('failure banner', () => {
     const verify = show(node, [failed('verify')]);
     fireEvent.click(button('Check again')!);
     await waitFor(() => expect(verify.sent(jobs(node))).toEqual([{ command: 'verify' }]));
+  });
+
+  describe('what a deploy left behind when it failed', () => {
+    const { built } = en.failed;
+    const at = (step: string): RunWithEvents['events'] => [
+      { state: 'running', step, time: '2026-12-18T13:40:00Z' },
+    ];
+    const earlier = (over: Partial<RunWithEvents>) =>
+      run({ runId: 'earlier', queuedAt: '2026-12-18T10:00:00Z', ...over });
+    const settle = () => act(async () => new Promise((done) => setTimeout(done, 20)));
+
+    it.each([
+      ['it was making the cluster', [failed('create', { events: at('kube-cluster') })]],
+      ['the first part was done', [failed('create'), earlier({ state: 'succeeded' })]],
+      [
+        'the try before it got further',
+        [failed('create'), earlier({ state: 'failed', events: at('operators') })],
+      ],
+    ])('costs its owner, and they read it: %s', async (_, runs) => {
+      show(byoFailed(), runs);
+      expect(await screen.findByText(built)).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Delete node' })).toHaveAttribute(
+        'href',
+        '#delete-node',
+      );
+      expect(button('Retry')).toBeEnabled();
+    });
+
+    it.each([
+      ['it ended in its first checks', byoFailed(), [failed('create')]],
+      [
+        'the node was finished once',
+        byoNode({ state: 'failed' }),
+        [failed('upgrade', { events: at('apply') })],
+      ],
+      [
+        "the account is DIMO's",
+        managedNode({ state: 'failed', release: null }),
+        [failed('create', { events: at('apps') })],
+      ],
+      [
+        'a delete stopped, which has words of its own',
+        byoFailed({ stateMessage: STOPPED }),
+        [failed('destroy'), earlier({ state: 'succeeded' })],
+      ],
+    ])('is not spoken of where %s', async (_, node, runs) => {
+      show(node, runs);
+      await settle();
+      expect(screen.queryByText(built)).toBeNull();
+    });
   });
 
   describe('an update to a release that DIMO stopped since', () => {

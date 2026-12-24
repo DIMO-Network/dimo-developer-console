@@ -334,6 +334,7 @@
     "checkAgainDelete": "Si no se eliminó nada, una comprobación correcta devuelve el nodo al estado en funcionamiento.",
     "halted": "DIMO detuvo esta versión y la está revisando. Una reparación devuelve tu nodo a la versión {name}.",
     "repair": "Reparar nodo",
+    "built": "Lo que se configuró hasta ahora sigue en tu cuenta, y tu proveedor de nube te cobra por ello. Reintenta o elimina el nodo.",
     "runnerAway": "Tu ejecutor se reportó por última vez {time}. Un reintento solo empieza cuando vuelve a reportarse. Primero vuelve a conectarlo arriba.",
     "runnerNeverSeen": "Tu ejecutor no se está reportando. Un reintento solo empieza cuando lo haga. Primero vuelve a conectarlo arriba.",
     "help": "¿No logras resolverlo? Escribe a {email} con el nombre del nodo.",

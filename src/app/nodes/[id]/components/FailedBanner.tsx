@@ -17,7 +17,7 @@ import {
 } from '@/app/nodes/components/ui';
 import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
-import { useNodeRun } from '@/hooks/queries/useNodes';
+import { useNodeCreates, useNodeRun } from '@/hooks/queries/useNodes';
 import { useNodeJob } from '@/hooks/useNodeActions';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
@@ -147,19 +147,29 @@ export const FailedBanner: FC<Props> = ({
       node={node}
       lastRun={lastRun}
       byHand={deleteByHand(node, runs)}
+      runs={runs}
       runsFailed={runsFailed}
       busy={busy}
     />
   ) : null;
 };
 
-const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }> = ({
-  node,
-  lastRun,
-  byHand,
-  runsFailed,
-  busy,
-}) => {
+/**
+ * Whether a first deploy that never finished left something in the owner's
+ * account. A run names a step as it begins to make things: one that never did
+ * ended in its first checks, or didn't start.
+ */
+const useBuiltSoFar = (node: Node, runs: Run[] | undefined): boolean => {
+  const unfinished = node.mode === 'byo' && !node.release && !deleteStopped(node);
+  const creates = useNodeCreates(node.id, unfinished ? runs : undefined);
+  return creates.some(
+    ({ state, events }) => state === 'succeeded' || events.some(({ step }) => step),
+  );
+};
+
+const Banner: FC<
+  Shown & Pick<Props, 'runs'> & { byHand: boolean; runsFailed: boolean; busy: boolean }
+> = ({ node, runs, lastRun, byHand, runsFailed, busy }) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const { relativeTime } = useFreshnessText();
@@ -167,6 +177,7 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
   const run = wentWrong(lastRun) ? lastRun : undefined;
   const step = failedStep(useNodeRun(node.id, run?.runId).data);
   const partWay = deleteStopped(node);
+  const built = useBuiltSoFar(node, runs);
   // Said by the update panel above.
   const held = heldForUpdate(node);
 
@@ -232,6 +243,7 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
       {halted && (
         <p className="text-body-sm text-fg">{t('failed.halted', { name: halted })}</p>
       )}
+      {built && <p className="text-body-sm text-fg">{t('failed.built')}</p>}
       <div className="flex flex-wrap gap-2">
         {byHand && (
           <>
@@ -257,6 +269,11 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
             {t(label)}
           </Button>
         ))}
+        {built && (
+          <a className="button secondary w-fit" href="#delete-node">
+            {t('delete.button')}
+          </a>
+        )}
       </div>
       {partWay && !byHand && node.release && <Hint>{t('failed.checkAgainDelete')}</Hint>}
       {job.error && <ErrorLine>{errorText(job.error, 'job')}</ErrorLine>}
