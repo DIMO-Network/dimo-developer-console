@@ -19,7 +19,7 @@ const RUNNER: Record<NodeConnection['state'], { tone: StatusTone; labelKey: stri
 };
 
 /** The runner in the customer's own account, and the ways to part with it. */
-export const CloudAccess: FC<{ node: Node }> = ({ node }) => {
+export const CloudAccess: FC<{ node: Node; byHand: boolean }> = ({ node, byHand }) => {
   const t = useTranslations('nodes');
   const { relativeTime } = useFreshnessText();
   const { state, lastPollAt } = node.connection;
@@ -58,7 +58,7 @@ export const CloudAccess: FC<{ node: Node }> = ({ node }) => {
       )}
       <div className="flex flex-col gap-2 border-t border-outline pt-4">
         <Body>{t('cloudAccess.leave')}</Body>
-        <RemoveFromDimo node={node} />
+        <RemoveFromDimo node={node} byHand={byHand} />
       </div>
     </NodeSection>
   );

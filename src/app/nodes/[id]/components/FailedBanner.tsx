@@ -54,12 +54,25 @@ const SETTLED: NodeState[] = ['running', 'needs-connection-update', 'disconnecte
 const wentWrong = (run: Run | undefined): run is Run =>
   run?.state === 'failed' || run?.state === 'refused';
 
-// nodectl found the node without its saved state: no delete can work any more.
-// dimo-node's TestLostState keeps these words in what nodectl says.
-const stateGone = (run: Run | undefined): boolean =>
-  run?.command === 'destroy' && !!run.message?.includes('saved state is gone');
-
 const refusedDelete = (run: Run) => run.command === 'destroy' && run.state === 'refused';
+
+// The run whose failure the page shows: a refused delete changed nothing.
+const lastTried = (runs: Run[] | undefined): Run | undefined =>
+  ownerRun(runs?.filter((run) => !refusedDelete(run)));
+
+/**
+ * Whether nodectl found the node without its saved state: no delete can work any
+ * more, and only the owner can delete it, by hand. dimo-node's TestLostState keeps
+ * these words in what nodectl says.
+ */
+export const deleteByHand = (node: Node, runs: Run[] | undefined): boolean => {
+  const run = lastTried(runs);
+  return (
+    deleteStopped(node) &&
+    run?.command === 'destroy' &&
+    !!run.message?.includes('saved state is gone')
+  );
+};
 
 // The retry is under way: how it goes is on the page's progress card.
 const isRetrying = (run: Run | undefined): boolean =>
@@ -109,18 +122,25 @@ export const FailedBanner: FC<Props> = ({
   runsFailed = false,
   busy = false,
 }) => {
-  const lastRun = ownerRun(runs?.filter((run) => !refusedDelete(run)));
+  const lastRun = lastTried(runs);
   // Its next job waits for a runner update: the update panel and the progress card
   // say so, and what failed before is no longer what the node waits for.
   const held = heldForUpdate(node) && activeRun(runs)?.state === 'queued';
   return !held && isShown({ node, lastRun }) ? (
-    <Banner node={node} lastRun={lastRun} runsFailed={runsFailed} busy={busy} />
+    <Banner
+      node={node}
+      lastRun={lastRun}
+      byHand={deleteByHand(node, runs)}
+      runsFailed={runsFailed}
+      busy={busy}
+    />
   ) : null;
 };
 
-const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
+const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }> = ({
   node,
   lastRun,
+  byHand,
   runsFailed,
   busy,
 }) => {
@@ -131,8 +151,6 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
   const run = wentWrong(lastRun) ? lastRun : undefined;
   const step = failedStep(useNodeRun(node.id, run?.runId).data);
   const partWay = deleteStopped(node);
-  // Only the owner can delete it now, by hand.
-  const byHand = partWay && stateGone(lastRun);
   // Said by the update panel above.
   const held = heldForUpdate(node);
 

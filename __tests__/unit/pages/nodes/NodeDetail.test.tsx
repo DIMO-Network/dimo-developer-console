@@ -591,6 +591,33 @@ describe('node page', () => {
     });
   });
 
+  describe('a delete that stopped part way', () => {
+    const stopped = byoNode({
+      state: 'failed',
+      stateMessage: 'the delete stopped part way; delete it again to finish',
+      connection: connection({ allowDestroy: true }),
+    });
+    const destroy = (message: string) =>
+      run({ command: 'destroy', state: 'failed', message });
+
+    it('offers Delete node while another one can finish it', async () => {
+      show(stopped, { runs: [destroy('timed out')] });
+      expect(await screen.findByText('timed out')).toBeInTheDocument();
+      expect(button('Delete node')).toBeEnabled();
+    });
+
+    it('offers it nowhere once none can work: only Remove from DIMO', async () => {
+      show(stopped, { runs: [destroy('its saved state is gone from the bucket')] });
+      expect(await screen.findByText(en.failed.stateGone)).toBeInTheDocument();
+      expect(screen.queryByText('Delete node')).toBeNull();
+      const removes = screen.getAllByRole('button', { name: en.retire.button });
+      expect(removes).toHaveLength(2);
+      fireEvent.click(removes[1]);
+      expect(await screen.findByRole('dialog')).toHaveTextContent(/delete .* by hand/);
+      expect(document.body).not.toHaveTextContent(/use Delete node instead/);
+    });
+  });
+
   it('says that the DNS records are gone above everything, once, and what that costs', () => {
     show(byoNode({ hostnameState: 'moved', connectUrl: 'https://login.dimo.org/c' }));
     const title = screen.getByText(

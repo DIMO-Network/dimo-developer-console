@@ -31,7 +31,7 @@ import { activeRun, nodePollMs, ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
 import { RunInProgress } from './DeployProgress';
 import { ExportNotice } from './ExportNotice';
-import { FailedBanner } from './FailedBanner';
+import { deleteByHand, FailedBanner } from './FailedBanner';
 import { RetiredNotice } from './RetiredNotice';
 import { RunnerPausedNotice } from './RunnerPausedNotice';
 import { DomainIsYours } from './StateNote';
@@ -79,6 +79,7 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
   useEffect(() => setOutdated(false), [node.state]);
   const byo = node.mode === 'byo';
   const found = allFound(node.records);
+  const byHand = deleteByHand(node, runs.data);
   return (
     <>
       <Attention node={node} consent={consent} outdated={outdated} />
@@ -110,15 +111,18 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
       <Updates node={node} busy={busy} />
       <Notices node={node} />
       <SupportAccess node={node} control={consent} />
-      {byo && <CloudAccess node={node} />}
-      <DeleteNode
-        node={node}
-        lastRun={lastRun}
-        running={active?.state === 'running'}
-        control={consent}
-        outdated={outdated}
-        onOutdated={setOutdated}
-      />
+      {byo && <CloudAccess node={node} byHand={byHand} />}
+      {/* No delete can work any more: the banner above says what to do. */}
+      {!byHand && (
+        <DeleteNode
+          node={node}
+          lastRun={lastRun}
+          running={active?.state === 'running'}
+          control={consent}
+          outdated={outdated}
+          onOutdated={setOutdated}
+        />
+      )}
     </>
   );
 };
