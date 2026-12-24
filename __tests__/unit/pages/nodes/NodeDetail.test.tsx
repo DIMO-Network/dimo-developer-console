@@ -26,6 +26,7 @@ import {
   mockApi,
   NO_PRICE,
   nodeRoutes,
+  records,
   refusal,
   renderWithQuery,
   run,
@@ -465,7 +466,7 @@ describe('node page', () => {
   });
 
   it('says that the DNS records are gone above everything, once, and what that costs', () => {
-    show(byoNode({ hostnameState: 'moved' }));
+    show(byoNode({ hostnameState: 'moved', connectUrl: 'https://login.dimo.org/c' }));
     const title = screen.getByText(
       whole(en.records.moved.title.replace('{hostname}', 'nodes.acme.com')),
     );
@@ -481,6 +482,75 @@ describe('node page', () => {
       '#records',
     );
     expect(document.getElementById('records')).not.toBeNull();
+  });
+
+  const connectUrl = 'https://login.dimo.org/connect-node?code=c&node=acme-fleet';
+
+  describe('checking the records now', () => {
+    const CHECK = 'POST /api/nodes/acme-fleet/records/check';
+    const NODE = 'GET /api/nodes/acme-fleet';
+    const missing = (checkedAt: string) =>
+      byoNode({
+        hostnameState: 'moved',
+        records: records('acme-fleet', 'nodes.acme.com', 'missing').map((record) => ({
+          ...record,
+          checkedAt,
+        })),
+      });
+    const check = () => screen.queryByRole('button', { name: 'Check now' });
+
+    it('shows what came of it within seconds, and then stops asking', async () => {
+      jest.useFakeTimers();
+      try {
+        let served = missing('2026-12-24T10:00:00Z');
+        const { fetchMock, sent } = mockApi({
+          ...nodeRoutes(served),
+          [NODE]: () => served,
+          [CHECK]: {},
+        });
+        renderWithQuery(<NodeView id="acme-fleet" />);
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        fireEvent.click(check()!);
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        expect(sent(CHECK)).toEqual([{}]);
+        // node-control says yes first, and looks afterwards.
+        served = byoNode({ hostnameState: 'active', connectUrl });
+        await act(() => jest.advanceTimersByTimeAsync(5_100));
+        expect(screen.queryByText(/are gone/)).toBeNull();
+        // All found: nothing to check.
+        expect(check()).toBeNull();
+        fetchMock.mockClear();
+        await act(() => jest.advanceTimersByTimeAsync(20_000));
+        expect(fetchMock).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('gives up asking after a minute, and says to wait after a 429', async () => {
+      jest.useFakeTimers();
+      try {
+        const node = missing('2026-12-24T10:00:00Z');
+        let answer: unknown = {};
+        const { fetchMock } = mockApi({ ...nodeRoutes(node), [CHECK]: () => answer });
+        renderWithQuery(<NodeView id="acme-fleet" />);
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        fireEvent.click(check()!);
+        await act(() => jest.advanceTimersByTimeAsync(61_000));
+        fetchMock.mockClear();
+        await act(() => jest.advanceTimersByTimeAsync(30_000));
+        expect(fetchMock.mock.calls.filter(([path]) => path === NODE.slice(4))).toEqual(
+          [],
+        );
+        answer = refusal(429, 'rate-limited');
+        fireEvent.click(check()!);
+        await act(() => jest.advanceTimersByTimeAsync(50));
+        expect(screen.getByRole('alert')).toHaveTextContent('Try again in a minute.');
+        expect(check()).toBeDisabled();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
   });
 
   it('shows nothing about drift', async () => {

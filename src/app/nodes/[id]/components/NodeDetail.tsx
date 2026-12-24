@@ -11,7 +11,7 @@ import {
   RecordsGone,
   RecordsTable,
 } from '@/app/nodes/components/RecordsTable';
-import { Body, Notice, WithName } from '@/app/nodes/components/ui';
+import { Body, ErrorLine, Notice, WithName } from '@/app/nodes/components/ui';
 import {
   neverLoaded,
   nodeKeys,
@@ -36,6 +36,7 @@ import { Notices } from './sections/Notices';
 import { Overview } from './sections/Overview';
 import { SupportAccess } from './sections/SupportAccess';
 import { Updates } from './sections/Updates';
+import { useRecordsCheck } from './useRecordsCheck';
 import { useGcpConsent, type GcpConsentControl } from './useGcpConsent';
 
 /** A node past its setup: what it is, what it needs, and everything to change. */
@@ -176,6 +177,7 @@ const Attention: FC<{
 const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
   const t = useTranslations('nodes');
   const format = useFormatter();
+  const check = useRecordsCheck(node);
   const hostname = node.hostname ?? node.id;
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -187,6 +189,9 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         hostnameState={null}
         checkedAt={lastCheckedAt(node.records)}
         compact={compact}
+        // While all is well, node-control's own check every hour is enough.
+        {...(!compact && check.table)}
+        intro={check.error && <ErrorLine>{check.error}</ErrorLine>}
       >
         <Body>
           <WithName
