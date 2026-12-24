@@ -9,7 +9,12 @@ import { useRetireNode } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
 
 /** Takes a node in the customer's own cloud off DIMO, leaving its servers there. */
-export const RemoveFromDimo: FC<{ node: Node; label?: string }> = ({ node, label }) => {
+export const RemoveFromDimo: FC<{
+  node: Node;
+  label?: string;
+  // "Delete node", which the warning names otherwise, can't work here.
+  byHand?: boolean;
+}> = ({ node, label, byHand = false }) => {
   const t = useTranslations('nodes');
   const router = useRouter();
   const errorText = useNodeErrorText();
@@ -21,9 +26,11 @@ export const RemoveFromDimo: FC<{ node: Node; label?: string }> = ({ node, label
       variant="destructive-ghost"
       title={t('retire.title', { id: node.id })}
       subtitle={
-        node.cloud === 'gcp'
-          ? t('retire.warningGcp', { hostname })
-          : t('retire.warningAws', { hostname })
+        byHand
+          ? t('retire.warningByHand', { hostname })
+          : node.cloud === 'gcp'
+            ? t('retire.warningGcp', { hostname })
+            : t('retire.warningAws', { hostname })
       }
       confirmLabel={t('retire.button')}
       onConfirm={async () => {

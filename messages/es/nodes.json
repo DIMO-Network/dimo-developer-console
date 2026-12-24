@@ -333,7 +333,9 @@
     "runnerNeverSeen": "Tu ejecutor no se está reportando. Un reintento solo empieza cuando lo haga. Primero vuelve a conectarlo arriba.",
     "help": "¿No logras resolverlo? Escribe a {email} con el nombre del nodo.",
     "runsUnavailable": "No se pudo cargar qué salió mal. Esta página lo sigue intentando.",
-    "deleteStopped": "La eliminación se detuvo a medias. Elimina el nodo de nuevo para terminarla."
+    "deleteStopped": "La eliminación se detuvo a medias. Elimina el nodo de nuevo para terminarla.",
+    "stateGone": "DIMO ya no puede eliminar este nodo",
+    "byHand": "Cómo eliminarlo a mano"
   },
   "stateMessage": {
     "capacity": "Esperando a que AWS permita más servidores en esta cuenta. DIMO lo vuelve a intentar por su cuenta.",
@@ -488,7 +490,8 @@
     "button": "Quitar de DIMO",
     "title": "¿Quitar {id} de DIMO?",
     "warningAws": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu cuenta de AWS, y AWS te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
-    "warningGcp": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer."
+    "warningGcp": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
+    "warningByHand": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Después elimina a mano sus servidores y sus datos en tu cuenta en la nube; hasta entonces sigues pagando por ellos. Esto no se puede deshacer."
   },
   "paused": {
     "title": "El propietario de la cuenta pausó el ejecutor",

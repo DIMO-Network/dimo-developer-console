@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import en from '../../../../messages/en/nodes.json';
 import { FailedBanner } from '@/app/nodes/[id]/components/FailedBanner';
-import { RUN_NODECTL_URL } from '@/app/nodes/components/docs';
+import { DELETE_BY_HAND_URL, RUN_NODECTL_URL } from '@/app/nodes/components/docs';
 import {
   byoNode,
   connection,
@@ -15,6 +15,8 @@ import {
   whole,
 } from '@/app/nodes/__fixtures__/nodes';
 import type { JobCommand, Node, RunWithEvents } from '@/types/node';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 const originalFetch = global.fetch;
 const jobs = (node: Node) => `POST /api/nodes/${node.id}/jobs`;
@@ -197,6 +199,27 @@ describe('failure banner', () => {
       expect(button('Retry')).toBeNull();
     },
   );
+
+  it('a delete that can never work leads to Remove from DIMO, not to another delete', async () => {
+    // As dimo-node's cmd/nodectl/lost_state.go writes it.
+    const message =
+      "choose Remove from DIMO on the node's page, then delete the node by hand in the AWS console, region us-east-2. Nobody can do it for you: its saved state is gone from s3://123456789012-dimo-pulumi-state/. Nothing was deleted now. What to delete: cluster dsn-acme-fleet, network, other buckets, keys, secrets, roles";
+    const node = byoNode({ state: 'failed', stateMessage: STOPPED });
+    show(node, [failed('destroy', { message })]);
+    expect(screen.getByRole('heading', { name: en.failed.stateGone })).toBeVisible();
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.getByRole('link', { name: en.failed.byHand })).toHaveAttribute(
+      'href',
+      DELETE_BY_HAND_URL,
+    );
+    expect(screen.queryByRole('link', { name: 'Delete again' })).toBeNull();
+    expect(button('Check again')).toBeNull();
+    fireEvent.click(button(en.retire.button)!);
+    expect(
+      await screen.findByText(/Then delete its servers and data by hand/),
+    ).toBeVisible();
+    expect(screen.queryByText(/use Delete node instead/)).toBeNull();
+  });
 
   it('a managed node with the same message gets Retry as before', () => {
     show(managedNode({ state: 'failed', stateMessage: STOPPED }));

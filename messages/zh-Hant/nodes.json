@@ -333,7 +333,9 @@
     "runnerNeverSeen": "您的執行器沒有回報。只有在它回報後，重試才會開始。請先在上方重新連線。",
     "help": "遇到困難？請將節點名稱寄至{email}。",
     "runsUnavailable": "無法載入錯誤原因。此頁面會不斷重試。",
-    "deleteStopped": "刪除中途停止。請再次刪除該節點以完成操作。"
+    "deleteStopped": "刪除中途停止。請再次刪除該節點以完成操作。",
+    "stateGone": "DIMO已無法刪除此節點",
+    "byHand": "如何手動刪除"
   },
   "stateMessage": {
     "capacity": "正在等待AWS允許此帳號使用更多伺服器。DIMO會自動重試。",
@@ -488,7 +490,8 @@
     "button": "從DIMO移除",
     "title": "要從DIMO移除{id}嗎？",
     "warningAws": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的AWS帳號中，AWS會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。",
-    "warningGcp": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的Google Cloud專案中，Google會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。"
+    "warningGcp": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的Google Cloud專案中，Google會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。",
+    "warningByHand": "您的節點將停止運作：{hostname}下的位址不再回應。之後請在您的雲端帳號中手動刪除其伺服器和資料；在此之前，您仍需為其付費。此動作無法復原。"
   },
   "paused": {
     "title": "帳號擁有者已暫停執行器",

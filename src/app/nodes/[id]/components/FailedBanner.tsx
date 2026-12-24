@@ -3,12 +3,13 @@
 import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
-import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
+import { DELETE_BY_HAND_URL, SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { RefusalText, useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { stepLabelKey } from '@/app/nodes/components/steps';
 import {
   Body,
   ErrorLine,
+  ExternalButton,
   Hint,
   Notice,
   Verbatim,
@@ -28,6 +29,7 @@ import {
 } from '@/utils/nodeLinks';
 import { REFUSED } from '@/utils/nodeMessages';
 import { activeRun, finishesCreate, ownerRun } from '@/utils/nodePolling';
+import { RemoveFromDimo } from './RemoveFromDimo';
 
 interface Props {
   node: Node;
@@ -51,6 +53,11 @@ const SETTLED: NodeState[] = ['running', 'needs-connection-update', 'disconnecte
 
 const wentWrong = (run: Run | undefined): run is Run =>
   run?.state === 'failed' || run?.state === 'refused';
+
+// nodectl found the node without its saved state: no delete can work any more.
+// dimo-node's TestLostState keeps these words in what nodectl says.
+const stateGone = (run: Run | undefined): boolean =>
+  run?.command === 'destroy' && !!run.message?.includes('saved state is gone');
 
 const refusedDelete = (run: Run) => run.command === 'destroy' && run.state === 'refused';
 
@@ -124,10 +131,13 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
   const run = wentWrong(lastRun) ? lastRun : undefined;
   const step = failedStep(useNodeRun(node.id, run?.runId).data);
   const partWay = deleteStopped(node);
+  // Only the owner can delete it now, by hand.
+  const byHand = partWay && stateGone(lastRun);
   // Said by the update panel above.
   const held = heldForUpdate(node);
 
   const title = () => {
+    if (byHand) return t('failed.stateGone');
     if (partWay) return t('failed.deleteStopped');
     if (!run)
       return t(node.release || lastRun ? 'failed.nodeTitle' : 'failed.setupTitle');
@@ -182,12 +192,20 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
         </Body>
       )}
       <div className="flex flex-wrap gap-2">
-        {partWay && (
+        {byHand && (
+          <>
+            <RemoveFromDimo node={node} byHand />
+            <ExternalButton href={DELETE_BY_HAND_URL}>
+              {t('failed.byHand')}
+            </ExternalButton>
+          </>
+        )}
+        {partWay && !byHand && (
           <a className="button primary w-fit" href="#delete-node">
             {t('failed.deleteAgain')}
           </a>
         )}
-        {jobsFor({ node, lastRun }).map((command) => (
+        {(byHand ? [] : jobsFor({ node, lastRun })).map((command) => (
           <Button
             key={command}
             variant={command === 'create' ? 'primary' : 'secondary'}
@@ -199,7 +217,7 @@ const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
           </Button>
         ))}
       </div>
-      {partWay && node.release && <Hint>{t('failed.checkAgainDelete')}</Hint>}
+      {partWay && !byHand && node.release && <Hint>{t('failed.checkAgainDelete')}</Hint>}
       {job.error && <ErrorLine>{errorText(job.error, 'job')}</ErrorLine>}
       <Hint>
         <WithName

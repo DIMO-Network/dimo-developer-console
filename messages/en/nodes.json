@@ -333,7 +333,9 @@
     "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
     "help": "Stuck? Email {email} with the node's name.",
     "runsUnavailable": "What went wrong didn't load. This page keeps trying.",
-    "deleteStopped": "The delete stopped part way. Delete the node again to finish it."
+    "deleteStopped": "The delete stopped part way. Delete the node again to finish it.",
+    "stateGone": "DIMO can't delete this node any more",
+    "byHand": "How to delete it by hand"
   },
   "stateMessage": {
     "capacity": "Waiting for AWS to allow this account more servers. DIMO tries again by itself.",
@@ -488,7 +490,8 @@
     "button": "Remove from DIMO",
     "title": "Remove {id} from DIMO?",
     "warningAws": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your AWS account, and AWS keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
-    "warningGcp": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your Google Cloud project, and Google keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone."
+    "warningGcp": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your Google Cloud project, and Google keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
+    "warningByHand": "Your node stops working: its addresses under {hostname} no longer answer. Then delete its servers and data by hand in your cloud account; until then you keep paying for them. This can't be undone."
   },
   "paused": {
     "title": "Runner paused by the account owner",
