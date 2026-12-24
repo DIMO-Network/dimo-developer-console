@@ -44,6 +44,11 @@ describe('BYO setup', () => {
   it('asks for a project on Google Cloud and an optional account id on AWS', () => {
     renderWithQuery(<ByoSetup />);
     expect(screen.getByLabelText(ACCOUNT)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Enter it if .*, or if this account has had a DIMO node before\.$/,
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByLabelText('Project ID')).toBeNull();
     expect(screen.getByLabelText('Region')).toHaveValue('us-east-2');
     chooseGoogle();

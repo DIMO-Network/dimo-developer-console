@@ -58,7 +58,7 @@
     "cloud": "Cloud",
     "beforeYouStart": "Before you start",
     "awsAccount": "AWS account ID (optional)",
-    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you.",
+    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you, or if this account has had a DIMO node before.",
     "gcpProject": "Project ID",
     "gcpProjectHelp": "The ID of the Google Cloud project for this node. Google Cloud shows it next to the project's name.",
     "hostname": "Hostname",
@@ -214,6 +214,7 @@
     "trouble": {
       "title": "If something goes wrong",
       "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, get a new setup link here and start again.",
+      "awsAgain": "If AWS says that <b>DimoNodeBoundary</b> already exists, this account has had a DIMO node before. Do the same, but on AWS's page also set <b>BoundaryExists</b> to <b>true</b>.",
       "gcp": "If the script stops with an error, run the same command again. If it says that the token was used or has expired, get a new setup link here."
     }
   },

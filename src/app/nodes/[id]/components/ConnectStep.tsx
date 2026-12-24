@@ -198,6 +198,7 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
           <Body>
             {gcp ? t('connect.trouble.gcp') : t.rich('connect.trouble.aws', RICH)}
           </Body>
+          {!gcp && <Body>{t.rich('connect.trouble.awsAgain', RICH)}</Body>}
           <NewLink
             label={t('connect.newLink')}
             reconnect={reconnect}

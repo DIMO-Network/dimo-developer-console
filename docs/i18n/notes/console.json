@@ -1001,6 +1001,7 @@
   "nodes.connect.cancel.keep": "button that closes the dialog “Cancel the setup of X?” and changes nothing",
   "nodes.connect.trouble.title": "section heading",
   "nodes.connect.trouble.aws": "paragraph; the <b> words are AWS statuses and stay as they are",
+  "nodes.connect.trouble.awsAgain": "paragraph after nodes.connect.trouble.aws (“the same” is what that one says); the <b> words are names and a value in AWS and stay as they are",
   "nodes.connect.trouble.gcp": "paragraph",
   "nodes.awsSteps.open": "numbered step the customer follows on another site; <b> names stay exactly as that site writes them, in English",
   "nodes.awsSteps.openSame": "numbered step the customer follows on another site; <b> names stay exactly as that site writes them, in English",

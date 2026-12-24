@@ -138,6 +138,22 @@ describe('connect', () => {
     ].forEach((step, index) => expect(steps[index]).toMatch(step));
   });
 
+  // The account's earlier stack left its policy, and node-control doesn't know the
+  // account: a new link alone would fail the same way again.
+  it('says what to do in an AWS account that had a node before', () => {
+    const { unmount } = withLink(pending(), { awsQuickCreateURL: QUICK });
+    expect(document.body.textContent).toMatch(
+      /DimoNodeBoundary already exists.*had a DIMO node before.*set BoundaryExists to true/,
+    );
+    unmount();
+    withLink(pendingGcp(), {
+      gcpCloudShellURL: shell('runner-v2'),
+      gcpCloudShellCommand: `${GCP_BASE} -enrollment-token 't1'`,
+    });
+    expect(screen.getByText('If something goes wrong')).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/BoundaryExists/);
+  });
+
   it('refuses a link that names an admin, or another place to take jobs from', () => {
     for (const over of [
       { param_AdminPrincipalArn: 'arn:aws:iam::441023871190:role/Admin' },

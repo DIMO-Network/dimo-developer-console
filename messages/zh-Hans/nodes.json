@@ -58,7 +58,7 @@
     "cloud": "云平台",
     "beforeYouStart": "开始之前",
     "awsAccount": "AWS账号ID（可选）",
-    "awsAccountHelp": "您的AWS账号的12位数字。填写后，只有该账号可以连接此节点。如果由他人替您完成AWS部分的操作，请填写此项。",
+    "awsAccountHelp": "您的AWS账号的12位数字。填写后，只有该账号可以连接此节点。如果由他人替您完成AWS部分的操作，或该账号以前有过DIMO节点，请填写此项。",
     "gcpProject": "项目ID",
     "gcpProjectHelp": "用于此节点的Google Cloud项目的ID。Google Cloud会将其显示在项目名称旁边。",
     "hostname": "主机名",
@@ -214,6 +214,7 @@
     "trouble": {
       "title": "如果出现问题",
       "aws": "如果AWS中的状态显示<b>ROLLBACK_COMPLETE</b>或<b>CREATE_FAILED</b>，则运行器未创建。请在AWS中删除该堆栈，在此获取新的设置链接，然后重新开始。",
+      "awsAgain": "如果AWS提示<b>DimoNodeBoundary</b>已存在，说明该账号以前有过DIMO节点。请按同样的步骤操作，并在AWS页面上将<b>BoundaryExists</b>设为<b>true</b>。",
       "gcp": "如果脚本因错误停止，请再次运行同一命令。如果提示令牌已使用或已过期，请在此获取新的设置链接。"
     }
   },
