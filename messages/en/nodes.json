@@ -132,6 +132,11 @@
       "lost": "DIMO has stopped sending your vehicles' data to this node, because its hostname may belong to somebody else by now. A day later, the connected vehicles are lost, and their owners have to connect them again.",
       "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only."
     },
+    "elsewhere": {
+      "title": "{hostname} belongs to another node now",
+      "body": "Its records were gone or had changed, so DIMO stopped sending your vehicles' data to this node. Another node has proved the hostname since. While that node has it, this one can't get it back, whatever its records say.",
+      "fix": "Delete this node, and create a new one with another name and another hostname. Then connect your vehicles to the new node."
+    },
     "intro": "Add these at your DNS provider, any provider works. You set them once, and they have to stay in place as long as the node exists. New records can take up to an hour to show up.",
     "stay": "If the TXT record goes missing, DIMO stops sending your vehicles' data to the node after 14 days. If the traffic record leads anywhere else, DIMO stops at once.",
     "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",
@@ -150,7 +155,8 @@
       "otherTxt": "The TXT record has another value.",
       "pointsAt": "It points at {target}.",
       "proxied": "This name answers with IP addresses, not with a CNAME. If your DNS is on Cloudflare, turn the proxy off for this record: choose DNS only.",
-      "lookupFailed": "DIMO couldn't look this record up. It tries again by itself. The answer was:"
+      "lookupFailed": "DIMO couldn't look this record up. It tries again by itself. The answer was:",
+      "elsewhere": "Another node has proved this hostname since, so this record doesn't bring it back."
     }
   },
   "runner": {
@@ -564,7 +570,7 @@
       "format": "This isn't a valid hostname.",
       "tooShallow": "Use a subdomain, such as nodes.example.com, not the domain itself.",
       "reserved": "This domain belongs to DIMO. Use one of your own.",
-      "taken": "Another node already uses this hostname. Choose another, or delete that node first."
+      "taken": "Another node already uses this hostname. Choose another, or delete that node first. If the domain is yours and you don't know that node, email {email}."
     },
     "gcpProject": {
       "required": "Enter the project ID.",

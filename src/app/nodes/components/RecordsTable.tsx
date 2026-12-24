@@ -52,22 +52,29 @@ const Copyable = ({ value, label }: { value: string; label: string }) => (
   </span>
 );
 
-/** The records of a node that was running, and what their loss costs. */
+// What a node that was running can lose with its records, as message keys.
+const GONE = {
+  records: ['records.moved.title', 'records.moved.body', 'records.moved.loses'],
+  // DIMO gave the hostname up, and takes only a new ownership value.
+  hostname: ['records.moved.title', 'records.moved.lost', 'records.moved.lostFix'],
+  // Another node has it since: nothing in the records helps.
+  elsewhere: [
+    'records.elsewhere.title',
+    'records.elsewhere.body',
+    'records.elsewhere.fix',
+  ],
+} as const;
+
+/** The records of a node that was running are gone: what that costs, and the way out. */
 export const RecordsGone: FC<
-  // lost: DIMO gave the hostname up, and takes only a new ownership value.
-  PropsWithChildren<{ hostname: string; lost?: boolean }>
-> = ({ hostname, lost = false, children }) => {
+  PropsWithChildren<{ hostname: string; lost?: keyof typeof GONE }>
+> = ({ hostname, lost = 'records', children }) => {
   const t = useTranslations('nodes');
+  const [title, what, then] = GONE[lost];
   return (
-    <Notice
-      title={<WithName text={t('records.moved.title', { hostname })} name={hostname} />}
-    >
-      <p className="text-body-sm text-fg">
-        {t(lost ? 'records.moved.lost' : 'records.moved.body')}
-      </p>
-      <p className="text-body-sm text-fg">
-        {t(lost ? 'records.moved.lostFix' : 'records.moved.loses')}
-      </p>
+    <Notice title={<WithName text={t(title, { hostname })} name={hostname} />}>
+      <p className="text-body-sm text-fg">{t(what)}</p>
+      <p className="text-body-sm text-fg">{t(then)}</p>
       {children}
     </Notice>
   );

@@ -132,6 +132,11 @@
       "lost": "DIMO dejó de enviar los datos de tus vehículos a este nodo, porque su nombre de host podría pertenecer ya a otra persona. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
       "lostFix": "¿Sigue siendo tuyo? Entonces configura los registros de abajo en tu proveedor de DNS. El registro de propiedad tiene ahora un valor nuevo, y el anterior ya no cuenta. El registro de tráfico debe ser el propio CNAME, sin proxy: en Cloudflare, elige DNS only."
     },
+    "elsewhere": {
+      "title": "{hostname} pertenece ahora a otro nodo",
+      "body": "Sus registros ya no estaban o habían cambiado, así que DIMO dejó de enviar los datos de tus vehículos a este nodo. Desde entonces, otro nodo demostró que el nombre de host es suyo. Mientras lo tenga, este nodo no puede recuperarlo, digan lo que digan sus registros.",
+      "fix": "Elimina este nodo y crea uno nuevo con otro nombre y otro nombre de host. Después, conecta tus vehículos al nodo nuevo."
+    },
     "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez, pero tienen que seguir ahí mientras exista el nodo. Los registros nuevos pueden tardar hasta una hora en aparecer.",
     "stay": "Si falta el registro TXT, DIMO deja de enviar los datos de tus vehículos al nodo a los 14 días. Si el registro de tráfico lleva a otro lugar, DIMO deja de hacerlo de inmediato.",
     "nameHint": "Algunos proveedores agregan tu dominio al nombre por su cuenta. Si el tuyo lo hace, quita tu dominio del final del nombre; si no, el registro queda en una dirección duplicada y nunca se encuentra.",
@@ -150,7 +155,8 @@
       "otherTxt": "El registro TXT tiene otro valor.",
       "pointsAt": "Apunta a {target}.",
       "proxied": "Este nombre responde con direcciones IP, no con un CNAME. Si tu DNS está en Cloudflare, desactiva el proxy de este registro: elige DNS only.",
-      "lookupFailed": "DIMO no pudo consultar este registro. Lo vuelve a intentar por su cuenta. La respuesta fue:"
+      "lookupFailed": "DIMO no pudo consultar este registro. Lo vuelve a intentar por su cuenta. La respuesta fue:",
+      "elsewhere": "Desde entonces, otro nodo demostró que este nombre de host es suyo, así que este registro no lo recupera."
     }
   },
   "runner": {
@@ -564,7 +570,7 @@
       "format": "Este nombre de host no es válido.",
       "tooShallow": "Usa un subdominio, como nodes.example.com, no el dominio principal.",
       "reserved": "Este dominio es de DIMO. Usa uno tuyo.",
-      "taken": "Otro nodo ya usa este nombre de host. Elige otro o elimina antes ese nodo."
+      "taken": "Otro nodo ya usa este nombre de host. Elige otro o elimina antes ese nodo. Si el dominio es tuyo y no conoces ese nodo, escribe a {email}."
     },
     "gcpProject": {
       "required": "Ingresa el ID del proyecto.",

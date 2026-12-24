@@ -269,6 +269,17 @@ export const heldForUpdate = (node: Node): boolean =>
 export const hostnameTaken = (node: Node): boolean =>
   node.state === 'pending-records' && says(node, 'this hostname belongs to another node');
 
+/**
+ * It lost its hostname, and another node has proved it since: no record brings it
+ * back while that one has it. node-control says so in the ownership record.
+ */
+export const hostnameElsewhere = ({ records }: Node): boolean =>
+  records.some(
+    ({ purpose, message }) =>
+      purpose === 'ownership' &&
+      !!message?.startsWith('another node has proved this hostname since'),
+  );
+
 /** The update is for a new job-signing key, not a newer runner. */
 export const keyRotation = (node: Node): boolean =>
   !!node.stateMessage?.includes('job-signing key');

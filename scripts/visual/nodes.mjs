@@ -18,6 +18,10 @@ const hostsAt = (domain, services = SERVICES) =>
 const DNS_SAYS = {
   missing: { ownership: 'no TXT record' },
   mismatch: { traffic: 'points at edge.old-provider.example' },
+  elsewhere: {
+    ownership:
+      'another node has proved this hostname since, and has it now: remove this node, and make a new one with another hostname. If the domain is yours, write to developer-support@dimo.org',
+  },
   proxied: {
     traffic:
       'answers with addresses, not a CNAME: if its DNS is on Cloudflare, turn proxying off (DNS only)',
@@ -41,7 +45,9 @@ const recordsFor = (id, hostname, statuses = {}) =>
     name,
     value,
     status:
-      { proxied: 'mismatch', error: 'missing' }[statuses[purpose]] ??
+      { proxied: 'mismatch', elsewhere: 'mismatch', error: 'missing' }[
+        statuses[purpose]
+      ] ??
       statuses[purpose] ??
       'found',
     checkedAt: at(-2 * MINUTE),
@@ -172,6 +178,10 @@ export const NODES = Object.fromEntries(
         certificate: 'mismatch',
       }),
     }),
+    byo('lost-host', {
+      hostnameState: 'moved',
+      records: recordsFor('lost-host', 'nodes.acme.com', { ownership: 'elsewhere' }),
+    }),
     byoGcp('old-template', {
       state: 'needs-connection-update',
       availableRelease: NEXT_RELEASE,
@@ -195,7 +205,7 @@ export const NODES = Object.fromEntries(
       connection: NOT_CONNECTED,
       aws: { accountId: null, stackName: 'dimo-node-taken-host' },
       stateMessage:
-        'this hostname belongs to another node: retire that one, or make this node again with another hostname',
+        'this hostname belongs to another node: retire that one, or make this node again with another hostname. If the domain is yours, write to developer-support@dimo.org',
     }),
     byo('paused-deploy', {
       ...FRESH,
@@ -492,7 +502,8 @@ export const NODE_CONTROL_ROUTES = [
           body: {
             code: 'invalid',
             field: 'hostname',
-            message: 'hostname is used by another node',
+            message:
+              'hostname is used by another node. If the domain is yours, write to developer-support@dimo.org',
           },
         },
         // The answer to this one gets lost.

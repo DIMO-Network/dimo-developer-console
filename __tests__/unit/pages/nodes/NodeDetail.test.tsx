@@ -606,6 +606,32 @@ describe('node page', () => {
       expect(screen.queryByText(loses)).toBeNull();
     });
 
+    // No record brings it back then, so it asks for none.
+    it('says so once another node has it, and what to do instead', () => {
+      const [ownership, ...rest] = records();
+      const message =
+        'another node has proved this hostname since, and has it now: remove this node, and make a new one with another hostname. If the domain is yours, write to developer-support@dimo.org';
+      show(
+        byoNode({
+          hostnameState: 'moved',
+          records: [{ ...ownership, status: 'mismatch', message }, ...rest],
+        }),
+      );
+      const { title, body: why, fix } = en.records.elsewhere;
+      const notice = screen
+        .getByText(whole(title.replace('{hostname}', 'nodes.acme.com')))
+        .closest('h2')!.parentElement!;
+      expect(notice).toHaveTextContent(why);
+      expect(notice).toHaveTextContent(fix);
+      expect(notice).toHaveTextContent(
+        en.records.taken.help.replace('{email}', 'developer-support@dimo.org'),
+      );
+      expect(within(notice).queryByRole('link')).toBeNull();
+      expect(screen.getAllByText(en.records.message.elsewhere)).not.toHaveLength(0);
+      expect(screen.queryByText(message)).toBeNull();
+      expect(document.body).not.toHaveTextContent(/are gone|Still yours\?/);
+    });
+
     it.each([
       ['the node still gets data', { connectUrl }],
       // It never got any, and its value stays.

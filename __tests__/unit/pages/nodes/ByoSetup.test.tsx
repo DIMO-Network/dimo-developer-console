@@ -189,7 +189,11 @@ describe('BYO setup', () => {
   });
 
   it.each([
-    ['hostname', 'hostname is used by another node', en.validation.hostname.taken],
+    [
+      'hostname',
+      'hostname is used by another node. If the domain is yours, write to developer-support@dimo.org',
+      en.validation.hostname.taken.replace('{email}', 'developer-support@dimo.org'),
+    ],
     [
       'hostname',
       'use a name below your domain, such as nodes.acme.co.uk',

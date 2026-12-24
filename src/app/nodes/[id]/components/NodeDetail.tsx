@@ -20,7 +20,12 @@ import {
 } from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node } from '@/types/node';
-import { heldForUpdate, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
+import {
+  heldForUpdate,
+  hostnameElsewhere,
+  needsReconnect,
+  runnerPaused,
+} from '@/utils/nodeLinks';
 import { activeRun, nodePollMs, ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
 import { RunInProgress } from './DeployProgress';
@@ -28,6 +33,7 @@ import { ExportNotice } from './ExportNotice';
 import { FailedBanner } from './FailedBanner';
 import { RetiredNotice } from './RetiredNotice';
 import { RunnerPausedNotice } from './RunnerPausedNotice';
+import { DomainIsYours } from './StateNote';
 import { Addresses } from './sections/Addresses';
 import { CloudAccess } from './sections/CloudAccess';
 import { ConnectVehicles } from './sections/ConnectVehicles';
@@ -136,6 +142,26 @@ const useFreshNodeAfter = (id: string, activeId: string | undefined) => {
 const hostnameLost = (node: Node): boolean =>
   node.hostnameState === 'moved' && !node.connectUrl && node.hosts.length > 0;
 
+/** Its records are gone, and with them maybe its hostname. */
+const HostnameNotice: FC<{ node: Node }> = ({ node }) => {
+  const t = useTranslations('nodes');
+  const hostname = node.hostname ?? node.id;
+  if (hostnameElsewhere(node)) {
+    return (
+      <RecordsGone hostname={hostname} lost="elsewhere">
+        <DomainIsYours />
+      </RecordsGone>
+    );
+  }
+  return (
+    <RecordsGone hostname={hostname} lost={hostnameLost(node) ? 'hostname' : 'records'}>
+      <a className="button secondary w-fit" href="#records">
+        {t('progress.viewRecords')}
+      </a>
+    </RecordsGone>
+  );
+};
+
 /** What the node waits for, above everything else. */
 const Attention: FC<{
   node: Node;
@@ -170,13 +196,7 @@ const Attention: FC<{
             : t('detail.managedNeverHeard')}
         </Body>
       )}
-      {node.hostnameState === 'moved' && (
-        <RecordsGone hostname={node.hostname ?? node.id} lost={hostnameLost(node)}>
-          <a className="button secondary w-fit" href="#records">
-            {t('progress.viewRecords')}
-          </a>
-        </RecordsGone>
-      )}
+      {node.hostnameState === 'moved' && <HostnameNotice node={node} />}
       {runnerPaused(node) && <RunnerPausedNotice node={node} />}
       <ExportNotice exportUntil={node.exportUntil} />
     </>

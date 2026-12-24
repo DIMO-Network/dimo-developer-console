@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { useForm, type DefaultValues, type Path } from 'react-hook-form';
+import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { useCreateNode } from '@/hooks/useNodeActions';
 import { useGlobalAccount } from '@/hooks/useGlobalAccount';
@@ -169,11 +170,16 @@ export const useCreateNodeForm = <T extends CommonFields>(
       setError('nodeId' as Path<T>, { message }, { shouldFocus: true });
     } else if (error.code === 'invalid') {
       const key = invalidKey(error.field ?? '', error.upstreamMessage);
+      const about = { email: SUPPORT_EMAIL };
       if (error.field && SHOWN.includes(error.field) && error.field in values) {
-        setError(error.field as Path<T>, { message: t(key) }, { shouldFocus: true });
+        setError(
+          error.field as Path<T>,
+          { message: t(key, about) },
+          { shouldFocus: true },
+        );
       } else {
         // Nothing on the form to point at.
-        setFormError(t(key === INVALID_KEY ? 'errors.refused' : key));
+        setFormError(t(key === INVALID_KEY ? 'errors.refused' : key, about));
       }
     } else {
       setFormError(errorText(error, action));

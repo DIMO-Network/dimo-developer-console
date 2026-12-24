@@ -134,6 +134,10 @@ describe('DNS records step', () => {
       says.proxied,
     ],
     ['lookup failed: 192.0.2.1:53: rcode RCodeServerFailure', says.lookupFailed],
+    [
+      'another node has proved this hostname since, and has it now: remove this node, and make a new one with another hostname. If the domain is yours, write to developer-support@dimo.org',
+      says.elsewhere,
+    ],
   ])('says what is wrong with a record: %s', (message, shown) => {
     mockApi({});
     const pending = node();

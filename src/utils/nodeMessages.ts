@@ -67,6 +67,10 @@ const MESSAGES: [RegExp, Say][] = [
     /^points at (.+)/,
     ([, target]) => ({ key: 'records.message.pointsAt', values: { target } }),
   ],
+  [
+    /^another node has proved this hostname since/,
+    () => ({ key: 'records.message.elsewhere' }),
+  ],
   [/^answers with addresses, not a CNAME/, () => ({ key: 'records.message.proxied' })],
   [
     /^lookup failed: (.+)/s,

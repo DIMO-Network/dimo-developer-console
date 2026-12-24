@@ -701,6 +701,11 @@ export const ROUTES = [
   { name: 'node-detail-moving', path: '/nodes/moving-host', ready: 'are gone' },
   { name: 'node-detail-moved', path: '/nodes/moved-host', ready: 'Still yours?' },
   {
+    name: 'node-detail-elsewhere',
+    path: '/nodes/lost-host',
+    ready: 'create a new one with another name',
+  },
+  {
     name: 'node-cancel-setup',
     path: '/nodes/rec-pending',
     ready: 'Connect unlocks once all three records are found.',

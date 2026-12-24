@@ -27,7 +27,7 @@ const NEW_KEY = 'update your connection: DIMO changed its job-signing key';
 const BAD_KEY = 'connection changed: check the job-signing key';
 const PAUSED = 'runner paused by the account owner';
 const TAKEN =
-  'this hostname belongs to another node: retire that one, or make this node again with another hostname';
+  'this hostname belongs to another node: retire that one, or make this node again with another hostname. If the domain is yours, write to developer-support@dimo.org';
 const CAPACITY = 'waiting for AWS capacity; this retries by itself';
 const RUN = '0b6f1c1e-7f0f-4a55-9d9b-0f0f5a1c2d3e';
 const EMAIL = 'developer-support@dimo.org';
@@ -233,6 +233,7 @@ describe("node-control's messages", () => {
       show(taken);
       await waitFor(() => expect(text()).toContain(en.records.taken.body));
       expect(text()).toContain(en.records.taken.other);
+      expect(text()).toContain(en.records.taken.help.replace('{email}', EMAIL));
       expect(screen.getByRole('link', { name: 'your list of nodes' })).toHaveAttribute(
         'href',
         '/nodes',

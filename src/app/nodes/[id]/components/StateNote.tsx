@@ -44,12 +44,20 @@ const HostnameTaken: FC<{ node: Node }> = ({ node }) => {
         </li>
         <li>{t('records.taken.other')}</li>
       </ul>
-      <Hint>
-        <WithName
-          text={t('records.taken.help', { email: SUPPORT_EMAIL })}
-          name={SUPPORT_EMAIL}
-        />
-      </Hint>
+      <DomainIsYours />
     </Notice>
+  );
+};
+
+/** Who to write to when another node has the hostname, and the domain is the owner's. */
+export const DomainIsYours: FC = () => {
+  const t = useTranslations('nodes');
+  return (
+    <Hint>
+      <WithName
+        text={t('records.taken.help', { email: SUPPORT_EMAIL })}
+        name={SUPPORT_EMAIL}
+      />
+    </Hint>
   );
 };
