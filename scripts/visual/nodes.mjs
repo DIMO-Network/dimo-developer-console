@@ -133,6 +133,9 @@ const FRESH = {
 };
 const CAPACITY = 'waiting for AWS capacity; this retries by itself';
 const PAUSED = 'runner paused by the account owner';
+const NEWER_RUNNER = 'update your connection: this job needs runner template v3';
+// Connected, and its runner never asked for anything.
+const NEVER_ASKED = { ...CONNECTED, state: 'stale', lastPollAt: null };
 
 export const NODES = Object.fromEntries(
   [
@@ -189,7 +192,31 @@ export const NODES = Object.fromEntries(
     byo('old-stack', {
       state: 'needs-connection-update',
       availableRelease: NEXT_RELEASE,
-      stateMessage: 'update your connection: this job needs runner template v3',
+      stateMessage: NEWER_RUNNER,
+    }),
+    // A job that waits for a runner update: the node stays as it is.
+    byo('held-check', { state: 'failed', stateMessage: NEWER_RUNNER }),
+    byoGcp('held-gcp', {
+      state: 'failed',
+      stateMessage: 'update your connection: DIMO changed its job-signing key',
+    }),
+    byo('held-gone', {
+      state: 'failed',
+      stateMessage: NEWER_RUNNER,
+      connection: { ...CONNECTED, state: 'stale', lastPollAt: at(-60 * MINUTE) },
+    }),
+    byo('held-deploy', { ...FRESH, state: 'deploying', stateMessage: NEWER_RUNNER }),
+    byo('quiet-aws', { ...FRESH, state: 'deploying', connection: NEVER_ASKED }),
+    byoGcp('quiet-gcp', { ...FRESH, state: 'deploying', connection: NEVER_ASKED }),
+    byo('acme-dns-gone', {
+      ...FRESH,
+      state: 'deploying',
+      records: recordsFor('acme-dns-gone', 'nodes.acme.com', { certificate: 'missing' }),
+    }),
+    byo('state-gone', {
+      state: 'failed',
+      stateMessage: 'the delete stopped part way; delete it again to finish',
+      connection: { ...CONNECTED, allowDestroy: true },
     }),
     byo('evil-link', {
       ...FRESH,
@@ -329,6 +356,20 @@ const stepEvents = (count, stepTotal) =>
 const NO_BUILDS =
   'CodeBuild capacity in us-east-2: Cannot have more than 0 builds in queue for the account';
 
+const FAILED_UPDATE = {
+  command: 'upgrade',
+  state: 'failed',
+  queuedAt: at(-120 * MINUTE),
+  message: 'timed out waiting for din to become ready',
+};
+const queued = (command) => ({
+  command,
+  state: 'queued',
+  queuedAt: at(-10 * MINUTE),
+  startedAt: null,
+  endedAt: null,
+});
+
 const RUNS = {
   'acme-fleet': { state: 'running', events: stepEvents(6, 8) },
   'updating': {
@@ -355,6 +396,21 @@ const RUNS = {
   'acme-dns': {
     state: 'succeeded',
     events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
+  },
+  'acme-dns-gone': {
+    state: 'succeeded',
+    events: [...stepEvents(2, 2), { state: 'succeeded', time: at(-MINUTE) }],
+  },
+  'held-check': [queued('verify'), FAILED_UPDATE],
+  'held-gcp': [queued('upgrade'), FAILED_UPDATE],
+  'held-gone': [queued('verify'), FAILED_UPDATE],
+  'held-deploy': queued('create'),
+  'quiet-aws': queued('create'),
+  'quiet-gcp': queued('create'),
+  'state-gone': {
+    command: 'destroy',
+    state: 'failed',
+    message: `choose Remove from DIMO on the node's page, then delete the node by hand in the AWS console, region us-east-2. Nobody can do it for you: its saved state is gone from s3://${ACCOUNT}-dimo-pulumi-state/. Nothing was deleted now. What to delete: cluster dsn-state-gone, network, other buckets, keys, secrets, roles`,
   },
   'northwind': { state: 'succeeded' },
   'broken': [

@@ -645,6 +645,26 @@ export const ROUTES = [
     ready: "Connecting your node's DNS",
   },
   {
+    name: 'node-deploying-dns-gone',
+    path: '/nodes/acme-dns-gone',
+    ready: 'Waiting for your DNS records.',
+  },
+  {
+    name: 'node-deploying-held',
+    path: '/nodes/held-deploy',
+    ready: 'Waiting for you to update your connection',
+  },
+  {
+    name: 'node-deploying-quiet',
+    path: '/nodes/quiet-aws',
+    ready: "Your runner connected, but hasn't asked for the deploy yet.",
+  },
+  {
+    name: 'node-deploying-quiet-gcp',
+    path: '/nodes/quiet-gcp',
+    ready: 'If the script stopped with an error, run the same command again.',
+  },
+  {
     name: 'node-progress-unavailable',
     path: '/nodes/runs-down',
     ready: "The progress didn't load.",
@@ -723,7 +743,7 @@ export const ROUTES = [
   {
     name: 'node-long-names',
     path: '/nodes/northwind-logistics1',
-    ready: 'may stop answering',
+    ready: 'Still yours?',
   },
   {
     name: 'node-needs-update-aws',
@@ -738,6 +758,33 @@ export const ROUTES = [
     after: 'Allow DIMO to delete this node',
   },
   { name: 'node-failed', path: '/nodes/broken', ready: 'timed out waiting for din' },
+  {
+    name: 'node-failed-held',
+    path: '/nodes/held-check',
+    ready: 'Waiting for you to update your connection',
+  },
+  {
+    name: 'node-failed-held-gcp',
+    path: '/nodes/held-gcp',
+    ready: 'Waiting for you to update your connection',
+  },
+  {
+    name: 'node-failed-held-gone',
+    path: '/nodes/held-gone',
+    ready: 'Reconnect your runner',
+  },
+  {
+    name: 'node-failed-state-gone',
+    path: '/nodes/state-gone',
+    ready: "DIMO can't delete this node any more",
+  },
+  {
+    name: 'node-failed-state-gone-modal',
+    path: '/nodes/state-gone',
+    ready: "DIMO can't delete this node any more",
+    click: 'text="Remove from DIMO"',
+    after: 'Remove state-gone from DIMO?',
+  },
   {
     name: 'node-reconnect',
     path: '/nodes/gone',
