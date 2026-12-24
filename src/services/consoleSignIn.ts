@@ -190,7 +190,7 @@ export const signIntoDimo = async ({
   currentWalletValue,
 }: {
   account: ConsoleAccount;
-  credential: Pick<TurnkeyCredential, 'credentialBundle' | 'privateKey'>;
+  credential: Pick<TurnkeyCredential, 'credentialBundle' | 'privateKey' | 'session'>;
   existsOnDevConsole: boolean;
   currentWalletValue?: `0x${string}` | null;
 }) => {
@@ -228,6 +228,7 @@ export const signIntoDimo = async ({
         auth_login: email,
       },
       token.access_token,
+      credential.session,
     );
     if (!created.ok) throw new SignUpRefusedError(created.reason);
   }

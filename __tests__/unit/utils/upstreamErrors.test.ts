@@ -23,6 +23,16 @@ const build = (headers: unknown) =>
   );
 
 describe('upstreamErrors', () => {
+  it('drops the account session sent at sign-up', () => {
+    const session = { 'X-Account-Session': 's.s.s', 'Accept': 'a' };
+    const errors = [build(new AxiosHeaders(session)), build({ ...session })];
+    errors.forEach(stripRequestDetails);
+    for (const { config, response } of errors) {
+      expect(JSON.stringify([config, response?.config])).toContain('Accept');
+      expect(JSON.stringify([config, response?.config])).not.toContain('s.s.s');
+    }
+  });
+
   it('drops Authorization from AxiosHeaders and from plain headers', () => {
     const viaAxios = build(new AxiosHeaders({ Authorization: 'Bearer t', Accept: 'a' }));
     const viaPlain = build({ Authorization: 'Bearer t', Accept: 'a' });

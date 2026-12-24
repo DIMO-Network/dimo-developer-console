@@ -6,7 +6,7 @@ import { dimoDevAPIClient } from '@/services/dimoDevAPI';
 import { IUser } from '@/types/user';
 import { Data } from '@/utils/restClient';
 import { IAuth } from '@/types/auth';
-import { stripRequestDetails } from '@/utils/upstreamErrors';
+import { ACCOUNT_SESSION_HEADER, stripRequestDetails } from '@/utils/upstreamErrors';
 import type { SignUpResult } from './signUpResult';
 
 const codeOf = (error: AxiosError): string | undefined =>
@@ -32,15 +32,23 @@ export const completeUserData = async (
   }
 };
 
+// console-api reads the person's email from accounts before it answers, and
+// gives that up to 10 seconds.
+const SIGN_UP_TIMEOUT_MS = 15_000;
+
 // Never throws: the page needs to know why it was refused, and a thrown error
-// loses its status and code on the way to the browser.
+// loses its status and code on the way to the browser. `accountSession` (the
+// sign-in's Turnkey session JWT) proves the email to console-api.
 export const createNewUser = async (
   user: Partial<IAuth>,
-  token?: string,
+  token: string,
+  accountSession: string,
 ): Promise<SignUpResult> => {
   try {
-    const client = await dimoDevAPIClient(5000, token);
-    const { data } = await client.post<IUser>('/api/user', user);
+    const client = await dimoDevAPIClient(SIGN_UP_TIMEOUT_MS, token);
+    const { data } = await client.post<IUser>('/api/user', user, {
+      headers: { [ACCOUNT_SESSION_HEADER]: accountSession },
+    });
     return { ok: true, data };
   } catch (error) {
     if (error instanceof AxiosError) {
@@ -48,6 +56,7 @@ export const createNewUser = async (
         const code = codeOf(error);
         if (code === 'ACCOUNT_EXISTS') return { ok: false, reason: 'ACCOUNT_EXISTS' };
         if (code === 'EMAIL_TAKEN') return { ok: false, reason: 'EMAIL_TAKEN' };
+        if (code === 'EMAIL_NOT_PROVEN') return { ok: false, reason: 'EMAIL_NOT_PROVEN' };
       }
       if (!error.response) return { ok: false, reason: 'UNREACHABLE' };
     }

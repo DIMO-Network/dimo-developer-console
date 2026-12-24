@@ -341,6 +341,7 @@ describe('sign-in and sign-up on accounts v2', () => {
     expect(createNewUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'new@x.test', address: KERNEL }),
       'dimo-token',
+      ACCOUNT_JWT,
     );
     expect(saveToken).toHaveBeenCalledWith('dimo-token', expect.any(Number), ACCOUNT_JWT);
     expect(readSession()).toMatchObject({
@@ -478,6 +479,7 @@ describe('sign-in and sign-up on accounts v2', () => {
       expect(createNewUser).toHaveBeenCalledWith(
         expect.objectContaining({ email: 'race1@x.test', address: KERNEL }),
         'dimo-token',
+        ACCOUNT_JWT,
       );
       expect(saveToken).toHaveBeenCalledWith(
         'dimo-token',
@@ -779,6 +781,7 @@ describe('sign-in and sign-up on accounts v2', () => {
     expect(createNewUser).toHaveBeenCalledWith(
       expect.objectContaining({ email: 'pk2@x.test', address: KERNEL }),
       'dimo-token',
+      PASSKEY_JWT,
     );
   });
 
