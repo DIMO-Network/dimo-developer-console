@@ -111,8 +111,9 @@ describe('a refresh that fails', () => {
       times.push(Math.round((Date.now() - start) / 1000));
       return answer(times.length);
     });
-    renderHook(hook, { wrapper: setup().wrapper });
+    const { unmount } = renderHook(hook, { wrapper: setup().wrapper });
     await advance(ms);
+    unmount();
     return times;
   };
 
@@ -137,20 +138,33 @@ describe('a refresh that fails', () => {
     expect(new Set(gaps.slice(5))).toEqual(new Set([60]));
   });
 
-  it.each([
-    ['the session ended', 401],
-    ["the node isn't there", 404],
-  ])('ends when %s', async (_name, status) => {
-    for (const hook of [
-      () => useNode('acme-fleet'),
-      () => useNodes(),
-      () => useNodeRuns('acme-fleet'),
-      () => useNodeRun('acme-fleet', 'r1'),
-      () => useNodesAccess(),
-    ]) {
-      const times = await askedAt(hook, () => reply(status, {}), 5 * 60_000);
-      expect(times).toEqual([0]);
+  const HOOKS = [
+    () => useNode('acme-fleet'),
+    () => useNodes(),
+    () => useNodeRuns('acme-fleet'),
+    () => useNodeRun('acme-fleet', 'r1'),
+    () => useNodesAccess(),
+  ];
+
+  it("ends when the node isn't there", async () => {
+    for (const hook of HOOKS) {
+      expect(await askedAt(hook, () => reply(404, {}), 5 * 60_000)).toEqual([0]);
     }
+  });
+
+  // One can come while the session is fine; one that ended has a dialog above the page.
+  it('goes on once a minute after a 401, and at full pace once it works', async () => {
+    for (const hook of HOOKS) {
+      expect(await askedAt(hook, () => reply(401, {}), 200_000)).toEqual([
+        0, 60, 120, 180,
+      ]);
+    }
+    const times = await askedAt(
+      () => useNode('acme-fleet'),
+      (n) => (n === 2 ? reply(401, {}) : reply(200, { state: 'deploying' })),
+      76_000,
+    );
+    expect(times).toEqual([0, 5, 65, 70, 75]);
   });
 
   it('an unanswered request ends by itself', async () => {

@@ -32,20 +32,24 @@ const useReportSession = (error: Error | null) => {
 // since then is in a row.
 const failedBefore = new WeakMap<object, number>();
 
+const SIGNED_OUT_MS = 60_000;
+
 /**
  * A refetchInterval at the pace for the data, slower after each failure in a
- * row and back at once when it works. A session that ended or a node that isn't
- * there ends it: signing in again asks for everything anew.
+ * row and back at once when it works. A node that isn't there ends it. A 401 only
+ * slows it down: it can come while the session is fine, and the page says that it
+ * keeps trying. One that really ended has the sign-in dialog above the page.
  */
 const polling =
   <T>(paceOf: (data: T | undefined, failed: boolean) => number | false) =>
   (query: Query<T, Error>): number | false => {
     const { data, error, errorUpdateCount, status } = query.state;
     if (status === 'success') failedBefore.set(query, errorUpdateCount);
-    if (error && [401, 404].includes(asNodeError(error).status)) return false;
+    const failedWith = error && asNodeError(error).status;
+    if (failedWith === 404) return false;
     const failures = errorUpdateCount - (failedBefore.get(query) ?? 0);
     const ms = paceOf(data, failures > 0);
-    return ms && backoffMs(ms, failures);
+    return ms && (failedWith === 401 ? SIGNED_OUT_MS : backoffMs(ms, failures));
   };
 
 interface NodesAccess {
