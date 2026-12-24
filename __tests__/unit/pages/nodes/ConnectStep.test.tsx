@@ -283,6 +283,18 @@ describe('connect', () => {
     expect(writes()).toEqual([RETIRE]);
   });
 
+  it('says what limits DIMO in each cloud', () => {
+    const { unmount } = renderWithQuery(<ConnectStep node={pending()} mode="connect" />);
+    expect(screen.getByText(/which AWS calls a permission boundary/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Google Cloud has no/);
+    unmount();
+    renderWithQuery(<ConnectStep node={pendingGcp()} mode="connect" />);
+    expect(
+      screen.getByText(/Google Cloud has no permission boundaries.*project is the limit/),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/which AWS calls/);
+  });
+
   it('never mentions an external ID', () => {
     withLink(pending(), { awsQuickCreateURL: QUICK });
     expect(screen.queryByText(/external id/i)).toBeNull();

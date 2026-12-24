@@ -199,6 +199,7 @@
       "title": "What DIMO can and can't do",
       "manage": "DIMO creates, updates and deletes this node's parts through a role that exists only inside your account.",
       "boundary": "Every role it creates has a limit, which AWS calls a permission boundary. It blocks reading secrets and data that don't belong to the node.",
+      "boundaryGcp": "Google Cloud has no permission boundaries like those of AWS, so the project is the limit: keep nothing in it that doesn't belong to the node.",
       "noKeys": "DIMO has no keys to your account and can't sign in to it. The runner fetches jobs that DIMO has signed, and checks each one before it runs.",
       "consentAws": "DIMO can't delete the node until you allow it in your own account, with the stack's AllowDestroy setting.",
       "consentGcp": "DIMO can't delete the node until you allow it in your own project, by adding <code>-allow-destroy</code> to the setup command.",

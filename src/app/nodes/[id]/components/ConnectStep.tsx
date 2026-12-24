@@ -350,7 +350,7 @@ const WhatDimoCanDo: FC<{ cloud: Node['cloud'] }> = ({ cloud }) => {
     <NodeSection title={t('connect.can.title')}>
       <ul className="flex list-disc flex-col gap-2 pl-5 text-body-sm text-fg">
         <li>{t('connect.can.manage')}</li>
-        {cloud === 'aws' && <li>{t('connect.can.boundary')}</li>}
+        <li>{t(cloud === 'aws' ? 'connect.can.boundary' : 'connect.can.boundaryGcp')}</li>
         <li>{t('connect.can.noKeys')}</li>
         <li>
           {t.rich(

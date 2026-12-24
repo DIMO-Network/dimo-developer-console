@@ -199,6 +199,7 @@
       "title": "DIMO能做什么、不能做什么",
       "manage": "DIMO通过仅存在于您账号内的角色，创建、更新和删除此节点的各个部分。",
       "boundary": "它创建的每个角色都有一个限制，AWS称之为“权限边界”。它会阻止读取不属于该节点的机密和数据。",
+      "boundaryGcp": "Google Cloud没有AWS那样的“权限边界”，因此项目本身就是边界：请勿在其中存放不属于该节点的内容。",
       "noKeys": "DIMO不持有您账号的任何密钥，也无法登录。运行器会获取由DIMO签署的任务，并在运行前逐一检查。",
       "consentAws": "在您通过堆栈的AllowDestroy设置在自己的账号中允许之前，DIMO无法删除该节点。",
       "consentGcp": "在您通过为设置命令添加<code>-allow-destroy</code>在自己的项目中允许之前，DIMO无法删除该节点。",

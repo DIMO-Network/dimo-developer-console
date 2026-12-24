@@ -990,6 +990,7 @@
   "nodes.connect.can.title": "card, page or dialog title",
   "nodes.connect.can.manage": "point in the list of what DIMO can do in the customer's account; parameter and flag names stay as written",
   "nodes.connect.can.boundary": "point in the list of what DIMO can do in the customer's account; parameter and flag names stay as written",
+  "nodes.connect.can.boundaryGcp": "point in the list of what DIMO can do in the customer's Google Cloud project",
   "nodes.connect.can.noKeys": "point in the list of what DIMO can do in the customer's account; parameter and flag names stay as written",
   "nodes.connect.can.consentAws": "list item under \"What DIMO can and can't do\"",
   "nodes.connect.can.consentGcp": "list item under \"What DIMO can and can't do\"",

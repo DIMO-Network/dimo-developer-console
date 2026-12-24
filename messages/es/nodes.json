@@ -199,6 +199,7 @@
       "title": "Lo que DIMO puede y no puede hacer",
       "manage": "DIMO crea, actualiza y elimina las partes de este nodo con un rol que solo existe dentro de tu cuenta.",
       "boundary": "Cada rol que crea tiene un límite, que AWS llama límite de permisos. Impide leer secretos y datos que no pertenecen al nodo.",
+      "boundaryGcp": "Google Cloud no tiene límites de permisos como los de AWS, así que el límite es el proyecto: no guardes en él nada que no pertenezca al nodo.",
       "noKeys": "DIMO no tiene claves de tu cuenta y no puede iniciar sesión en ella. El ejecutor obtiene los trabajos que DIMO firma y verifica cada uno antes de ejecutarlo.",
       "consentAws": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propia cuenta, con el ajuste AllowDestroy de la pila.",
       "consentGcp": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propio proyecto, agregando <code>-allow-destroy</code> al comando de configuración.",
