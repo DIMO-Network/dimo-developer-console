@@ -196,6 +196,8 @@ describe('connect', () => {
     });
     expect(link('Open in Cloud Shell')).toHaveAttribute('href', shell('runner-v2'));
     expect(command()).toBe(`${GCP_BASE} -enrollment-token 't1'`);
+    // Session Replay leaves it out whole.
+    expect(document.querySelector('.copyable-row')).toHaveClass('sentry-block');
     expect(screen.getByText('gcloud auth login')).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -390,6 +392,50 @@ describe('update', () => {
     await screen.findByRole('link', { name: 'Open in Cloud Shell' });
     chooseBoth();
     expect(command()).toBe(BOTH);
+  });
+});
+
+// The owner is an administrator of their AWS account when they open one.
+describe('a stack-update link that node-control should not have sent', () => {
+  const EVIL = [
+    ['of another site', 'https://evil.io/#/stacks/update/template'],
+    [
+      'with another template',
+      updateStackUrl(NODE, { templateURL: 'https://evil.s3.amazonaws.com/x.yaml' }),
+    ],
+    ['for another stack', updateStackUrl(NODE, { stackId: 'dimo-node-other' })],
+    ['with a consent', updateStackUrl(NODE, { param_AllowDestroy: 'true' })],
+    ['that is the create one', QUICK],
+  ];
+  const answer = (connect: object) => mockApi({ [CONNECT]: { connect } });
+
+  it.each(EVIL)('is refused where the runner needs an update: %s', async (_, url) => {
+    answer({ awsStackUpdateURL: url });
+    renderWithQuery(
+      <ConnectStep node={byoNode({ state: 'needs-connection-update' })} mode="update" />,
+    );
+    expect(await screen.findByText(BAD_LINK)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it.each(EVIL)('is refused where the runner is gone: %s', async (_, url) => {
+    const node = byoNode({ state: 'disconnected' });
+    answer({ awsStackUpdateURL: url });
+    const { unmount } = renderWithQuery(<ConnectStep node={node} mode="reconnect" />);
+    click('Get a new connection link');
+    expect(await screen.findByText(BAD_LINK)).toBeInTheDocument();
+    expect(screen.queryByRole('link')).toBeNull();
+    unmount();
+
+    // With a good one beside it, only that one is offered.
+    answer({ awsStackUpdateURL: url, awsQuickCreateURL: QUICK });
+    renderWithQuery(<ConnectStep node={node} mode="reconnect" />);
+    click('Get a new connection link');
+    expect(await screen.findByRole('link', { name: 'Open AWS console' })).toHaveAttribute(
+      'href',
+      QUICK,
+    );
+    expect(screen.queryByRole('button', { name: 'Yes, update it' })).toBeNull();
   });
 });
 

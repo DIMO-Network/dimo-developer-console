@@ -125,6 +125,7 @@ describe('delete', () => {
     const { sent, writes } = show(byoNode(), { [JOBS]: {} });
     fireEvent.click(button('Delete node')!);
     expect(screen.getByRole('dialog')).toHaveTextContent('Delete acme-fleet?');
+    expect(screen.getByRole('dialog')).toHaveTextContent(en.delete.byoAws);
     expect(writes()).toEqual([]);
     confirm();
     await waitFor(() => expect(sent(JOBS)).toEqual([{ command: 'destroy' }]));
