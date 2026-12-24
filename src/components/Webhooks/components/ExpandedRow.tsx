@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { Webhook } from '@/types/webhook';
 import React from 'react';
 import '../Webhooks.css';
@@ -18,13 +19,31 @@ export const ExpandedRow = ({
   clientId: string;
   colSpan: number;
 }) => {
+  const t = useTranslations('common');
   const { status, handleChangeStatus } = useToggleStatus(webhook, clientId);
   const handleDeletePress = useHandleDeletePress();
 
   return (
-    <tr className="expanded-row bg-background border-t-0">
+    <tr className="expanded-row bg-sheet border-t-0">
       <td colSpan={colSpan} className={'px-4 pb-4 pt-3 cell-bottom-border'}>
-        <div className="expanded-content space-y-4">
+        {/*
+          md:pt-4: Tailwind 3's space-y put a gap above the URL even with the meta list
+          hidden on desktop. Tailwind 4's puts it below the hidden list, where it's lost.
+        */}
+        <div className="expanded-content space-y-4 md:pt-4">
+          <dl className="grid grid-cols-3 gap-3 md:hidden">
+            <MetaItem
+              label={t('webhooks.details.displayName')}
+              value={webhook.displayName || '-'}
+            />
+            <MetaItem label={t('webhooks.details.service')} value={webhook.service} />
+            <MetaItem
+              label={t('webhooks.details.cooldown')}
+              value={t('webhooks.details.cooldownSeconds', {
+                seconds: webhook.coolDownPeriod,
+              })}
+            />
+          </dl>
           <WebhookUrlDisplay url={webhook.targetURL} />
           <Actions
             onDelete={handleDeletePress}
@@ -59,3 +78,10 @@ const Actions = ({
     </div>
   );
 };
+
+const MetaItem = ({ label, value }: { label: string; value: React.ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-0.5">
+    <dt className="text-label text-muted">{label}</dt>
+    <dd className="wrap-break-word text-body-sm text-fg">{value}</dd>
+  </div>
+);

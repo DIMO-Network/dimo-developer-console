@@ -1,3 +1,5 @@
+@reference '../../app/globals.css';
+
 .error-message {
-  @apply text-red-500 text-xs;
+  @apply text-label text-negative;
 }

@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios';
 import { dimoDevAPIClient } from '@/services/dimoDevAPI';
+import type { IWorkspace } from '@/types/workspace';
 
 export interface BrandView {
   id: string;
@@ -8,10 +9,16 @@ export interface BrandView {
   iconCid: string | null;
   logoUrl: string | null;
   iconUrl: string | null;
-  /** 7-char hex (#RRGGBB) or null. Drives SDK button + popup CTA color. */
+  /** 7-char hex (#RRGGBB) or null. Colors the SDK button and the sign-in window's main buttons. */
   primaryColor: string | null;
   isDefault: boolean;
   updatedAt: string | null;
+}
+
+/** A license's workspace (null when this caller sees none) and its brands. */
+export interface LicenseBrands {
+  workspace: IWorkspace | null;
+  brands: BrandView[];
 }
 
 export interface BrandPatch {

@@ -1,7 +1,7 @@
-import { useGlobalAccount } from '@/hooks';
-import { useQuery } from '@apollo/client';
+import { useIdentityQuery } from '@/hooks/useIdentityQuery';
 import { DeveloperLicenseForWebhook, LocalDeveloperLicense } from '@/types/webhook';
 import { gql } from '@/gql';
+import { useTeam } from '@/hooks/useTeam';
 
 export const DEVELOPER_LICENSES_FOR_WEBHOOKS = gql(`
   query GetDeveloperLicensesForWebhooks($owner: Address!) {
@@ -9,9 +9,16 @@ export const DEVELOPER_LICENSES_FOR_WEBHOOKS = gql(`
       nodes {
         alias
         clientId
+        tokenId
+        owner
         redirectURIs(first:100) {
           nodes {
             uri
+          }
+        }
+        signers(first:100) {
+          nodes {
+            address
           }
         }
       }
@@ -19,11 +26,12 @@ export const DEVELOPER_LICENSES_FOR_WEBHOOKS = gql(`
   }
 `);
 
+// The active team's licenses (its owner's wallet), usable for a developer JWT.
 export const useValidDeveloperLicenses = () => {
-  const { currentUser } = useGlobalAccount();
-  const { data, ...rest } = useQuery(DEVELOPER_LICENSES_FOR_WEBHOOKS, {
-    variables: { owner: currentUser?.smartContractAddress ?? '' },
-    skip: !currentUser?.smartContractAddress,
+  const { ownerAddress } = useTeam();
+  const { data, loading, ...rest } = useIdentityQuery(DEVELOPER_LICENSES_FOR_WEBHOOKS, {
+    variables: { owner: ownerAddress ?? '' },
+    skip: !ownerAddress,
   });
 
   const isValid = (devLicense: DeveloperLicenseForWebhook) => {
@@ -33,9 +41,14 @@ export const useValidDeveloperLicenses = () => {
   const convertLicense = (devLicense: DeveloperLicenseForWebhook) => {
     return new LocalDeveloperLicense(devLicense);
   };
+  const licenses = data?.developerLicenses.nodes ?? [];
   return {
-    developerLicenses:
-      data?.developerLicenses.nodes.filter(isValid).map(convertLicense) ?? [],
+    developerLicenses: licenses.filter(isValid).map(convertLicense),
+    allLicenses: licenses,
+    // A new license has no redirect URI, and without one no developer JWT.
+    hasLicenseWithoutRedirectUri: licenses.some((license) => !isValid(license)),
+    // A skipped query is "not loading"; until the team owner is known it is.
+    loading: loading || !ownerAddress,
     ...rest,
   };
 };

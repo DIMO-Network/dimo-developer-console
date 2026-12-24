@@ -6,14 +6,17 @@ import { Label } from '@/components/Label';
 import { Button } from '@/components/Button';
 import { TextError } from '@/components/TextError';
 import { captureException } from '@sentry/nextjs';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
 import { toast } from 'sonner';
-import { generateP256KeyPair } from '@turnkey/crypto';
-import { EmbeddedKey, saveToLocalStorage } from '@/utils/localStorage';
-import { emailRecovery } from '@/actions/user';
-import { gtSuper } from '@/utils/font';
+import { requestCode } from '@/services/emailCodeSession';
 import { isEmpty } from 'lodash';
 import { useRouter } from 'next/navigation';
 import { IPasskeyRecoveryState } from '@/types/auth';
+import { useTranslations } from 'next-intl';
+import { useRecoveryFlow } from './RecoveryFlowContext';
 
 interface EmailRecoveryFormInputs {
   email: string;
@@ -24,8 +27,12 @@ interface IProps {
 }
 
 export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
+  const t = useTranslations('email-recovery');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const { updateRecovery } = useRecoveryFlow();
+  const codeErrorMessage = useEmailCodeErrorMessage();
   const {
     register,
     handleSubmit,
@@ -39,18 +46,16 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
     try {
       if (!email) return;
       setIsLoading(true);
-      const key = generateP256KeyPair();
-      const targetPublicKey = key.publicKeyUncompressed;
-      saveToLocalStorage(EmbeddedKey, key.privateKey);
-      const success = await emailRecovery(email, targetPublicKey);
-      if (success) {
-        onNext('email-form', {
-          email: email,
-        });
-      }
+      // A 6-digit code, which opens a session of the account's own (RecoveryCode).
+      const codeHandle = await requestCode(email);
+      updateRecovery({ email, codeHandle, credential: null });
+      onNext('email-form', {
+        email: email,
+      });
     } catch (error) {
-      toast.error('Something went wrong while sending the email');
-      captureException(error);
+      // Too many tries is accounts answering as designed: not reported.
+      if (isReportableCodeError(error)) captureException(error);
+      toast.error(codeErrorMessage(error) ?? t('form.sendFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -59,37 +64,38 @@ export const EmailRecoveryForm: FC<IProps> = ({ onNext }) => {
   return (
     <div className="email-recovery__form">
       <div className="email-recovery__header">
-        <p className={gtSuper.className}>Reset Passkeys</p>
+        <p className="text-title text-ink">{t('form.title')}</p>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="email-recovery__input">
-        <p>Your old passkeys will not longer work after the reset is complete</p>
-        <Label htmlFor="email" className="text-xs text-medium">
-          Email
+        <p className="text-body-sm text-muted">{t('form.warning')}</p>
+        <Label htmlFor="email">
+          {t('form.emailLabel')}
           <TextField
             type="text"
-            placeholder="email@address.com"
+            placeholder={t('form.emailPlaceholder')}
             {...register('email', {
               required: true,
             })}
             role="email-input"
           />
         </Label>
-        {errors.email && <TextError errorMessage="This field is required" />}
+        {errors.email && <TextError errorMessage={tCommon('validation.required')} />}
         <Button
+          variant="brand"
           type="submit"
           disabled={isEmpty(email)}
           loading={isLoading}
           role="continue-button"
         >
-          Continue
+          {tCommon('actions.continue')}
         </Button>
         <Button
           type="button"
-          className="primary-outline"
+          variant="secondary"
           role="cancel-button"
           onClick={() => router.back()}
         >
-          Cancel
+          {tCommon('actions.cancel')}
         </Button>
       </form>
     </div>

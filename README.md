@@ -71,9 +71,9 @@ cd dimo-developer-console
 - Create a `.env.local` file in the root directory of the project and add the follwing environment variables:
 
 ```bash
-TURNKEY_ORGANIZATION_ID=<YOUR_SECRET>
-TURNKEY_API_PRIVATE_KEY=<YOUR_SECRET>
-TURNKEY_API_PUBLIC_KEY=<YOUR_SECRET>
+# DIMO's parent Turnkey organization: passkey sign-in stamps against it.
+# Without it the console offers no passkey sign-in.
+NEXT_PUBLIC_TURNKEY_ORGANIZATION_ID=<PARENT_ORG_ID>
 TURNKEY_API_BASE_URL="https://api.turnkey.com"
 
 ZERODEV_PROJECT_ID=<YOUR_SECRET>
@@ -91,9 +91,33 @@ RPC_URL=<YOUR_RPC>
 NEXT_PUBLIC_TURNKEY_API_BASE_URL="https://api.turnkey.com"
 NEXT_PUBLIC_RPID="localhost"
 NEXT_PUBLIC_GA_API=<YOUR_ACCOUNTS_API_URL>
+
+# Vehicle templates. Both are server-only -- no NEXT_PUBLIC_ prefix, ever.
+DEFINITIONS_WRITE_TOKEN=<WRITE_TOKEN_FOR_DEFINITIONS_WORKER>
+DIMO_CURATOR_ADDRESSES=<COMMA_SEPARATED_0X_ADDRESSES>
+
+# The template editor is off unless this is "true" (read at build time). While
+# off, the Templates menu item is greyed out, /templates shows a notice and the
+# /api/templates routes answer 404.
+NEXT_PUBLIC_TEMPLATE_EDITOR_ENABLED="true"
+
+# Team members' data access (read at build time; only "true" turns it on).
+# While off, owners can't grant data access, the Team page hides the Data access
+# column and members don't get Vehicles. Invites, teams, leaving and the API-key
+# registry work either way. Turn it on per environment only after the platform
+# signer check runs in enforce mode there (docs/superpowers/plans/2026-10-02-console-teams.md, Rollout 5).
+NEXT_PUBLIC_TEAM_DATA_ACCESS_ENABLED="false"
 ```
 
 Make sure that the `NEXT_PUBLIC_GA_API` maps to your [Accounts API](https://github.com/DIMO-Network/accounts/tree/main) deployment URL.
+
+`DEFINITIONS_WRITE_TOKEN` is the bearer token for `PUT /t/:id` on
+[definitions-worker](https://github.com/DIMO-Network/definitions-worker). It is
+read only by `src/services/definitions.ts`, which throws if it is ever evaluated
+in a browser — the token must never reach a client bundle.
+`DIMO_CURATOR_ADDRESSES` lists the addresses allowed to set
+`hardwareTemplateId`, which decides what hardware ships and is never open to
+contributors.
 
 3. Install the dependencies:
 
@@ -152,6 +176,7 @@ This project is built with Next.js, which requires specific folder structures an
 A brief description of the main folders and files in the project:
 
 - `./src/app`: Contains all the application pages and API routes using the new App Router in Next.js.
+  - Vehicles (`/vehicles`): per-license vehicle list and a vehicle page with data health, signals, raw cloud events, trips, owner documents and sharing. Reads go through `/api/data/telemetry` and `/api/data/fetch`, which exchange the stored developer JWT for an asset-scoped token; no new env vars.
 - `./src/config`: Configuration files
   - `default` is mainly used for the development environment and default values in `staging` and `prod`
   - `preview` is mainly used for changing variable values in the staging environment.

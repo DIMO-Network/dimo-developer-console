@@ -1,4 +1,5 @@
 import { type FC } from 'react';
+import { useTranslations } from 'next-intl';
 
 import * as Sentry from '@sentry/nextjs';
 
@@ -11,7 +12,7 @@ import { toast } from 'sonner';
 import { Title } from '@/components/Title';
 
 import './SupportFormModal.css';
-import { useGlobalAccount } from '@/hooks';
+import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 
 interface SupportFormModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface SupportFormModalProps {
 }
 
 export const SupportFormModal: FC<SupportFormModalProps> = ({ isOpen, setIsOpen }) => {
+  const t = useTranslations('settings.supportModal');
   const { currentUser } = useGlobalAccount();
 
   const handleSubmit = async (data: IDevSupportForm) => {
@@ -34,11 +36,11 @@ export const SupportFormModal: FC<SupportFormModalProps> = ({ isOpen, setIsOpen 
       };
       await handleSupportRequest(supportRequest);
       setIsOpen(false);
-      toast.success('Support request submitted successfully. We will be in touch soon.');
+      toast.success(t('success'));
     } catch (error) {
       console.error('Failed to submit support request:', error);
       Sentry.captureException(error);
-      toast.error('Failed to submit support request');
+      toast.error(t('failure'));
     }
   };
 
@@ -50,12 +52,10 @@ export const SupportFormModal: FC<SupportFormModalProps> = ({ isOpen, setIsOpen 
     <Modal isOpen={isOpen} setIsOpen={setIsOpen} className="support-form-modal">
       <div className="support-form-content">
         <div className="support-form-header">
-          <Title className="title" component="h3">
-            Contact Developer Support
+          <Title className="text-panel-title" component="h3">
+            {t('title')}
           </Title>
-          <p className="description">
-            Get in touch with our team to answer your questions.
-          </p>
+          <p className="description">{t('description')}</p>
         </div>
         <DevSupportForm onSubmit={handleSubmit} onCancel={onCancel} />
       </div>

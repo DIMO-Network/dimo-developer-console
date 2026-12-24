@@ -1,5 +1,6 @@
 'use client';
 import { FC, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Modal } from '@/components/Modal';
 import { Button } from '@/components/Button';
 import { BeakerIcon } from '@heroicons/react/24/outline';
@@ -10,17 +11,19 @@ interface Props {
 }
 
 export const VehicleSimulatorModal: FC<Props> = ({ clientId }) => {
+  const t = useTranslations('app');
   const [isOpen, setIsOpen] = useState(false);
 
   return (
     <>
       <Button
         type="button"
-        className="table-action-button with-icon px-4"
+        variant="secondary"
+        className="px-4"
         onClick={() => setIsOpen(true)}
       >
         <BeakerIcon className="h-4 w-4" />
-        Vehicle Simulator
+        {t('simulator.open')}
       </Button>
       <Modal isOpen={isOpen} setIsOpen={setIsOpen}>
         <VehicleSimulator clientId={clientId} />

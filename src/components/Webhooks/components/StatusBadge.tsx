@@ -1,31 +1,28 @@
+import { useTranslations } from 'next-intl';
 import { FC } from 'react';
 import { capitalize } from 'lodash';
-import classNames from 'classnames';
+
+import { StatusChip, type StatusTone } from '@/components/StatusChip';
 
 interface Props {
   status: string;
 }
 
 export const StatusBadge: FC<Props> = ({ status }) => {
-  const getBackgroundColor = () => {
+  const t = useTranslations('common');
+  const getTone = (): StatusTone => {
     switch (status.toLowerCase()) {
       case 'enabled':
-        return 'bg-feedback-success';
+        return 'live';
       case 'failed':
-        return 'bg-feedback-error';
+        return 'error';
       case 'disabled':
       default:
-        return 'bg-cta-default';
+        return 'off';
     }
   };
-  return (
-    <div
-      className={classNames(
-        'w-fit py-0.5 px-2 rounded-full text-white',
-        getBackgroundColor(),
-      )}
-    >
-      {capitalize(status)}
-    </div>
-  );
+
+  const known = ['enabled', 'disabled', 'failed'].includes(status.toLowerCase());
+  const label = known ? t(`webhooks.status.${status.toLowerCase()}`) : capitalize(status);
+  return <StatusChip tone={getTone()}>{label}</StatusChip>;
 };

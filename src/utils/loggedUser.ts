@@ -1,4 +1,3 @@
-import { isCollaborator } from './user';
 import { ISubOrganization } from '@/types/wallet';
 import { IUser } from '@/types/user';
 
@@ -7,7 +6,7 @@ export class LoggedUser {
   private _user: IUser | null = null;
   private _subOrganization: ISubOrganization | null = null;
 
-  constructor(user: IUser, turnkeyData: ISubOrganization) {
+  constructor(user: IUser, turnkeyData: ISubOrganization | null) {
     this._user = user;
     this._subOrganization = turnkeyData;
   }
@@ -33,7 +32,6 @@ export class LoggedUser {
   }
 
   get isGlobalAccountUser(): boolean {
-    if (isCollaborator(this._user?.role ?? '')) return true;
     return Boolean(this._subOrganization?.subOrganizationId);
   }
 

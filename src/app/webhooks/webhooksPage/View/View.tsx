@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useValidDeveloperLicenses } from '@/components/Webhooks/hooks/useValidDeveloperLicenses';
 import { DevLicenseSelector } from '@/components/Webhooks/components/DeveloperLicenseSelector';
 import { Header } from '@/app/webhooks/webhooksPage/Header';
@@ -9,9 +11,11 @@ import { QueryPageWrapper } from '@/components/QueryPageWrapper';
 import { LocalDeveloperLicense } from '@/types/webhook';
 
 const MainComponent = () => {
+  const t = useTranslations('webhooks');
   const [selectedDeveloperLicense, setSelectedDeveloperLicense] =
     useState<LocalDeveloperLicense>();
-  const { developerLicenses, loading } = useValidDeveloperLicenses();
+  const { developerLicenses, hasLicenseWithoutRedirectUri, loading } =
+    useValidDeveloperLicenses();
   const { refetch, isAuthenticatedAsDev } = useGetDevJwts(
     selectedDeveloperLicense?.clientId,
   );
@@ -21,6 +25,23 @@ const MainComponent = () => {
       setSelectedDeveloperLicense(developerLicenses[0]);
     }
   }, [loading, developerLicenses, selectedDeveloperLicense]);
+
+  // A webhook needs a developer JWT, and a license makes one only once it has a
+  // redirect URI: say so instead of showing an empty selector.
+  if (!loading && developerLicenses.length === 0) {
+    return (
+      <div className="flex flex-col gap-2">
+        <p className="text-body text-fg">
+          {hasLicenseWithoutRedirectUri
+            ? t('page.addRedirectUri')
+            : t('page.createLicense')}
+        </p>
+        <Link href="/licenses" className="text-body-sm text-ink underline">
+          {t('page.goToLicenses')}
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -33,17 +54,14 @@ const MainComponent = () => {
         (isAuthenticatedAsDev ? (
           <WebhooksTableSection clientId={selectedDeveloperLicense.clientId} />
         ) : (
-          <GenerateDevJWTSection
-            clientId={selectedDeveloperLicense.clientId}
-            redirectUri={selectedDeveloperLicense.firstRedirectURI}
-            onSuccess={refetch}
-          />
+          <GenerateDevJWTSection license={selectedDeveloperLicense} onSuccess={refetch} />
         ))}
     </>
   );
 };
 
 export const WebhooksPage = () => {
+  const t = useTranslations('webhooks');
   const { loading, error } = useValidDeveloperLicenses();
   return (
     <div className="flex flex-col gap-6">
@@ -51,7 +69,7 @@ export const WebhooksPage = () => {
       <QueryPageWrapper
         loading={loading}
         error={error}
-        customErrorMessage={'There was a problem fetching your Developer Licenses'}
+        customErrorMessage={t('page.fetchLicensesError')}
       >
         <MainComponent />
       </QueryPageWrapper>

@@ -1,3 +1,13 @@
-import { AuthorizedLayout } from '@/layouts/AuthorizedLayout';
+import type { ReactNode } from 'react';
+import { authorizedRouteLayout } from '@/layouts/AuthorizedLayout/AuthorizedRouteLayout';
+import { OwnerOnly } from '@/components/OwnerOnly';
 
-export default AuthorizedLayout;
+const SectionLayout = authorizedRouteLayout('/connections');
+
+export default function ConnectionsLayout({ children }: { children: ReactNode }) {
+  return (
+    <SectionLayout>
+      <OwnerOnly feature="connections">{children}</OwnerOnly>
+    </SectionLayout>
+  );
+}

@@ -1,14 +1,14 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { FC, useContext, useEffect, useState } from 'react';
-import { useGlobalAccount } from '@/hooks';
-import { isCollaborator, isOwner } from '@/utils/user';
-import { formatToCurrency } from '@/utils/formatBalance';
+import { useFormatter, useTranslations } from 'next-intl';
+import { FC, useContext } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useGlobalAccount } from '@/hooks/useGlobalAccount';
+import { useTeam } from '@/hooks/useTeam';
 import * as Sentry from '@sentry/nextjs';
 import { PlusIcon, WalletIcon } from '@/components/Icons';
 import { Button } from '@/components/Button';
 import { AccountInfoButton } from '@/components/AccountInfoButton';
 import { CreditsContext } from '@/context/creditsContext';
-import { cn } from '@/lib/utils';
 import './CreditsWidget.css';
 
 interface ICreditsWidgetProps {
@@ -18,47 +18,56 @@ interface ICreditsWidgetProps {
 const DCX_IN_USD = 0.001;
 
 export const CreditsWidget: FC<ICreditsWidgetProps> = ({ variant = 'small' }) => {
-  const [dcxBalance, setDcxBalance] = useState<string>('$0.00');
+  const t = useTranslations('common');
+  const format = useFormatter();
   const { currentUser, getCurrentDcxBalance } = useGlobalAccount();
+  const { isMember } = useTeam();
   const { setIsOpen: _setIsOpen } = useContext(CreditsContext);
 
-  const loadAndFormatDcxBalance = async () => {
-    try {
-      if (isCollaborator(currentUser?.role ?? '')) return;
-      const balance = await getCurrentDcxBalance();
-      setDcxBalance(formatToCurrency(balance * DCX_IN_USD));
-    } catch (error: unknown) {
-      Sentry.captureException(error);
-      console.error(error);
-    }
-  };
-
-  // const handleBuyCredits = () => {
-  //   if (isOwner(currentUser?.role ?? '')) {
-  //     setIsOpen(true);
-  //   }
-  // };
-
-  useEffect(() => {
-    if (!currentUser) return;
-    void loadAndFormatDcxBalance();
-  }, [currentUser]);
+  // Cached by account so the header keeps showing the balance when a section
+  // change remounts it, instead of flashing $0.00 while it reads the chain again.
+  const { data: balance } = useQuery({
+    queryKey: ['dcx-balance', currentUser?.smartContractAddress],
+    queryFn: async () => {
+      try {
+        return await getCurrentDcxBalance();
+      } catch (error: unknown) {
+        Sentry.captureException(error);
+        console.error(error);
+        throw error;
+      }
+    },
+    enabled: Boolean(currentUser) && !isMember,
+    staleTime: 30_000,
+  });
+  const usdBalance = (balance ?? 0) * DCX_IN_USD;
+  const cents = { minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
 
   if (variant === 'large') {
     return (
       <div className="credits-large">
         <div className="flex flex-col gap-10">
-          <div className="flex flex-col gap-4">
-            <WalletIcon className="w-4 h-4 text-primary" />
-            <div className="flex flex-col">
-              <div className="flex flex-row gap-2.5 items-center">
-                <p className="text-4xl font-medium text-foreground">{dcxBalance}</p>
+          {!isMember && (
+            <div className="flex flex-col gap-4">
+              <WalletIcon className="w-4 h-4 text-muted" />
+              <div className="flex flex-col">
+                <div className="flex flex-row gap-2.5 items-center">
+                  <p className="text-metric text-ink">
+                    {format.number(usdBalance, {
+                      style: 'currency',
+                      currency: 'USD',
+                      ...cents,
+                    })}
+                  </p>
+                </div>
+                <p className="text-label text-muted">
+                  {t('creditsWidget.currentBalance')}
+                </p>
               </div>
-              <p className="text-muted-foreground text-xs">Current Balance</p>
             </div>
-          </div>
+          )}
           <div className="flex flex-1 flex-col w-full gap-2">
-            {/* <Button className="dark w-full" onClick={handleBuyCredits}>
+            {/* <Button variant="secondary" className="w-full" onClick={handleBuyCredits}>
               Buy Credits
             </Button> */}
             <AccountInfoButton variant="button" />
@@ -68,28 +77,15 @@ export const CreditsWidget: FC<ICreditsWidgetProps> = ({ variant = 'small' }) =>
     );
   }
 
+  if (isMember) return null;
+
   return (
     <div
       role="credits-display"
-      className={cn(
-        'flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10',
-        'px-3 py-1 text-sm font-semibold text-muted-foreground',
-      )}
+      className="flex items-center gap-1.5 rounded-full bg-control px-3 py-1"
     >
-      <span className="text-primary text-xs">$</span>
-      <span className="text-muted-foreground">{dcxBalance.replace('$', '')}</span>
-      {/* {isOwner(currentUser?.role ?? '') && (
-        <button
-          type="button"
-          title="Add Credits"
-          aria-label="Add Credits"
-          className="ml-0.5 w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center hover:bg-primary/30 transition-colors"
-          onClick={handleBuyCredits}
-          role="add-credits"
-        >
-          <PlusIcon className="h-3 w-3 text-primary" />
-        </button>
-      )} */}
+      <span className="text-label text-muted">$</span>
+      <span className="text-card-title text-ink">{format.number(usdBalance, cents)}</span>
     </div>
   );
 };

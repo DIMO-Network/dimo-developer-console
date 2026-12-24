@@ -1,8 +1,8 @@
 'use client';
 import { getSessionTurnkeyClient } from '@/services/turnkey';
-import { useGlobalAccount } from '@/hooks';
+import { useGlobalAccount } from './useGlobalAccount';
 import { saveDevJwt } from '@/utils/devJwt';
-import { getDeveloperJwt } from '@/services/dimoDev';
+import { getDeveloperJwt } from '@/services/developerJwt';
 import { decryptExportBundle, generateP256KeyPair } from '@turnkey/crypto';
 
 export const useDimoAuth = () => {
@@ -71,6 +71,18 @@ export const useDimoAuth = () => {
       hasPrivateKey: true,
       privateKeyAddress: privateKey.addresses![0].address! as `0x${string}`,
     };
+  };
+
+  // Read-only: never creates a key and never signs, so it is safe on open.
+  const findConsoleKeyAddress = async (): Promise<`0x${string}` | null> => {
+    const currentSession = await validateCurrentSession();
+    if (!currentSession) return null;
+    const client = getSessionTurnkeyClient();
+    if (!client) return null;
+    const { privateKeys } = await client.getPrivateKeys({
+      organizationId: currentSession.subOrganizationId,
+    });
+    return (privateKeys[0]?.addresses?.[0]?.address as `0x${string}` | undefined) ?? null;
   };
 
   const getPrivateKeyId = async ({
@@ -173,6 +185,7 @@ export const useDimoAuth = () => {
   return {
     getGlobalAccountDeveloperJwt,
     hasGlobalAccountPrivateKey,
+    findConsoleKeyAddress,
   };
 };
 

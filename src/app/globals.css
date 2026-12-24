@@ -1,86 +1,319 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-inherit: inherit;
+  --color-canvas: rgb(var(--canvas));
+  --color-sheet: rgb(var(--sheet));
+
+  --color-card: rgb(var(--card));
+  --color-card-foreground: rgb(var(--fg));
+
+  --color-control: rgb(var(--control));
+  --color-highest: rgb(var(--highest));
+  --color-bright: rgb(var(--bright));
+  --color-overlay: rgb(var(--overlay));
+  --color-outline: rgb(var(--outline));
+  --color-outline-strong: rgb(var(--outline-strong));
+  --color-canvas-divider: rgb(var(--canvas-divider));
+  --color-control-border: rgb(var(--control-border));
+  --color-control-border-hover: rgb(var(--control-border-hover));
+  --color-focus-ring: rgb(var(--focus-ring));
+  --color-sheet-border: var(--sheet-border);
+  --color-ink: rgb(var(--ink));
+  --color-fg: rgb(var(--fg));
+
+  --color-muted: rgb(var(--muted));
+  --color-muted-foreground: rgb(var(--muted));
+
+  --color-accent: rgb(var(--accent));
+  --color-accent-foreground: rgb(var(--on-accent));
+  --color-accent-ink: rgb(var(--accent-ink));
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-strong: var(--accent-soft-strong);
+
+  --color-on-accent: rgb(var(--on-accent));
+  --color-selected-bg: rgb(var(--selected-bg));
+  --color-selected-fg: rgb(var(--selected-fg));
+  --color-btn-primary: rgb(var(--btn-primary));
+  --color-btn-primary-fg: rgb(var(--btn-primary-fg));
+  --color-btn-primary-hover: rgb(var(--btn-primary-hover));
+  --color-sky: rgb(var(--sky));
+  --color-positive: rgb(var(--positive));
+  --color-warning: rgb(var(--warning));
+  --color-negative: rgb(var(--negative));
+  --color-negative-soft: rgb(var(--negative-soft));
+  --color-favorite: rgb(var(--favorite));
+  --color-chart-1: rgb(var(--chart-1));
+  --color-chart-2: rgb(var(--chart-2));
+  --color-chart-3: rgb(var(--chart-3));
+  --color-chart-4: rgb(var(--chart-4));
+  --color-chart-5: rgb(var(--chart-5));
+  --color-chart-6: rgb(var(--chart-6));
+  --color-nav-hover: var(--nav-hover);
+  --color-nav-active: rgb(var(--nav-active));
+  --color-scrim: var(--scrim);
+  --color-background: rgb(var(--sheet));
+  --color-foreground: rgb(var(--fg));
+
+  --color-popover: rgb(var(--overlay));
+  --color-popover-foreground: rgb(var(--fg));
+
+  --color-sidebar: rgb(var(--canvas));
+  --color-border: rgb(var(--outline));
+  --color-input: rgb(var(--control-border));
+  --color-ring: rgb(var(--focus-ring));
+
+  --color-destructive: rgb(var(--negative));
+  --color-destructive-foreground: rgb(var(--fg));
+
+  --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
+  --background-image-gradient-conic: conic-gradient(
+    from 180deg at 50% 50%,
+    var(--tw-gradient-stops)
+  );
+  --background-image-brand-gradient: var(--brand-gradient);
+  --background-image-brand-glow: var(--brand-glow);
+  --background-image-progress-fill: var(--progress-fill);
+
+  --shadow-float: var(--shadow-float);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-selected: inset 3px 0 0 rgb(var(--ink));
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-chip: 6px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.01em;
+  --text-title--font-weight: 600;
+  --text-card-title: 15px;
+  --text-card-title--line-height: 22px;
+  --text-card-title--font-weight: 600;
+  --text-panel-title: 17px;
+  --text-panel-title--line-height: 24px;
+  --text-panel-title--font-weight: 600;
+  --text-metric: 40px;
+  --text-metric--line-height: 44px;
+  --text-metric--letter-spacing: -0.03em;
+  --text-metric--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
+  --text-label--font-weight: 500;
+  --text-code: 13px;
+  --text-code--line-height: 20px;
+
+  --font-sans: var(--font-dimo), system-ui, -apple-system, Segoe UI, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+  No border-color rule is needed for v3 parity: v3 defaulted borders to
+  gray-200, which the locked palette doesn't have, so they were already
+  currentcolor, as they are in v4.
+*/
 @layer base {
-  :root {
-    --background: 180 33% 96%;
-    --foreground: 180 71% 13%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 180 71% 13%;
-
-    --sidebar: 0 0% 100%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 180 71% 13%;
-
-    --primary: 178 66% 40%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 180 33% 93%;
-    --secondary-foreground: 180 71% 13%;
-
-    --muted: 180 33% 93%;
-    --muted-foreground: 178 78% 23%;
-
-    --accent: 180 33% 93%;
-    --accent-foreground: 180 71% 13%;
-
-    --destructive: 0 78% 42%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 177 51% 80%;
-    --input: 177 51% 80%;
-    --ring: 178 66% 40%;
-
-    --radius: 0.625rem;
+  /*
+    v4's preflight zeroes padding on every element; v3's left table cells the
+    browser's 1px. Cells that set their own padding still override this.
+  */
+  th,
+  td {
+    padding: 1px;
   }
 
-  .dark {
-    --background: 180 32% 3%;
-    --foreground: 177 65% 88%;
-
-    --card: 180 30% 9%;
-    --card-foreground: 177 65% 88%;
-
-    --sidebar: 180 35% 6%;
-
-    --popover: 180 30% 9%;
-    --popover-foreground: 177 65% 88%;
-
-    --primary: 178 66% 40%;
-    --primary-foreground: 0 0% 0%;
-
-    --secondary: 180 30% 12%;
-    --secondary-foreground: 177 60% 64%;
-
-    --muted: 180 22% 30%;
-    --muted-foreground: 177 60% 64%;
-
-    --accent: 180 30% 12%;
-    --accent-foreground: 177 65% 88%;
-
-    --destructive: 0 99% 71%;
-    --destructive-foreground: 0 0% 0%;
-
-    --border: 180 28% 14%;
-    --input: 180 28% 14%;
-    --ring: 178 66% 40%;
+  /* Tailwind v4's preflight gives buttons the default cursor; keep v3's. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
   }
+}
+
+/*
+ * Design tokens. Values match fleet-lite-app web/src/global-styles.ts.
+ * Colors are RGB channels so Tailwind opacity modifiers work (bg-card/60).
+ * Every variable must exist in both themes (tokens.test.ts enforces it).
+ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: 14 15 17; /* #0E0F11 */
+  --sheet: 22 24 27; /* #16181B */
+  --card: 28 31 34; /* #1C1F22 */
+  --control: 39 42 46; /* #272A2E */
+  --highest: 48 52 56; /* #303438 */
+  --bright: 58 62 66; /* #3A3E42 */
+  --overlay: 28 31 34; /* #1C1F22 */
+  --outline: 55 59 64; /* #373B40 */
+  --canvas-divider: 69 73 78; /* #45494E */
+  --control-border: 116 122 127; /* #747A7F */
+  --control-border-hover: 160 163 162; /* #A0A3A2 */
+  --focus-ring: 70 241 228; /* #46F1E4 */
+  --outline-strong: 92 96 99; /* #5C6063 */
+  --ink: 246 247 247; /* #F6F7F7 */
+  --fg: 237 238 238; /* #EDEEEE */
+  --muted: 160 163 162; /* #A0A3A2 */
+  --accent: 70 241 228; /* #46F1E4 */
+  --accent-ink: 70 241 228; /* #46F1E4 */
+  --on-accent: 6 32 30; /* #06201E */
+  --sky: 140 208 255; /* #8CD0FF */
+  --positive: 54 223 113; /* #36DF71 */
+  --warning: 255 172 96; /* #FFAC60 */
+  --negative: 255 96 96; /* #FF6060 */
+  --negative-soft: 64 35 33; /* #402321 */
+  --favorite: 255 205 41; /* #FFCD29 */
+  /* Chart series: distinct in hue and lightness, >=3:1 on card/control. */
+  --chart-1: 140 208 255; /* #8CD0FF */
+  --chart-2: 70 241 228; /* #46F1E4 */
+  --chart-3: 201 160 255; /* #C9A0FF */
+  --chart-4: 255 205 41; /* #FFCD29 */
+  --chart-5: 255 143 177; /* #FF8FB1 */
+  --chart-6: 155 227 138; /* #9BE38A */
+  --nav-active: 36 39 43; /* #24272B */
+  --btn-primary: 246 247 247; /* #F6F7F7 */
+  --btn-primary-fg: 17 18 20; /* #111214 */
+  --btn-primary-hover: 255 255 255; /* #FFFFFF */
+  /* Toggled / selected control: inverse ink (inverse surface / inverse text). */
+  --selected-bg: 237 238 238; /* #EDEEEE */
+  --selected-fg: 22 24 27; /* #16181B */
+
+  --accent-soft: rgba(70, 241, 228, 0.12);
+  --accent-soft-strong: rgba(70, 241, 228, 0.28);
+  --nav-hover: #1c1f22;
+  --sheet-border: rgba(255, 255, 255, 0.06);
+  --scrim: rgba(8, 9, 10, 0.62);
+  --brand-gradient: linear-gradient(105deg, #8cd0ff 0%, #46f1e4 100%);
+  /* Progress fills are a brand moment. */
+  --progress-fill: var(--brand-gradient);
+  --brand-glow:
+    radial-gradient(60% 50% at 35% 40%, rgba(140, 208, 255, 0.12), transparent 70%),
+    radial-gradient(55% 50% at 65% 60%, rgba(70, 241, 228, 0.1), transparent 70%);
+  --shadow-float:
+    0 16px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --radius: 0.625rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: 231 233 233; /* #E7E9E9 */
+  --sheet: 255 255 255; /* #FFFFFF */
+  --card: 246 247 247; /* #F6F7F7 */
+  --control: 233 235 235; /* #E9EBEB */
+  --highest: 223 226 226; /* #DFE2E2 */
+  --bright: 255 255 255; /* #FFFFFF */
+  --overlay: 255 255 255; /* #FFFFFF */
+  --outline: 210 214 215; /* #D2D6D7 */
+  --canvas-divider: 160 163 162; /* #A0A3A2 */
+  --control-border: 124 128 130; /* #7C8082 */
+  --control-border-hover: 94 97 99; /* #5E6163 */
+  --focus-ring: 11 122 114; /* #0B7A72 */
+  --outline-strong: 160 163 162; /* #A0A3A2 */
+  --ink: 19 20 23; /* #131417 */
+  --fg: 19 20 23; /* #131417 */
+  --muted: 94 97 99; /* #5E6163 */
+  --accent: 11 143 133; /* #0B8F85 */
+  --accent-ink: 7 99 92; /* #07635C */
+  --on-accent: 6 32 30; /* #06201E */
+  --sky: 43 130 213; /* #2B82D5 */
+  --positive: 17 103 47; /* #11672F */
+  --warning: 143 69 0; /* #8F4500 */
+  --negative: 199 0 0; /* #C70000 */
+  --negative-soft: 255 240 240; /* #FFF0F0 */
+  --favorite: 201 154 0; /* #C99A00 */
+  /* Chart series: distinct in hue and lightness, >=3:1 on card/control. */
+  --chart-1: 30 111 191; /* #1E6FBF */
+  --chart-2: 11 143 133; /* #0B8F85 */
+  --chart-3: 122 63 209; /* #7A3FD1 */
+  --chart-4: 154 106 0; /* #9A6A00 */
+  --chart-5: 194 24 91; /* #C2185B */
+  --chart-6: 46 125 50; /* #2E7D32 */
+  --nav-active: 255 255 255; /* #FFFFFF */
+  --btn-primary: 19 20 23; /* #131417 */
+  --btn-primary-fg: 255 255 255; /* #FFFFFF */
+  --btn-primary-hover: 46 50 54; /* #2E3236 */
+  /* Toggled / selected control: inverse ink (inverse surface / inverse text). */
+  --selected-bg: 22 24 27; /* #16181B */
+  --selected-fg: 237 238 238; /* #EDEEEE */
+
+  --accent-soft: rgba(34, 199, 186, 0.14);
+  --accent-soft-strong: rgba(34, 199, 186, 0.3);
+  --nav-hover: rgba(255, 255, 255, 0.55);
+  --sheet-border: rgba(19, 20, 23, 0.06);
+  --scrim: rgba(19, 20, 23, 0.32);
+  --brand-gradient: linear-gradient(105deg, #8cd0ff 0%, #46f1e4 100%);
+  /* The sky-to-mint gradient vanishes on a light track; deepened, >=3.9:1. */
+  --progress-fill: linear-gradient(105deg, #1e6fbf 0%, #0a7069 100%);
+  --brand-glow:
+    radial-gradient(60% 50% at 35% 40%, rgba(140, 208, 255, 0.28), transparent 70%),
+    radial-gradient(55% 50% at 65% 60%, rgba(70, 241, 228, 0.22), transparent 70%);
+  --shadow-float:
+    0 16px 40px -14px rgba(19, 20, 23, 0.22), 0 0 0 1px rgba(19, 20, 23, 0.06);
+  --shadow-sm: 0 1px 2px rgba(19, 20, 23, 0.12);
+  --radius: 0.625rem;
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-outline;
   }
+
+  html,
   body {
-    @apply bg-background text-foreground text-sm font-light not-italic;
+    @apply bg-canvas text-fg;
+  }
+
+  body {
+    @apply text-body-sm antialiased;
+    font-feature-settings: 'tnum';
+  }
+
+  /* One keyboard focus outline, >=3:1 on every surface (tokens.test.ts). */
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus-ring));
+    outline-offset: 2px;
+  }
+
+  /* A dialog takes focus when it opens so a screen reader announces it; the
+     ring belongs on the controls inside it. */
+  [role='dialog']:focus {
+    outline: none;
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .content {
+    @apply flex flex-row;
   }
+}
+
+/*
+  Chinese keeps Euclid Circular A for Latin text and the system's CJK face for
+  Han characters, ahead of the generic families; no CJK webfont is downloaded.
+  html carries both lang and --font-dimo, and preflight sets its font-family
+  from --font-sans.
+*/
+:root:lang(zh-Hans) {
+  --font-sans:
+    var(--font-dimo), 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    'Noto Sans SC', sans-serif;
+}
+
+:root:lang(zh-Hant) {
+  --font-sans:
+    var(--font-dimo), 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC',
+    'Noto Sans TC', sans-serif;
 }

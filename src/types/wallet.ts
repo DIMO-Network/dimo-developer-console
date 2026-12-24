@@ -1,10 +1,3 @@
-export interface ICreateGlobalAccountRequest {
-  email: string;
-  encodedChallenge: string;
-  attestation: IPasskeyAttestation;
-  deployAccount: boolean;
-}
-
 export interface IPasskeyAttestation {
   credentialId: string;
   clientDataJson: string;
@@ -24,12 +17,21 @@ export interface IEmailAuth {
   magicLink: string;
 }
 
+// The account the session check found (accounts' GET /api/v2/me; LoggedUser).
 export interface ISubOrganization {
   email: string;
   subOrganizationId: string;
   emailVerified: boolean;
-  walletAddress: `0x${string}`;
-  smartContractAddress: `0x${string}`;
+  // Optional because the session check never sets them. Accounts' old v1
+  // lookup (GET /api/account/<email>) didn't return them either. Declaring
+  // these required made the
+  // compiler vouch for fields that are never on the wire, which is how
+  // resolveCaller came to read `smartContractAddress` off this response and
+  // 401 every template request. Console's real address comes from
+  // GlobalAccountProvider, which derives it client-side as
+  // `kernelAccount.address`; it has never come from here.
+  walletAddress?: `0x${string}`;
+  smartContractAddress?: `0x${string}`;
   hasPasskey: boolean;
 }
 
@@ -54,6 +56,9 @@ export interface IGlobalAccountSession {
   subOrganizationId: string;
   token: string;
   expiry: number;
+  // From accounts' GET /v2/me at sign-in: the session-expired dialog offers the
+  // passkey by it.
+  hasPasskey: boolean;
 }
 
 export interface Log {

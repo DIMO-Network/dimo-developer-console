@@ -96,12 +96,15 @@ const config: Config = {
 
   // A map from regular expressions to module names or to arrays of module names that allow to stub out resources with a single module
   moduleNameMapper: {
-    '^axios$': require.resolve('axios'),
+    // Jest 30 loads this file as ESM, where `require` doesn't exist.
+    '^axios$': '<rootDir>/node_modules/axios/dist/node/axios.cjs',
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Next resolves server-only itself; the package isn't installed.
+    '^server-only$': '<rootDir>/node_modules/next/dist/compiled/server-only/empty.js',
   },
 
   // An array of regexp pattern strings, matched against all module paths before considered 'visible' to the module loader
-  // modulePathIgnorePatterns: [],
+  modulePathIgnorePatterns: ['<rootDir>/.worktrees/'],
 
   // Activates notifications for test results
   // notify: false,
@@ -169,9 +172,9 @@ const config: Config = {
   // ],
 
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
-  // testPathIgnorePatterns: [
-  //   "/node_modules/"
-  // ],
+  // next/jest adds /node_modules/ and /.next/. Git worktrees under .worktrees/
+  // hold other branches' copies of every test.
+  testPathIgnorePatterns: ['<rootDir>/.worktrees/', '<rootDir>/docs/'],
 
   // The regexp pattern or array of patterns that Jest uses to detect test files
   // testRegex: [],
@@ -204,4 +207,43 @@ const config: Config = {
   // watchman: true,
 };
 
-export default createJestConfig(config);
+// Packages that ship ESM only, which Jest transforms alongside the ones
+// next/jest already transpiles: TanStack Table 9 with its store, and
+// refractor with its dependencies (react-syntax-highlighter 16), and next-intl
+// with its formatting dependencies.
+const ESM_PACKAGES = [
+  'next-intl',
+  'use-intl',
+  'intl-messageformat',
+  '@formatjs',
+  '@tanstack/(?:react-table|table-core|react-store|store)',
+  'refractor',
+  'hastscript',
+  'hast-util-parse-selector',
+  'property-information',
+  'space-separated-tokens',
+  'comma-separated-tokens',
+  'parse-entities',
+  'decode-named-character-reference',
+  'character-entities',
+  'character-entities-legacy',
+  'character-reference-invalid',
+  'is-alphabetical',
+  'is-alphanumerical',
+  'is-decimal',
+  'is-hexadecimal',
+].join('|');
+
+const jestConfig = async () => {
+  const nextConfig = await createJestConfig(config)();
+  return {
+    ...nextConfig,
+    transformIgnorePatterns: (nextConfig.transformIgnorePatterns ?? []).map((pattern) =>
+      pattern.startsWith('/node_modules/(?!.pnpm)(?!(')
+        ? pattern.replace('(?!.pnpm)(?!(', `(?!.pnpm)(?!(${ESM_PACKAGES}|`)
+        : pattern,
+    ),
+  };
+};
+
+export default jestConfig;

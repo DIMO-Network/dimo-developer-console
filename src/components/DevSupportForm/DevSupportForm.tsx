@@ -1,7 +1,8 @@
+import { useTranslations } from 'next-intl';
 import { type FC, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { useGlobalAccount } from '@/hooks';
+import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import { Button } from '@/components/Button';
 import { inquiryOptions, IDevSupportForm } from '@/types/support';
 import { Label } from '@/components/Label';
@@ -18,6 +19,7 @@ interface IProps {
 }
 
 export const DevSupportForm: FC<IProps> = ({ onSubmit, onCancel }) => {
+  const t = useTranslations('common');
   const [isLoading, setIsLoading] = useState(false);
   const memoizedInquiryOptions = useMemo(() => inquiryOptions, []);
   const { currentUser } = useGlobalAccount();
@@ -52,8 +54,8 @@ export const DevSupportForm: FC<IProps> = ({ onSubmit, onCancel }) => {
     <form className="form-dev-support w-full" onSubmit={handleSubmit(handleFormSubmit)}>
       <div className="fields">
         <div className="field">
-          <Label htmlFor="userName" className="text-xs text-medium">
-            User Name
+          <Label htmlFor="userName">
+            {t('devSupportForm.userName')}
             <TextField
               type="text"
               value={currentUser?.email}
@@ -63,15 +65,14 @@ export const DevSupportForm: FC<IProps> = ({ onSubmit, onCancel }) => {
           </Label>
         </div>
         <div className="field">
-          <Label htmlFor="inquiryType" className="text-xs text-medium">
-            Inquiry Type
+          <Label htmlFor="inquiryType">
+            {t('devSupportForm.inquiryType')}
             <SelectField
-              {...register('inquiryType', {
-                required: 'This field is required',
-              })}
+              name="inquiryType"
+              rules={{ required: t('validation.required') }}
               options={memoizedInquiryOptions}
               control={control}
-              placeholder="Select inquiry"
+              placeholder={t('devSupportForm.inquiryPlaceholder')}
               role="inquiry-type-select"
             />
             {errors.inquiryType && (
@@ -80,16 +81,16 @@ export const DevSupportForm: FC<IProps> = ({ onSubmit, onCancel }) => {
           </Label>
         </div>
         <div className="field">
-          <Label htmlFor="message" className="text-xs text-medium">
-            Message
+          <Label htmlFor="message">
+            {t('devSupportForm.message')}
             <TextArea
-              placeholder="Let us know how we can help..."
+              placeholder={t('devSupportForm.messagePlaceholder')}
               rows={5}
               {...register('message', {
-                required: 'This field is required',
+                required: t('validation.required'),
                 maxLength: {
                   value: 500,
-                  message: 'The message should have a maximum of 500 characters',
+                  message: t('devSupportForm.messageTooLong'),
                 },
               })}
               role="message-input"
@@ -100,14 +101,11 @@ export const DevSupportForm: FC<IProps> = ({ onSubmit, onCancel }) => {
         </div>
       </div>
       <div className="actions">
-        <Button className="primary w-full" loading={isLoading}>
-          Submit
+        <Button className="w-full" loading={isLoading}>
+          {t('devSupportForm.submit')}
         </Button>
-        <Button
-          className="primary-outline secondary-border-color w-full"
-          onClick={handleCancel}
-        >
-          Cancel
+        <Button variant="secondary" className="w-full" onClick={handleCancel}>
+          {t('actions.cancel')}
         </Button>
       </div>
     </form>

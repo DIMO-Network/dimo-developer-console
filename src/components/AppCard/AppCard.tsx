@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { type FC } from 'react';
 import { cn } from '@/lib/utils';
 import { DeveloperBoardIcon } from '@/components/Icons';
@@ -12,6 +13,7 @@ interface IProps extends Partial<IApp> {
 }
 
 export const AppCard: FC<IProps> = ({ name, description = '', className = '', id }) => {
+  const t = useTranslations('common');
   return (
     <div className={cn('app-card', className)}>
       <div className="content">
@@ -21,7 +23,9 @@ export const AppCard: FC<IProps> = ({ name, description = '', className = '', id
         </div>
         {description && <p className="app-card-description">{description}</p>}
         <Anchor href={`/app/details/${id}`}>
-          <Button className="dark w-full !h-9">App Details</Button>
+          <Button variant="secondary" className="w-full h-9!">
+            {t('appCard.details')}
+          </Button>
         </Anchor>
       </div>
     </div>

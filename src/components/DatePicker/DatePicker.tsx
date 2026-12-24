@@ -1,5 +1,6 @@
 'use client';
 
+import { useFormatter, useTranslations } from 'next-intl';
 import React, { FC, useEffect, useRef, useState } from 'react';
 
 import './DatePicker.css';
@@ -9,7 +10,11 @@ interface IProps {
   value?: Date;
   onChange: (date: Date) => void;
   placeholder?: string;
+  /** Days before this one can't be picked. */
+  min?: Date;
 }
+
+export const WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 const getDaysInMonth = (month: number, year: number): Date[] => {
   const date = new Date(year, month, 1);
@@ -23,7 +28,9 @@ const getDaysInMonth = (month: number, year: number): Date[] => {
   return days;
 };
 
-export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
+export const DatePicker: FC<IProps> = ({ value, onChange, placeholder, min }) => {
+  const t = useTranslations('common');
+  const format = useFormatter();
   const [show, setShow] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const today = new Date();
@@ -59,13 +66,17 @@ export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
           value={value ? formatDate(value) : ''}
           placeholder={placeholder}
         />
-        <Calendar className="w-5 h-5 text-gray-400 absolute right-3 pointer-events-none" />
+        <Calendar className="w-5 h-5 text-muted absolute right-3 pointer-events-none" />
       </div>
 
       {show && (
-        <div className="absolute mt-2 w-64 bg-accent shadow-lg rounded-md z-10">
+        <div className="absolute mt-2 w-64 bg-overlay shadow-float rounded-control z-10">
           <div className="flex justify-between items-center p-2">
-            <div
+            {/* Buttons, not divs: keyboard reachable, and a click inside a
+                wrapping <label> doesn't reopen the picker. */}
+            <button
+              type="button"
+              aria-label={t('datePicker.previousMonth')}
               onClick={() => {
                 if (month === 0) {
                   setMonth(11);
@@ -77,14 +88,16 @@ export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
               className="px-2 cursor-pointer"
             >
               ‹
-            </div>
+            </button>
             <div className="font-medium">
-              {new Date(year, month).toLocaleString('default', {
+              {format.dateTime(new Date(year, month), {
                 month: 'long',
                 year: 'numeric',
               })}
             </div>
-            <div
+            <button
+              type="button"
+              aria-label={t('datePicker.nextMonth')}
               onClick={() => {
                 if (month === 11) {
                   setMonth(0);
@@ -96,13 +109,13 @@ export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
               className="px-2 cursor-pointer"
             >
               ›
-            </div>
+            </button>
           </div>
 
-          <div className="grid grid-cols-7 text-center text-sm text-gray-500 border-t pt-2">
-            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((day) => (
+          <div className="grid grid-cols-7 text-center text-sm text-muted border-t border-outline pt-2">
+            {WEEKDAY_KEYS.map((day) => (
               <div key={day} className="font-semibold">
-                {day}
+                {t(`datePicker.weekdays.${day}`)}
               </div>
             ))}
           </div>
@@ -120,11 +133,20 @@ export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
                 value.getMonth() === day.getMonth() &&
                 value.getFullYear() === day.getFullYear();
 
+              const disabled = !!min && day < min;
+
               return (
-                <div
+                <button
+                  type="button"
                   key={day.toDateString()}
-                  className={`p-2 rounded-full cursor-pointer hover:bg-red-900 ${
-                    isSelected ? 'bg-red-900 text-white' : ''
+                  disabled={disabled}
+                  aria-pressed={!!isSelected}
+                  className={`p-2 rounded-full ${
+                    disabled
+                      ? 'cursor-not-allowed text-muted opacity-40'
+                      : isSelected
+                        ? 'cursor-pointer bg-selected-bg text-selected-fg hover:bg-selected-bg'
+                        : 'cursor-pointer hover:bg-control'
                   }`}
                   onClick={() => {
                     onChange(day);
@@ -132,7 +154,7 @@ export const DatePicker: FC<IProps> = ({ value, onChange, placeholder }) => {
                   }}
                 >
                   {day.getDate()}
-                </div>
+                </button>
               );
             })}
           </div>
