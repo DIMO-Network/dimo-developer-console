@@ -244,6 +244,93 @@ describe('node page', () => {
       await waitFor(() => expect(sent(PATCH)).toEqual([{ channel: 'slow' }]));
     });
 
+    describe('once saved', () => {
+      // Keeps what it is sent, as node-control does. It answers a read when told to.
+      const open = async () => {
+        let node = byoNode();
+        let held: Promise<void> | undefined;
+        const api = mockApi({
+          ...nodeRoutes(node),
+          'GET /api/me/nodes': { allowed: true, hasNodes: true },
+          'GET /api/nodes/acme-fleet': async () => {
+            await held;
+            return node;
+          },
+          [PATCH]: (init?: RequestInit) => {
+            node = { ...node, ...JSON.parse(init!.body as string) };
+            return node;
+          },
+        });
+        const { client } = renderWithQuery(<NodeView id="acme-fleet" />);
+        await screen.findByText('Release channel');
+        return {
+          ...api,
+          /** Reads wait until the function it returns is called. */
+          holdReads: () => {
+            let go = () => {};
+            held = new Promise((resolve) => (go = resolve));
+            return go;
+          },
+          /** The setting changes somewhere else, and the page asks again. */
+          elsewhere: async (over: Partial<Node>) => {
+            node = { ...node, ...over };
+            await act(() =>
+              client.invalidateQueries({ queryKey: ['node', 'acme-fleet'] }),
+            );
+          },
+        };
+      };
+      const pressed = (name: string) => button(name)!.getAttribute('aria-pressed');
+
+      it('the channel shows, never the old one in between, and two clicks save once', async () => {
+        const { sent, fetchMock, holdReads } = await open();
+        const go = holdReads();
+        fetchMock.mockClear();
+        fireEvent.click(button('Slow')!);
+        await waitFor(() => expect(pressed('Slow')).toBe('true'));
+        fireEvent.click(button('Slow')!);
+        // Saved, and the page has yet to load it.
+        await waitFor(() =>
+          expect(
+            fetchMock.mock.calls.map(([path, init]) => [path, init?.method]),
+          ).toEqual([
+            ['/api/nodes/acme-fleet', 'PATCH'],
+            ['/api/nodes/acme-fleet', undefined],
+          ]),
+        );
+        await act(async () => {});
+        expect(pressed('Slow')).toBe('true');
+        expect(toast.success).not.toHaveBeenCalled();
+        await act(async () => go());
+        await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Saved'));
+        expect(pressed('Slow')).toBe('true');
+        fireEvent.click(button('Slow')!);
+        await act(async () => {});
+        expect(sent(PATCH)).toEqual([{ channel: 'slow' }]);
+      });
+
+      it('the window and the email follow the node again', async () => {
+        const { elsewhere } = await open();
+        change('Day', '0');
+        fireEvent.click(button('Save the maintenance window')!);
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
+        expect(screen.getByLabelText('Day')).toHaveDisplayValue('Sunday');
+        change('Email for node notices', 'ops2@acme.com');
+        fireEvent.click(button('Save the email for notices')!);
+        await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+        expect(screen.getByLabelText('Email for node notices')).toHaveValue(
+          'ops2@acme.com',
+        );
+        await elsewhere({ maintenanceWindow: null, notifyEmail: 'ops3@acme.com' });
+        await waitFor(() =>
+          expect(screen.getByLabelText('Day')).toHaveDisplayValue('Every day'),
+        );
+        expect(screen.getByLabelText('Email for node notices')).toHaveValue(
+          'ops3@acme.com',
+        );
+      });
+    });
+
     it('shows a read-only chip for the internal channel', () => {
       show(byoNode({ channel: 'internal' }));
       expect(screen.getByText('Internal (DIMO test node)')).toBeInTheDocument();
