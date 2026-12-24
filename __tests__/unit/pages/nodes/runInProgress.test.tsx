@@ -177,8 +177,11 @@ describe('a run on a node that stays as it is', () => {
         { stateMessage: NEWER_RUNNER, connection: connection({ state: 'disconnected' }) },
         [queued('upgrade'), failed],
       );
-      expect(await card('Reconnect your runner')).toBeInTheDocument();
+      const section = await card('Reconnect your runner');
       expect(screen.queryByText('Update your connection')).toBeNull();
+      // The waiting job starts by itself: no button to try again with.
+      expect(section).not.toHaveTextContent(en.connect.reconnect.thenRetry);
+      expect(button('Retry update')).toBeNull();
     });
 
     it('says that it waits where the node names no update', async () => {

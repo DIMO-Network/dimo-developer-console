@@ -28,7 +28,12 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { useConnectInfo } from '@/hooks/queries/useNodes';
 import { useReconnect } from '@/hooks/useNodeActions';
 import type { ConnectInfo, Node } from '@/types/node';
-import { keyRotation, pasteSigningKey, safeCloudShellUrl } from '@/utils/nodeLinks';
+import {
+  heldForUpdate,
+  keyRotation,
+  pasteSigningKey,
+  safeCloudShellUrl,
+} from '@/utils/nodeLinks';
 import { CreateStackSteps, stackNameOf, UpdateStackSteps } from './AwsSteps';
 import { CancelSetup } from './CancelSetup';
 import { GcpBootstrapCommand, GcpConsentControls } from './GcpConsent';
@@ -315,7 +320,10 @@ const Reconnect: FC<ModeProps> = ({ node, control }) => {
         ) : (
           <NewLink label={t('connect.reconnect.newLink')} reconnect={reconnect} />
         )}
-        {node.state === 'failed' && <Body>{t('connect.reconnect.thenRetry')}</Body>}
+        {/* A job that waits for the update starts by itself. */}
+        {node.state === 'failed' && !heldForUpdate(node) && (
+          <Body>{t('connect.reconnect.thenRetry')}</Body>
+        )}
       </NodeSection>
       <WhatDimoCanDo cloud={node.cloud} />
     </>
