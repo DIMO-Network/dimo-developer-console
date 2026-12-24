@@ -51,8 +51,8 @@ const WRONG_STATE_KEYS = {
   'records-check': 'errors.recordsDone',
 } as const;
 
-// How long a 429 lasts, by action: a minute for the DNS check, an hour for these.
-const RATE_LIMIT_KEYS: Partial<Record<NodeAction, string>> = {
+// What there is to say about a limit by the hour besides that, by action.
+const HOUR_LIMIT_KEYS: Partial<Record<NodeAction, string>> = {
   destroy: 'errors.deleteLimit',
   retire: 'errors.deleteLimit',
   connect: 'errors.changeLimit',
@@ -66,6 +66,7 @@ export const NODE_ERROR_KEYS: Record<string, string> = {
   'limit-reached:managed': 'errors.managedLimit',
   'rate-limited:delete': 'errors.deleteLimit',
   'rate-limited:change': 'errors.changeLimit',
+  'rate-limited:hour': 'errors.hourLimit',
   'unconfigured': 'errors.unavailable',
   'unreachable': 'errors.generic',
   'generic': 'errors.generic',
@@ -129,7 +130,11 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
     return NODE_ERROR_KEYS['limit-reached:managed'];
   }
   if (err.code === 'rate-limited') {
-    return (action && RATE_LIMIT_KEYS[action]) ?? ERROR_KEYS['rate-limited'];
+    // node-control says how long: these words, or it is a minute at most.
+    if (!err.upstreamMessage?.includes('try again in an hour')) {
+      return ERROR_KEYS['rate-limited'];
+    }
+    return (action && HOUR_LIMIT_KEYS[action]) ?? NODE_ERROR_KEYS['rate-limited:hour'];
   }
   return Object.hasOwn(NODE_ERROR_KEYS, err.code)
     ? NODE_ERROR_KEYS[err.code]

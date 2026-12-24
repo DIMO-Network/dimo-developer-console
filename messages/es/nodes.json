@@ -626,6 +626,7 @@
     "deleteFirst": "La eliminación de este nodo se detuvo a medias. Elimínalo de nuevo para terminarla.",
     "deleteLimit": "Son más eliminaciones, retiros y configuraciones canceladas de los que DIMO acepta en una hora. No se cambió nada. Inténtalo de nuevo en una hora.",
     "changeLimit": "Demasiados cambios en este nodo en la última hora. Inténtalo de nuevo en una hora.",
+    "hourLimit": "Es más de lo que DIMO acepta en una hora. No se cambió nada. Inténtalo de nuevo en una hora.",
     "releaseHalted": "DIMO detuvo esta versión hace un momento. Inténtalo de nuevo.",
     "newerRelease": "Este nodo ya ejecutó una versión más reciente, así que no puede usar esta.",
     "beingRemoved": "Este nodo se está quitando.",

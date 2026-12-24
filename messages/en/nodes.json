@@ -626,6 +626,7 @@
     "deleteFirst": "A delete of this node stopped part way. Delete the node again to finish it.",
     "deleteLimit": "That's more deletes, removals and cancelled setups than DIMO takes in an hour. Nothing was changed. Try again in an hour.",
     "changeLimit": "Too many changes to this node in the last hour. Try again in an hour.",
+    "hourLimit": "That's more than DIMO takes in an hour. Nothing was changed. Try again in an hour.",
     "releaseHalted": "DIMO stopped this release a moment ago. Try again.",
     "newerRelease": "This node has already run a newer release, so it can't take this one.",
     "beingRemoved": "This node is being removed.",

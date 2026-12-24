@@ -79,11 +79,19 @@ describe('nodeErrorKey', () => {
     ['retire', 'errors.deleteLimit'],
     ['connect', 'errors.changeLimit'],
     ['update', 'errors.changeLimit'],
-    ['records-check', 'errors.rateLimited'],
-    ['create', 'errors.rateLimited'],
-  ] as const)('a 429 says how long it lasts: %s', (action, key) => {
-    expect(nodeErrorKey({ code: 'rate-limited', status: 429 }, action)).toBe(key);
-    expect(message(key)).toEqual(expect.any(String));
+    ['job', 'errors.hourLimit'],
+    ['create', 'errors.hourLimit'],
+    ['create-managed', 'errors.hourLimit'],
+    ['records-check', 'errors.hourLimit'],
+    [undefined, 'errors.hourLimit'],
+  ] as const)('a 429 lasts as long as node-control says: %s', (action, key) => {
+    const limited = (upstreamMessage?: string) =>
+      nodeErrorKey({ code: 'rate-limited', status: 429, upstreamMessage }, action);
+    expect(limited('too many requests for this node: try again in an hour')).toBe(key);
+    expect(message(key)).toMatch(/ an hour\.$/);
+    for (const shorter of ['records were checked moments ago', undefined]) {
+      expect(limited(shorter)).toBe('errors.rateLimited');
+    }
   });
 
   it.each(['create', 'job', 'destroy', 'retire', 'connect'] as const)(
