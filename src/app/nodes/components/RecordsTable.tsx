@@ -142,6 +142,7 @@ export const RecordsTable: FC<Props> = ({
         {
           name: 'purpose',
           label: t('records.columns.record'),
+          className: 'pr-4',
           render: (record: DnsRecord) => (
             <span className="break-normal">{purpose(record, 'short')}</span>
           ),
