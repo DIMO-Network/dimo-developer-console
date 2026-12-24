@@ -397,7 +397,7 @@
   "channel": {
     "regular": "Regular",
     "slow": "Slow",
-    "help": "Regular gets each release when it's out. Slow gets it about a week later.",
+    "help": "Regular gets each release when it's out. Slow gets it at least a day later.",
     "internal": "Internal (DIMO test node)"
   },
   "maintenance": {

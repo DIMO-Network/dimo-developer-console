@@ -397,7 +397,7 @@
   "channel": {
     "regular": "Normal",
     "slow": "Lento",
-    "help": "Normal recibe cada versión en cuanto sale. Lento la recibe alrededor de una semana después.",
+    "help": "Normal recibe cada versión en cuanto sale. Lento la recibe al menos un día después.",
     "internal": "Interno (nodo de prueba de DIMO)"
   },
   "maintenance": {
