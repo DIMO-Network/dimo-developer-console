@@ -443,7 +443,7 @@ describe('safeGcpCommand', () => {
 });
 
 describe('gcpRunnerCommand', () => {
-  it.each(['remove', 'resume'] as const)('is all the console: -%s', (action) => {
+  it.each(['remove', 'pause', 'resume'] as const)('is all the console: -%s', (action) => {
     expect(gcpRunnerCommand(gcpNode(), action)).toBe(
       `deploy/gcp/bootstrap.sh -project acme-dimo-node -region us-central1 -${action}`,
     );

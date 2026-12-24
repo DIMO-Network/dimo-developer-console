@@ -236,7 +236,7 @@ export const safeGcpCommand = (
 /** Disconnects the project, or resumes its runner. Nothing in it is node-control's text. */
 export const gcpRunnerCommand = (
   node: GcpNode,
-  action: 'remove' | 'resume',
+  action: 'remove' | 'pause' | 'resume',
 ): string | null => {
   const target = gcpTarget(node);
   return (

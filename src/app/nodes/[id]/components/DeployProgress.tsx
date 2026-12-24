@@ -47,7 +47,7 @@ import { ConnectStep } from './ConnectStep';
 import { ExportNotice } from './ExportNotice';
 import { ManagedDelete } from './ManagedDelete';
 import { RemoveFromDimo } from './RemoveFromDimo';
-import { RunnerPausedNotice } from './RunnerPausedNotice';
+import { RunnerPausedNotice, StopDeleteNotice } from './RunnerPausedNotice';
 import { useGcpConsent } from './useGcpConsent';
 
 // A row is a step nodectl reports, or a wait of node-control's own (a message key).
@@ -218,6 +218,8 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const message = useNodeMessage()(node.stateMessage, node);
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
+  // The runner has the delete. Pausing no longer stops it.
+  const begun = !!latest && isThisDelete(latest) && latest.state !== 'queued';
   const quiet = neverPolled(node, latest);
   // Nothing goes on by itself: it waits for the owner, or for a runner that never came.
   const waiting =
@@ -235,6 +237,7 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
       <div className="flex flex-col gap-4">
         <ExportNotice exportUntil={node.exportUntil} />
         {paused && <RunnerPausedNotice node={node} />}
+        {byo && deleting && !paused && !begun && <StopDeleteNotice node={node} />}
         {held && <ConnectStep node={node} mode="update" consent={consent} />}
         <ProgressCard
           title={t(deleting ? 'progress.title.deleting' : 'progress.title.deploying', {

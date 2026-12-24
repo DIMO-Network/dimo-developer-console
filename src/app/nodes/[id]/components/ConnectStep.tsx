@@ -394,6 +394,7 @@ const WhatDimoCanDo: FC<{ cloud: Node['cloud'] }> = ({ cloud }) => {
             RICH,
           )}
         </li>
+        <li>{t('connect.can.hostname')}</li>
       </ul>
       <Body>
         {t.rich(

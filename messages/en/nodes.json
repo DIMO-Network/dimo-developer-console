@@ -169,14 +169,14 @@
     "aws": {
       "title": "Connect your AWS account",
       "body": "DIMO never signs in to your AWS account. Instead, you create a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
-      "tokenNote": "The link works once, within 24 hours. Keep it to yourself: someone else could use it to connect their own account to your node.",
+      "tokenNote": "The link works for 24 hours, and for one account only: the first that uses it. Keep it to yourself: someone else could use it to connect their own account to your node.",
       "open": "Open AWS console",
       "stack": "AWS creates the runner as a stack: a group of things that you can update or delete together. This stack is named {stackName}."
     },
     "gcp": {
       "title": "Connect your Google Cloud project",
       "body": "DIMO never signs in to your project. Instead, you run a script that creates a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
-      "tokenNote": "The command below works once, within 24 hours. Keep it to yourself: someone else could use it to connect their own project to your node."
+      "tokenNote": "The command below works for 24 hours, and only in this node's project. Keep it to yourself."
     },
     "gcpConsentLater": "You can allow deleting and support access later, from the node page.",
     "newLinkIntro": "Your setup link isn't stored in this browser, or it has expired.",
@@ -215,6 +215,7 @@
       "noKeys": "DIMO has no keys to your account and can't sign in to it. The runner fetches jobs that DIMO has signed, and checks each one before it runs.",
       "consentAws": "DIMO can't delete the node until you allow it in your own account, with the stack's AllowDestroy setting.",
       "consentGcp": "DIMO can't delete the node until you allow it in your own project, by adding <code>-allow-destroy</code> to the setup command.",
+      "hostname": "Your two CNAME records lead into a domain of DIMO's. Whoever controls that domain could answer at your node's addresses instead of the node, get a certificate for them, and receive what is sent there. That takes nothing in your cloud account, and removing the runner doesn't end it. Deleting the two records does, and stops the node.",
       "removeAws": "You can end DIMO's access at any time by deleting the stack. DIMO can then no longer update or repair the node.",
       "removeGcp": "You can end DIMO's access at any time by running the setup command with <code>-remove</code>. DIMO can then no longer update or repair the node."
     },
@@ -226,7 +227,7 @@
     },
     "trouble": {
       "title": "If something goes wrong",
-      "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, get a new setup link here and start again.",
+      "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, then open the same link again. If the link is over 24 hours old, get a new one here.",
       "awsAgain": "If AWS says that <b>DimoNodeBoundary</b> already exists, an earlier setup left that policy in this account. If it was another DIMO node's and that node is gone, delete the policies whose names start with <b>DimoNodeBoundary-v</b> in IAM, then do the same as above. If that node still exists, use another AWS account: each node needs one of its own. Only if the policy was this same node's, keep it and set <b>BoundaryExists</b> to <b>true</b> on AWS's page.",
       "gcp": "If the script stops with an error, run the same command again. If it says that the token was used or has expired, get a new setup link here."
     }
@@ -452,7 +453,7 @@
   "support": {
     "title": "Support access",
     "managed": "DIMO support can reach managed nodes when you ask for help.",
-    "intro": "DIMO has no standing access to your node. To let DIMO support look at it, grant read-only access until a time you choose. It can't read secrets or data, and it shows in your audit logs.",
+    "intro": "DIMO has no standing access to your node. To let DIMO support look at it, grant read-only access until a time you choose. It can't read secrets or the data your vehicles sent. It can read the logs of the node's programs, which can name vehicles. AWS records what support does. Google Cloud records what it reads only if you turn on Data Access audit logs.",
     "gcpScope": "On Google Cloud, support gets DIMO's own read-only role, bound until the time you choose: the cluster, logs and the project's settings, but not the runner's jobs.",
     "until": "Allow access until the end of (UTC)",
     "awsEnd": "To end it early, do the same steps and leave SupportAccessUntil empty.",
@@ -507,7 +508,10 @@
     "title": "Runner paused by the account owner",
     "body": "While it's paused, DIMO can't set up, update, repair or delete this node. To resume it:",
     "openCloudFormation": "Open CloudFormation",
-    "why": "You pause the runner to run nodectl, DIMO's command-line tool, yourself. Resume it when you're done."
+    "why": "You pause the runner to run nodectl, DIMO's command-line tool, yourself. Resume it when you're done.",
+    "stopTitle": "Didn't ask for this delete?",
+    "stopBody": "Then somebody else may be signed in to your DIMO account. The delete starts within minutes. Until then you can stop it by pausing the runner in your own cloud account; DIMO can't do that for you.",
+    "stopThen": "Then email {email}. A delete that has started goes on, also when the runner is paused."
   },
   "retired": {
     "managedTitle": "This node is deleted",

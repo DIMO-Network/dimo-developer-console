@@ -296,6 +296,54 @@ describe('deploy progress', () => {
     expect(screen.queryByRole('button', { name: /Remove from DIMO/ })).toBeNull();
   });
 
+  describe('a delete that somebody else may have asked for', () => {
+    const title = en.paused.stopTitle;
+    const destroy = (state: 'queued' | 'running') => [
+      run({ command: 'destroy', state, events: [] }),
+    ];
+
+    it('says how to pause the runner on AWS until the delete has begun', async () => {
+      const { unmount } = show(byoNode({ state: 'destroying' }), destroy('queued'));
+      expect(await screen.findByText('Delete resources')).toBeInTheDocument();
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          whole(
+            'Set RunnerPaused to true. Leave everything else as it is and choose Next.',
+          ),
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: en.paused.openCloudFormation }),
+      ).toHaveAttribute('href', expect.stringContaining('region=us-east-2'));
+      unmount();
+      show(byoNode({ state: 'destroying' }), destroy('running'));
+      expect(await screen.findByText('Delete resources')).toBeInTheDocument();
+      expect(screen.queryByText(title)).toBeNull();
+    });
+
+    it('gives the command on Google Cloud', () => {
+      show(gcpNode({ state: 'destroying' }));
+      expect(screen.getByText(title)).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          (_, element) =>
+            element?.tagName === 'SPAN' &&
+            element.textContent ===
+              'deploy/gcp/bootstrap.sh -project acme-dimo-node -region us-central1 -pause',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a paused runner', byoNode({ connection: connection({ paused: true }) })],
+      ["DIMO's own cloud", managedNode()],
+    ])('says nothing of it for %s', (_name, node) => {
+      show({ ...node, state: 'destroying' });
+      expect(screen.queryByText(title)).toBeNull();
+    });
+  });
+
   it('shows the export window while it lasts, and no line without one', () => {
     const { unmount } = show(
       managedNode({ state: 'destroying', exportUntil: inThirtyDays() }),

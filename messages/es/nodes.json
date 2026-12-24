@@ -169,14 +169,14 @@
     "aws": {
       "title": "Conecta tu cuenta de AWS",
       "body": "DIMO nunca inicia sesión en tu cuenta de AWS. En su lugar, creas allí un pequeño programa de DIMO, llamado ejecutor. Configura tu nodo y lo mantiene actualizado.",
-      "tokenNote": "El enlace funciona una sola vez, durante 24 horas. No lo compartas: otra persona podría usarlo para conectar su propia cuenta a tu nodo.",
+      "tokenNote": "El enlace funciona durante 24 horas y para una sola cuenta: la primera que lo use. No lo compartas: otra persona podría usarlo para conectar su propia cuenta a tu nodo.",
       "open": "Abrir la consola de AWS",
       "stack": "AWS crea el ejecutor como una pila (stack): un grupo de elementos que puedes actualizar o eliminar juntos. Esta pila se llama {stackName}."
     },
     "gcp": {
       "title": "Conecta tu proyecto de Google Cloud",
       "body": "DIMO nunca inicia sesión en tu proyecto. En su lugar, ejecutas un script que crea allí un pequeño programa de DIMO, llamado ejecutor. Configura tu nodo y lo mantiene actualizado.",
-      "tokenNote": "El comando de abajo funciona una sola vez, durante 24 horas. No lo compartas: otra persona podría usarlo para conectar su propio proyecto a tu nodo."
+      "tokenNote": "El comando de abajo funciona durante 24 horas y solo en el proyecto de este nodo. No lo compartas."
     },
     "gcpConsentLater": "Puedes permitir la eliminación y el acceso de soporte más adelante, desde la página del nodo.",
     "newLinkIntro": "Tu enlace de configuración no está guardado en este navegador o ya venció.",
@@ -215,6 +215,7 @@
       "noKeys": "DIMO no tiene claves de tu cuenta y no puede iniciar sesión en ella. El ejecutor obtiene los trabajos que DIMO firma y verifica cada uno antes de ejecutarlo.",
       "consentAws": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propia cuenta, con el ajuste AllowDestroy de la pila.",
       "consentGcp": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propio proyecto, agregando <code>-allow-destroy</code> al comando de configuración.",
+      "hostname": "Tus dos registros CNAME llevan a un dominio de DIMO. Quien controle ese dominio podría responder en las direcciones de tu nodo en lugar del nodo, obtener un certificado para ellas y recibir lo que se envíe allí. Para eso no necesita nada en tu cuenta de la nube, y quitar el ejecutor no lo impide. Eliminar los dos registros sí, y detiene el nodo.",
       "removeAws": "Puedes terminar el acceso de DIMO cuando quieras eliminando la pila. Después, DIMO ya no puede actualizar ni reparar el nodo.",
       "removeGcp": "Puedes terminar el acceso de DIMO cuando quieras ejecutando el comando de configuración con <code>-remove</code>. Después, DIMO ya no puede actualizar ni reparar el nodo."
     },
@@ -226,7 +227,7 @@
     },
     "trouble": {
       "title": "Si algo sale mal",
-      "aws": "Si el estado en AWS dice <b>ROLLBACK_COMPLETE</b> o <b>CREATE_FAILED</b>, el ejecutor no se creó. Elimina la pila en AWS, obtén aquí un nuevo enlace de configuración y empieza de nuevo.",
+      "aws": "Si el estado en AWS dice <b>ROLLBACK_COMPLETE</b> o <b>CREATE_FAILED</b>, el ejecutor no se creó. Elimina la pila en AWS y vuelve a abrir el mismo enlace. Si el enlace tiene más de 24 horas, obtén uno nuevo aquí.",
       "awsAgain": "Si AWS dice que <b>DimoNodeBoundary</b> ya existe, una configuración anterior dejó esa política en esta cuenta. Si era de otro nodo de DIMO y ese nodo ya no existe, elimina en IAM las políticas cuyos nombres empiezan por <b>DimoNodeBoundary-v</b> y después haz lo mismo que arriba. Si ese nodo todavía existe, usa otra cuenta de AWS: cada nodo necesita una propia. Solo si la política era de este mismo nodo, consérvala y cambia <b>BoundaryExists</b> a <b>true</b> en la página de AWS.",
       "gcp": "Si el script se detiene con un error, ejecuta de nuevo el mismo comando. Si dice que el token ya se usó o venció, obtén aquí un nuevo enlace de configuración."
     }
@@ -452,7 +453,7 @@
   "support": {
     "title": "Acceso de soporte",
     "managed": "El soporte de DIMO puede acceder a los nodos de su nube cuando pides ayuda.",
-    "intro": "DIMO no tiene acceso permanente a tu nodo. Para que el soporte de DIMO lo revise, concede acceso de solo lectura hasta el momento que elijas. No puede leer secretos ni datos, y queda en tus registros de auditoría.",
+    "intro": "DIMO no tiene acceso permanente a tu nodo. Para que el soporte de DIMO lo revise, concede acceso de solo lectura hasta el momento que elijas. No puede leer secretos ni los datos que enviaron tus vehículos. Sí puede leer los registros de los programas del nodo, que pueden nombrar vehículos. AWS registra lo que hace el soporte. Google Cloud solo registra lo que lee si activas los registros de auditoría de acceso a los datos (Data Access).",
     "gcpScope": "En Google Cloud, el soporte recibe un rol de solo lectura propio de DIMO, vigente hasta el momento que elijas: el clúster, los registros y la configuración del proyecto, pero no los trabajos del ejecutor.",
     "until": "Permitir el acceso hasta el final del día (UTC)",
     "awsEnd": "Para terminarlo antes, sigue los mismos pasos y deja SupportAccessUntil vacío.",
@@ -507,7 +508,10 @@
     "title": "El propietario de la cuenta pausó el ejecutor",
     "body": "Mientras esté en pausa, DIMO no puede configurar, actualizar, reparar ni eliminar este nodo. Para reanudarlo:",
     "openCloudFormation": "Abrir CloudFormation",
-    "why": "Pausas el ejecutor para usar por tu cuenta nodectl, la herramienta de línea de comandos de DIMO. Reanúdalo cuando termines."
+    "why": "Pausas el ejecutor para usar por tu cuenta nodectl, la herramienta de línea de comandos de DIMO. Reanúdalo cuando termines.",
+    "stopTitle": "¿No pediste eliminarlo?",
+    "stopBody": "Entonces es posible que otra persona haya iniciado sesión en tu cuenta de DIMO. La eliminación empieza en unos minutos. Hasta entonces puedes detenerla pausando el ejecutor en tu propia cuenta de la nube; DIMO no puede hacerlo por ti.",
+    "stopThen": "Después escribe a {email}. Una eliminación que ya empezó continúa, aunque el ejecutor esté en pausa."
   },
   "retired": {
     "managedTitle": "Este nodo está eliminado",

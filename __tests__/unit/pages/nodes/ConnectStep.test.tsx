@@ -169,7 +169,7 @@ describe('connect', () => {
     withLink(pending(), { awsQuickCreateURL: QUICK });
     const text = document.body.textContent!;
     expect(text).toMatch(
-      /small DIMO program there, called the runner.*as a stack: a group of things.*dimo-node-acme-fleet.*works once, within 24 hours/s,
+      /small DIMO program there, called the runner.*as a stack: a group of things.*dimo-node-acme-fleet.*works for 24 hours, and for one account only/s,
     );
     const steps = screen
       .getAllByRole('listitem')
@@ -337,6 +337,7 @@ describe('connect', () => {
 
   it('says what limits DIMO in each cloud', () => {
     const { unmount } = renderWithQuery(<ConnectStep node={pending()} mode="connect" />);
+    expect(screen.getByText(en.connect.can.hostname)).toBeInTheDocument();
     expect(screen.getByText(/which AWS calls a permission boundary/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Google Cloud has no/);
     unmount();
