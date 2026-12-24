@@ -330,6 +330,8 @@
     "checkAgain": "Comprobar de nuevo",
     "deleteAgain": "Eliminar de nuevo",
     "checkAgainDelete": "Si no se eliminó nada, una comprobación correcta devuelve el nodo al estado en funcionamiento.",
+    "halted": "DIMO detuvo esta versión y la está revisando. Una reparación devuelve tu nodo a la versión {name}.",
+    "repair": "Reparar nodo",
     "runnerAway": "Tu ejecutor se reportó por última vez {time}. Un reintento solo empieza cuando vuelve a reportarse. Primero vuelve a conectarlo arriba.",
     "runnerNeverSeen": "Tu ejecutor no se está reportando. Un reintento solo empieza cuando lo haga. Primero vuelve a conectarlo arriba.",
     "help": "¿No logras resolverlo? Escribe a {email} con el nombre del nodo.",
@@ -365,7 +367,9 @@
     "notStarted": "El ejecutor no empezó en {minutes} minutos.",
     "noReport": "El ejecutor dejó de informar, así que DIMO no sabe cómo terminó.",
     "overran": "Esto no terminó en {hours} horas.",
-    "noReason": "Falló sin indicar el motivo."
+    "noReason": "Falló sin indicar el motivo.",
+    "diedAws": "La ejecución en tu cuenta de AWS terminó antes de poder indicar el motivo. Primero inténtalo de nuevo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de AWS, abre CodeBuild en {region} y luego el proyecto {project}.",
+    "diedGcp": "La ejecución en tu proyecto de Google Cloud terminó antes de poder indicar el motivo. Primero inténtalo de nuevo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de Google Cloud, abre Cloud Run en el proyecto {project} y luego el trabajo {job} en {region}."
   },
   "detail": {
     "account": {

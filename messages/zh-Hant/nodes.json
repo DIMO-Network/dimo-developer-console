@@ -330,6 +330,8 @@
     "checkAgain": "重新檢查",
     "deleteAgain": "重新刪除",
     "checkAgainDelete": "如果沒有刪除任何內容，檢查通過後節點會恢復為執行中。",
+    "halted": "DIMO已停止此版本，正在調查原因。修復會將您的節點還原到版本{name}。",
+    "repair": "修復節點",
     "runnerAway": "您的執行器上次回報是{time}。只有在它再次回報後，重試才會開始。請先在上方重新連線。",
     "runnerNeverSeen": "您的執行器沒有回報。只有在它回報後，重試才會開始。請先在上方重新連線。",
     "help": "遇到困難？請將節點名稱寄至{email}。",
@@ -365,7 +367,9 @@
     "notStarted": "執行器未在{minutes}分鐘內開始。",
     "noReport": "執行器停止回報，因此DIMO不知道結果如何。",
     "overran": "未在{hours}小時內完成。",
-    "noReason": "操作失敗，未提供原因。"
+    "noReason": "操作失敗，未提供原因。",
+    "diedAws": "您AWS帳號中的執行在回報原因之前就已結束。請先重試。如果再次這樣結束，其日誌可能會顯示原因：在AWS主控台中開啟{region}的CodeBuild，然後開啟專案{project}。",
+    "diedGcp": "您Google Cloud專案中的執行在回報原因之前就已結束。請先重試。如果再次這樣結束，其日誌可能會顯示原因：在Google Cloud主控台中開啟專案{project}的Cloud Run，然後開啟{region}的作業{job}。"
   },
   "detail": {
     "account": {

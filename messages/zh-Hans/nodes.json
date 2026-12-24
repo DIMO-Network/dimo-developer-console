@@ -330,6 +330,8 @@
     "checkAgain": "重新检查",
     "deleteAgain": "重新删除",
     "checkAgainDelete": "如果没有删除任何内容，检查通过后节点会恢复为运行中。",
+    "halted": "DIMO已停止此版本，正在调查原因。修复会将您的节点恢复到版本{name}。",
+    "repair": "修复节点",
     "runnerAway": "您的运行器上次上报是{time}。只有在它再次上报后，重试才会开始。请先在上方重新连接。",
     "runnerNeverSeen": "您的运行器没有上报。只有在它上报后，重试才会开始。请先在上方重新连接。",
     "help": "遇到困难？请将节点名称发送至{email}。",
@@ -365,7 +367,9 @@
     "notStarted": "运行器未在{minutes}分钟内开始。",
     "noReport": "运行器停止报告，因此DIMO不知道结果如何。",
     "overran": "未在{hours}小时内完成。",
-    "noReason": "操作失败，未提供原因。"
+    "noReason": "操作失败，未提供原因。",
+    "diedAws": "您AWS账号中的运行在报告原因之前就已结束。请先重试。如果再次这样结束，其日志可能会显示原因：在AWS控制台中打开{region}的CodeBuild，然后打开项目{project}。",
+    "diedGcp": "您Google Cloud项目中的运行在报告原因之前就已结束。请先重试。如果再次这样结束，其日志可能会显示原因：在Google Cloud控制台中打开项目{project}的Cloud Run，然后打开{region}的作业{job}。"
   },
   "detail": {
     "account": {

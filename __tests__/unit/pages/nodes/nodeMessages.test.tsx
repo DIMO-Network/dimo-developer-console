@@ -107,6 +107,13 @@ const BYO: Case[] = [
     say.overran.replace('{hours}', '12'),
   ],
   ['the run failed and gave no reason', ['failed'], say.noReason],
+  [
+    'the executor ended without finishing: STOPPED',
+    ['failed'],
+    say.diedAws
+      .replace('{region}', 'us-east-2')
+      .replace('{project}', 'dimo-node-acme-fleet'),
+  ],
   ['runner refused the job: bad-image', ['failed'], en.refusal.badImage],
   // nodectl's or AWS's own words stay as they are.
   ['AccessDenied: not authorized', ['failed'], 'AccessDenied: not authorized'],

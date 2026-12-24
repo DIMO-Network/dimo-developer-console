@@ -850,6 +850,13 @@ export const ROUTES = [
     path: '/nodes/failed-gone',
     ready: 'Create failed at Issue certificates',
   },
+  { name: 'node-run-died', path: '/nodes/run-died', ready: 'Try again first' },
+  { name: 'node-run-died-gcp', path: '/nodes/run-died-gcp', ready: 'Try again first' },
+  {
+    name: 'node-release-stopped',
+    path: '/nodes/release-stopped',
+    ready: 'has stopped this release',
+  },
   { name: 'node-retired', path: '/nodes/left', ready: 'This node is no longer on DIMO' },
   {
     name: 'node-closing-wait',

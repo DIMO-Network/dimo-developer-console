@@ -105,6 +105,22 @@ const JOB_LABELS: Partial<Record<JobCommand, string>> = {
   verify: 'failed.checkAgain',
 };
 
+/** The label of a job's button, and what else to know about it. */
+const jobCopy = (command: JobCommand, { node, lastRun }: Shown) => {
+  const label = JOB_LABELS[command]!;
+  const { release, availableRelease } = node;
+  const tried = lastRun?.releaseSeq;
+  if (command !== 'upgrade' || !release || !tried || tried <= release.seq) {
+    return { label };
+  }
+  const offered = availableRelease?.seq ?? 0;
+  if (offered === tried) return { label };
+  // An update goes to the release on offer, and the one that failed isn't any more.
+  return offered > tried
+    ? { label: 'detail.update' }
+    : { label: 'failed.repair', halted: release.name };
+};
+
 const JOB_TITLES: Record<JobCommand, true> = {
   create: true,
   upgrade: true,
@@ -167,21 +183,25 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
       : t(`failed.title.${command}`);
   };
   const nodeMessage = useNodeMessage();
-  const { mode } = node;
   // What the node says and what its run says, once each: one that never ran has
   // nothing to add to the reason the node gives.
   const said = [
     run?.message === 'cancelled' && node.stateMessage
       ? null
-      : nodeMessage(run?.message, { mode, command: run?.command }),
+      : nodeMessage(run?.message, { ...node, command: run?.command }),
     partWay || held || (run?.refusal && node.stateMessage?.startsWith(REFUSED))
       ? null
-      : nodeMessage(node.stateMessage, { mode }),
+      : nodeMessage(node.stateMessage, node),
   ].filter((message) => message !== null);
   const reasons = said.filter(
     ({ text }, index) => said.findIndex((other) => other.text === text) === index,
   );
   const { lastPollAt } = node.connection;
+  const offered = (byHand ? [] : jobsFor({ node, lastRun })).map((command) => ({
+    command,
+    ...jobCopy(command, { node, lastRun }),
+  }));
+  const halted = offered.find((copy) => copy.halted)?.halted;
 
   return (
     <Notice tone="negative" title={title()}>
@@ -209,6 +229,9 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
             : t('failed.runnerNeverSeen')}
         </Body>
       )}
+      {halted && (
+        <p className="text-body-sm text-fg">{t('failed.halted', { name: halted })}</p>
+      )}
       <div className="flex flex-wrap gap-2">
         {byHand && (
           <>
@@ -223,7 +246,7 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
             {t('failed.deleteAgain')}
           </a>
         )}
-        {(byHand ? [] : jobsFor({ node, lastRun })).map((command) => (
+        {offered.map(({ command, label }) => (
           <Button
             key={command}
             variant={command === 'create' ? 'primary' : 'secondary'}
@@ -231,7 +254,7 @@ const Banner: FC<Shown & { byHand: boolean; runsFailed: boolean; busy: boolean }
             disabled={job.isPending || busy}
             onClick={() => job.mutate({ command })}
           >
-            {t(JOB_LABELS[command]!)}
+            {t(label)}
           </Button>
         ))}
       </div>

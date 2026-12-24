@@ -330,6 +330,8 @@
     "checkAgain": "Check again",
     "deleteAgain": "Delete again",
     "checkAgainDelete": "If nothing was deleted, a passing check puts the node back to running.",
+    "halted": "DIMO has stopped this release and is looking into it. A repair puts your node back on release {name}.",
+    "repair": "Repair node",
     "runnerAway": "Your runner last checked in {time}. A retry starts only once it checks in again. Reconnect it above first.",
     "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
     "help": "Stuck? Email {email} with the node's name.",
@@ -365,7 +367,9 @@
     "notStarted": "The runner didn't start within {minutes} minutes.",
     "noReport": "The runner stopped reporting, so DIMO doesn't know how this ended.",
     "overran": "This didn't finish within {hours} hours.",
-    "noReason": "This failed without giving a reason."
+    "noReason": "This failed without giving a reason.",
+    "diedAws": "The run in your AWS account ended before it could say why. Try again first. If it ends like this again, its log may show the reason: in the AWS console, open CodeBuild in {region}, then the project {project}.",
+    "diedGcp": "The run in your Google Cloud project ended before it could say why. Try again first. If it ends like this again, its log may show the reason: in the Google Cloud console, open Cloud Run in the project {project}, then the job {job} in {region}."
   },
   "detail": {
     "account": {

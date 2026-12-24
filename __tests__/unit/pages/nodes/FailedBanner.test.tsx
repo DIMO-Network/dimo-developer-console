@@ -6,6 +6,7 @@ import { DELETE_BY_HAND_URL, RUN_NODECTL_URL } from '@/app/nodes/components/docs
 import {
   byoNode,
   connection,
+  gcpNode,
   managedNode,
   mockApi,
   nodeRoutes,
@@ -239,6 +240,75 @@ describe('failure banner', () => {
     const verify = show(node, [failed('verify')]);
     fireEvent.click(button('Check again')!);
     await waitFor(() => expect(verify.sent(jobs(node))).toEqual([{ command: 'verify' }]));
+  });
+
+  describe('an update to a release that DIMO stopped since', () => {
+    const { halted, repair, retryUpdate } = en.failed;
+    const onNext = failed('upgrade', { releaseSeq: 13 });
+    const release = (seq: number) => ({
+      seq,
+      name: `2026.12.${seq + 6}`,
+      createdAt: '2026-12-18T00:00:00Z',
+    });
+
+    it.each([
+      ['the one it has', byoNode().release],
+      ['none', null],
+    ])(
+      'says so, and offers a repair, while %s is offered',
+      async (_, availableRelease) => {
+        const node = byoNode({ availableRelease });
+        const { sent } = show(node, [onNext]);
+        expect(screen.getByText(halted.replace('{name}', '2026.12.18'))).toBeVisible();
+        expect(document.body).not.toHaveTextContent('13');
+        expect(button(retryUpdate)).toBeNull();
+        fireEvent.click(button(repair)!);
+        await waitFor(() => expect(sent(jobs(node))).toEqual([{ command: 'upgrade' }]));
+      },
+    );
+
+    it('retries one that is still on offer', () => {
+      show(byoNode({ availableRelease: release(13) }), [onNext]);
+      expect(button(retryUpdate)).toBeEnabled();
+      expect(button(repair)).toBeNull();
+      expect(document.body).not.toHaveTextContent(/has stopped this release/);
+    });
+
+    it('moves on to a newer one, which the overview names', () => {
+      show(byoNode({ availableRelease: release(14) }), [onNext]);
+      expect(button(en.detail.update)).toBeEnabled();
+      expect(button(retryUpdate)).toBeNull();
+      expect(document.body).not.toHaveTextContent(/has stopped this release/);
+    });
+  });
+
+  // Its runner reports it, in words that say nothing to an owner.
+  describe('a run that died in the cloud without a report', () => {
+    const message = 'the executor ended without finishing: FAILED';
+    const died = failed('create', { message });
+
+    it.each([
+      [
+        'AWS',
+        byoFailed({ stateMessage: message }),
+        /AWS account ended.*Try again first.*CodeBuild in us-east-2, then the project dimo-node-acme-fleet\./,
+      ],
+      [
+        'Google Cloud',
+        gcpNode({ state: 'failed', release: null, stateMessage: message }),
+        /Google Cloud project ended.*Try again first.*Cloud Run in the project acme-dimo-node, then the job dimo-nodectl in us-central1\./,
+      ],
+    ])('on %s says to retry, and where its log is', (_, node, words) => {
+      show(node, [died]);
+      expect(screen.getAllByText(words)).toHaveLength(1);
+      expect(button('Retry')).toBeEnabled();
+      expect(document.body).not.toHaveTextContent(/executor/);
+    });
+
+    it("in an account of DIMO's leads nowhere the owner can't go", () => {
+      show(managedNode({ state: 'failed', release: null }), [died]);
+      expect(screen.getByText(en.stateMessage.managedRunFailed)).toBeVisible();
+    });
   });
 
   it.each([

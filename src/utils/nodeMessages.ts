@@ -1,4 +1,4 @@
-import type { NodeMode, RunCommand } from '@/types/node';
+import type { Node, RunCommand } from '@/types/node';
 import { refusalKey } from '@/utils/nodeErrors';
 import { MSG_UPDATE } from '@/utils/nodeLinks';
 
@@ -16,8 +16,9 @@ export interface Copy {
   then?: Copy | string;
 }
 
-export interface About {
-  mode?: NodeMode;
+export interface About extends Partial<
+  Pick<Node, 'id' | 'mode' | 'cloud' | 'region' | 'gcp'>
+> {
   // Of the run the message is about.
   command?: RunCommand;
 }
@@ -121,6 +122,21 @@ const MESSAGES: [RegExp, Say][] = [
   [
     /^(?:the runner did not start .* |not started )within (\d+) minutes/,
     ([, minutes]) => ({ key: 'stateMessage.notStarted', values: { minutes } }),
+  ],
+  // Its runner says so of a run that was stopped, ran out of time or never got its image.
+  [
+    /^the executor ended without finishing/,
+    (_, { id, mode, cloud, region, gcp }) => {
+      if (mode === 'managed') return { key: 'stateMessage.managedRunFailed' };
+      if (!id || !region) return { key: 'stateMessage.noReason' };
+      if (cloud !== 'gcp') {
+        const project = `dimo-node-${id}`;
+        return { key: 'stateMessage.diedAws', values: { region, project } };
+      }
+      const project = gcp?.project ?? '';
+      const job = 'dimo-nodectl';
+      return { key: 'stateMessage.diedGcp', values: { region, project, job } };
+    },
   ],
   [/^no report from the runner/, () => ({ key: 'stateMessage.noReport' })],
   [

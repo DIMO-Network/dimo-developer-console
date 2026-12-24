@@ -134,6 +134,7 @@ const FRESH = {
 const CAPACITY = 'waiting for AWS capacity; this retries by itself';
 const PAUSED = 'runner paused by the account owner';
 const NEWER_RUNNER = 'update your connection: this job needs runner template v3';
+const RUN_DIED = 'the executor ended without finishing: FAILED';
 // Connected, and its runner never asked for anything.
 const NEVER_ASKED = { ...CONNECTED, state: 'stale', lastPollAt: null };
 
@@ -321,6 +322,10 @@ export const NODES = Object.fromEntries(
       stateMessage:
         'AWS is not letting this account run CodeBuild builds yet. Ask AWS to raise the CodeBuild concurrent-build quota, then retry.',
     }),
+    byo('run-died', { ...FRESH, state: 'failed', stateMessage: RUN_DIED }),
+    byoGcp('run-died-gcp', { ...FRESH, state: 'failed', stateMessage: RUN_DIED }),
+    // The release its update went to isn't on offer any more.
+    byo('release-stopped'),
     byo('failed-gone', {
       ...FRESH,
       state: 'failed',
@@ -442,6 +447,9 @@ const RUNS = {
     },
     { command: 'destroy', state: 'refused', refusal: 'destroy-not-allowed' },
   ],
+  'release-stopped': { ...FAILED_UPDATE, releaseSeq: NEXT_RELEASE.seq },
+  'run-died': { state: 'failed', message: RUN_DIED },
+  'run-died-gcp': { state: 'failed', message: RUN_DIED },
   'cap-wait': { state: 'failed', message: NO_BUILDS },
   'byo-no-codebuild': { state: 'failed', message: NO_BUILDS },
   'failed-gone': {

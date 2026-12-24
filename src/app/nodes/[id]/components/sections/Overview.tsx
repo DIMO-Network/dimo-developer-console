@@ -57,9 +57,7 @@ export const Overview: FC<{
     node.state === 'failed' ||
     runnerPaused(node) ||
     (node.mode === 'byo' && node.state === 'needs-connection-update');
-  const message = saidAbove
-    ? undefined
-    : nodeMessage(node.stateMessage, { mode: node.mode })?.text;
+  const message = saidAbove ? undefined : nodeMessage(node.stateMessage, node)?.text;
 
   return (
     <NodeSection title={t('detail.overview')}>

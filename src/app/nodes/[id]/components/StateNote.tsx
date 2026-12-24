@@ -12,7 +12,7 @@ import { RunnerPausedNotice } from './RunnerPausedNotice';
 
 /** What holds up a node that is being set up, above everything else on its page. */
 export const StateNote: FC<{ node: Node }> = ({ node }) => {
-  const message = useNodeMessage()(node.stateMessage, { mode: node.mode });
+  const message = useNodeMessage()(node.stateMessage, node);
   if (runnerPaused(node)) return <RunnerPausedNotice node={node} />;
   if (hostnameTaken(node)) return <HostnameTaken node={node} />;
   return (
