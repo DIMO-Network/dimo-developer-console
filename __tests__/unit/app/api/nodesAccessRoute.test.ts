@@ -68,7 +68,6 @@ describe('GET /api/me/nodes', () => {
     // Their pages say what may still be in the owner's account.
     ['only retired nodes', reply(200, [{ state: 'retired' }]), true],
     ['no nodes', reply(200, []), false],
-    ['a failing list', reply(500, {}), false],
   ])(
     "on 403 not-allowed, lists the caller's nodes: %s",
     async (_name, list, hasNodes) => {
@@ -82,6 +81,16 @@ describe('GET /api/me/nodes', () => {
       expect(await response.json()).toEqual({ allowed: false, hasNodes });
     },
   );
+
+  // Not known is not a no: 502 makes the pages say so and ask again.
+  it.each([
+    ['fails', reply(500, {}), 502],
+    ['is no list', reply(200, { code: 'odd' }), 502],
+    ['finds the session over', reply(401, { code: 'unauthenticated' }), 401],
+  ])('never says there are no nodes when the list %s', async (_name, list, status) => {
+    fetchMock.mockResolvedValueOnce(REFUSED).mockResolvedValueOnce(list);
+    expect((await GET()).status).toBe(status);
+  });
 
   it('passes a 401 on', async () => {
     fetchMock.mockResolvedValue(reply(401, { code: 'unauthenticated' }));

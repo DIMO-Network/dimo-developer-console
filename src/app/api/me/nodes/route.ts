@@ -35,5 +35,9 @@ export async function GET() {
   }
 
   const nodes = await nodeControlRequest<unknown[]>(token, 'GET', '/v1/nodes');
-  return answer(false, nodes.ok && Array.isArray(nodes.data) && nodes.data.length > 0);
+  if (!nodes.ok || !Array.isArray(nodes.data)) {
+    // An owner must not read that nodes aren't for them: it isn't known.
+    return answer(false, false, nodes.status === 401 ? 401 : 502);
+  }
+  return answer(false, nodes.data.length > 0);
 }
