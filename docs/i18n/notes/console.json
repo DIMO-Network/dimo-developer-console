@@ -1140,6 +1140,7 @@
   "nodes.detail.release": "card title or label on the node page, about 25 characters",
   "nodes.detail.lastHeartbeat": "card title or label on the node page, about 25 characters",
   "nodes.detail.certificate": "card title or label on the node page, about 25 characters",
+  "nodes.detail.certificateUntil": "in place of nodes.detail.certificate while the certificate can't renew; about 25 characters, a date follows below",
   "nodes.detail.runsOnManaged": "value: where the node runs",
   "nodes.detail.yours.aws": "value: where the node runs",
   "nodes.detail.yours.awsUnbound": "value: where the node runs",

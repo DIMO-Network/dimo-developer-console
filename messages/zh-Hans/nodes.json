@@ -378,6 +378,7 @@
     "release": "版本",
     "lastHeartbeat": "上次心跳",
     "certificate": "证书续期截止",
+    "certificateUntil": "证书有效期至",
     "runsOnManaged": "DIMO云端",
     "yours": {
       "aws": "您的AWS账号{accountId}",

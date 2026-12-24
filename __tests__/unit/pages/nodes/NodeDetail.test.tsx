@@ -646,6 +646,8 @@ describe('node page', () => {
         byoNode({ records: [{ ...ownership, status: 'missing' }, traffic, certificate] }),
       );
       expect(screen.getByText(whole(renews))).toBeInTheDocument();
+      expect(screen.getByText(en.detail.certificate)).toBeInTheDocument();
+      expect(screen.queryByText(en.detail.certificateUntil)).toBeNull();
     });
 
     it.each([
@@ -662,6 +664,21 @@ describe('node page', () => {
       show(byoNode(over as Partial<Node>));
       expect(document.getElementById('records')).not.toBeNull();
       expect(screen.queryByText(whole(renews))).toBeNull();
+      // The day it ends stays, under a label that promises nothing.
+      expect(
+        screen.getByText(en.detail.certificateUntil).parentElement,
+      ).toHaveTextContent('Jan 27, 2027');
+      expect(screen.queryByText(en.detail.certificate)).toBeNull();
+    });
+
+    it('nor once the node is retired', () => {
+      show(byoNode({ state: 'retired' }));
+      expect(screen.getByText(en.detail.certificateUntil)).toBeInTheDocument();
+    });
+
+    it("always on DIMO's cloud, which has no records of the owner's", () => {
+      show(managedNode());
+      expect(screen.getByText(en.detail.certificate)).toBeInTheDocument();
     });
   });
 

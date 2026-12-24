@@ -378,6 +378,7 @@
     "release": "リリース",
     "lastHeartbeat": "最後のハートビート",
     "certificate": "証明書の更新期限",
+    "certificateUntil": "証明書の有効期限",
     "runsOnManaged": "DIMOクラウド",
     "yours": {
       "aws": "お客様のAWSアカウント{accountId}",

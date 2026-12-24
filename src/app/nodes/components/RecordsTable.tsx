@@ -8,7 +8,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Table } from '@/components/Table';
 import type { IColumn } from '@/components/Table/Column';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
-import type { DnsRecord, HostnameState } from '@/types/node';
+import type { DnsRecord, HostnameState, Node } from '@/types/node';
 import { RecordStatusChip } from './NodeStatusChip';
 import { NodeSection, Notice, WithName } from './ui';
 import { useNodeMessage } from './useNodeMessage';
@@ -46,6 +46,14 @@ export const lastCheckedAt = (records: DnsRecord[]): string | null =>
 /** Whether the last look found every record; a node on DIMO's cloud has none to find. */
 export const allFound = (records: DnsRecord[]): boolean =>
   records.every(({ status }) => status === 'found');
+
+/** Whether the node's certificate can renew: that takes its record, and its hostname. */
+export const certificateRenews = (node: Node): boolean =>
+  node.state !== 'retired' &&
+  node.hostnameState !== 'moved' &&
+  node.records.every(
+    ({ purpose, status }) => purpose !== 'certificate' || status === 'found',
+  );
 
 const PURPOSES: string[] = ['ownership', 'traffic', 'certificate'];
 

@@ -6,6 +6,7 @@ import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { NodeStatusChip } from '@/app/nodes/components/NodeStatusChip';
 import { ErrorLine, Hint, NodeSection, WithName } from '@/app/nodes/components/ui';
+import { certificateRenews } from '@/app/nodes/components/RecordsTable';
 import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
 import { FreshnessDot } from '@/components/FreshnessDot';
@@ -82,7 +83,11 @@ export const Overview: FC<{
         <Item label={t('detail.lastHeartbeat')}>
           <FreshnessDot at={node.lastHeartbeatAt} now={now} />
         </Item>
-        <Item label={t('detail.certificate')}>
+        <Item
+          label={t(
+            certificateRenews(node) ? 'detail.certificate' : 'detail.certificateUntil',
+          )}
+        >
           {node.certificateNotAfter
             ? format.dateTime(new Date(node.certificateNotAfter), { dateStyle: 'medium' })
             : '—'}

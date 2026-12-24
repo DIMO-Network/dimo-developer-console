@@ -378,6 +378,7 @@
     "release": "Versión",
     "lastHeartbeat": "Última señal",
     "certificate": "El certificado se renueva antes del",
+    "certificateUntil": "El certificado es válido hasta el",
     "runsOnManaged": "Nube de DIMO",
     "yours": {
       "aws": "Tu cuenta de AWS {accountId}",

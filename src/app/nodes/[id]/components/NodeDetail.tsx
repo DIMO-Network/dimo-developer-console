@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import {
   allFound,
+  certificateRenews,
   lastCheckedAt,
   RecordsGone,
   RecordsTable,
@@ -214,11 +215,6 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
   const format = useFormatter();
   const check = useRecordsCheck(node);
   const hostname = node.hostname ?? node.id;
-  const renews =
-    node.hostnameState !== 'moved' &&
-    node.records.every(
-      ({ purpose, status }) => purpose !== 'certificate' || status === 'found',
-    );
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <RecordsTable
@@ -233,7 +229,7 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         {...(!compact && check.table)}
         intro={check.error && <ErrorLine>{check.error}</ErrorLine>}
       >
-        {renews && (
+        {certificateRenews(node) && (
           <Body>
             <WithName
               name={hostname}

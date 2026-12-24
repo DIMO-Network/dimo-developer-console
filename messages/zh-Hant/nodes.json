@@ -378,6 +378,7 @@
     "release": "版本",
     "lastHeartbeat": "上次活動訊號",
     "certificate": "憑證更新期限",
+    "certificateUntil": "憑證有效期限",
     "runsOnManaged": "DIMO雲端",
     "yours": {
       "aws": "您的AWS帳號{accountId}",

@@ -378,6 +378,7 @@
     "release": "Release",
     "lastHeartbeat": "Last heartbeat",
     "certificate": "Certificate renews by",
+    "certificateUntil": "Certificate valid until",
     "runsOnManaged": "DIMO cloud",
     "yours": {
       "aws": "Your AWS account {accountId}",
