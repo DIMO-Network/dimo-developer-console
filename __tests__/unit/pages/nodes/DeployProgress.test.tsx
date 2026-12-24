@@ -314,4 +314,22 @@ describe('deploy progress', () => {
       /dimo\.xyz|cloudflare|node-delegation\.net/i,
     );
   });
+
+  it('shows the log of the delete, never that of a run before it', async () => {
+    const events = [
+      {
+        state: 'succeeded' as const,
+        message: 'node is up',
+        time: '2026-12-18T13:58:00Z',
+      },
+    ];
+    const created = run({ state: 'succeeded', events });
+    const { unmount } = show(byoNode({ state: 'destroying' }), [created]);
+    await waitFor(() => expect(current()).toHaveLength(1));
+    expect(screen.queryByText(en.progress.deleteLog)).toBeNull();
+    expect(screen.queryByText(/node is up/)).toBeNull();
+    unmount();
+    show(byoNode({ state: 'destroying' }), [run({ command: 'destroy', events })]);
+    expect(await screen.findByText(en.progress.deleteLog)).toBeInTheDocument();
+  });
 });

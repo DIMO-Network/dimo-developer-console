@@ -165,7 +165,8 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           }
           closing={node.stateMessage?.startsWith(CLOSING)}
         />
-        {!!run?.events.length && (
+        {/* A node turns destroying minutes before its delete runs. */}
+        {!!run?.events.length && (!deleting || run.command === 'destroy') && (
           <CollapsibleSection
             title={t(deleting ? 'progress.deleteLog' : 'progress.log')}
             defaultOpen
