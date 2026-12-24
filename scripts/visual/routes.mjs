@@ -698,7 +698,8 @@ export const ROUTES = [
     path: '/nodes/northwind',
     ready: 'Release 2026.12.30 is available.',
   },
-  { name: 'node-detail-moved', path: '/nodes/moved-host', ready: 'are gone' },
+  { name: 'node-detail-moving', path: '/nodes/moving-host', ready: 'are gone' },
+  { name: 'node-detail-moved', path: '/nodes/moved-host', ready: 'Still yours?' },
   {
     name: 'node-cancel-setup',
     path: '/nodes/rec-pending',

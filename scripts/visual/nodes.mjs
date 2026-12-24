@@ -163,6 +163,7 @@ export const NODES = Object.fromEntries(
       connection: NOT_CONNECTED,
     }),
     byoGcp('run-gcp', { connection: { ...CONNECTED, allowDestroy: true } }),
+    // No connectUrl: node-control gave the hostname up.
     byo('moved-host', {
       hostnameState: 'moved',
       records: recordsFor('moved-host', 'nodes.acme.com', {
@@ -211,6 +212,11 @@ export const NODES = Object.fromEntries(
     byo('runs-unknown', { availableRelease: NEXT_RELEASE }),
     byo('new-key', { state: 'failed' }),
     byo('retried', { ...FRESH, state: 'failed' }),
+    byo('moving-host', {
+      hostnameState: 'moved',
+      connectUrl: 'https://login.dimo.org/connect-node?code=7Qx2k9Fp41aZ',
+      records: recordsFor('moving-host', 'nodes.acme.com', { ownership: 'missing' }),
+    }),
     byo('checking', {
       state: 'failed',
       stateMessage: 'no report from the runner for 3h',
