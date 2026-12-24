@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import {
+  allFound,
   lastCheckedAt,
   RecordsGone,
   RecordsTable,
@@ -77,7 +78,7 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
   const [outdated, setOutdated] = useState(false);
   useEffect(() => setOutdated(false), [node.state]);
   const byo = node.mode === 'byo';
-  const allFound = node.records.every(({ status }) => status === 'found');
+  const found = allFound(node.records);
   return (
     <>
       <Attention node={node} consent={consent} outdated={outdated} />
@@ -99,11 +100,11 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
       <div
         className={classNames(
           'grid grid-cols-1 items-start gap-4',
-          byo && allFound && 'xl:grid-cols-2',
+          byo && found && 'xl:grid-cols-2',
         )}
       >
         <Addresses node={node} />
-        {byo && <Records node={node} compact={allFound} />}
+        {byo && <Records node={node} compact={found} />}
       </div>
       <ConnectVehicles node={node} />
       <Updates node={node} busy={busy} />

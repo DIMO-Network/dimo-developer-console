@@ -17,7 +17,11 @@ import { toast } from 'sonner';
 import en from '../../../../messages/en/nodes.json';
 import { NodeDetail } from '@/app/nodes/[id]/components/NodeDetail';
 import { NodeView } from '@/app/nodes/[id]/components/NodeView';
-import { DELETE_WHAT_IS_LEFT_URL, USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
+import {
+  DELETE_THE_NODE_URL,
+  DELETE_WHAT_IS_LEFT_URL,
+  USE_YOUR_NODE_URL,
+} from '@/app/nodes/components/docs';
 import {
   byoNode,
   connection,
@@ -430,6 +434,13 @@ describe('node page', () => {
       expect(
         screen.getByRole('link', { name: 'How to delete what is left' }),
       ).toHaveAttribute('href', DELETE_WHAT_IS_LEFT_URL);
+      // Also after a delete that went well.
+      expect(screen.getByText(/the policy DimoNodeBoundary/)).toBeInTheDocument();
+      expect(DELETE_THE_NODE_URL).toMatch(/\/revocation\.md#delete-the-node$/);
+      expect(screen.getByRole('link', { name: 'How to do that' })).toHaveAttribute(
+        'href',
+        DELETE_THE_NODE_URL,
+      );
       expect(
         await screen.findByRole('link', { name: 'Deploy a node' }),
       ).toBeInTheDocument();
@@ -452,6 +463,16 @@ describe('node page', () => {
       expect(
         screen.getByRole('link', { name: 'How to delete what is left' }),
       ).toBeInTheDocument();
+    });
+
+    it.each([byoNode, gcpNode])('a setup that was cancelled left nothing', (node) => {
+      show(
+        node({ state: 'retired', connection: connection({ state: 'not-connected' }) }),
+      );
+      expect(screen.getByText(en.retired.unfinished)).toBeInTheDocument();
+      expect(screen.queryByText(/still charges/)).toBeNull();
+      expect(screen.queryByRole('link', { name: 'How to do that' })).toBeNull();
+      expect(screen.queryByRole('link', { name: 'Open CloudFormation' })).toBeNull();
     });
 
     it('a managed node says it is gone', () => {

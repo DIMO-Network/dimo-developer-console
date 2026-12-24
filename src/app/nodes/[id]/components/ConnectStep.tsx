@@ -4,6 +4,11 @@ import React, { useEffect, useState, type FC } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { Spinner } from '@/app/nodes/components/Spinner';
+import {
+  allFound,
+  lastCheckedAt,
+  RecordsTable,
+} from '@/app/nodes/components/RecordsTable';
 import { BYO_STEPS } from '@/app/nodes/components/steps';
 import {
   BadLink,
@@ -29,6 +34,7 @@ import { CancelSetup } from './CancelSetup';
 import { GcpBootstrapCommand, GcpConsentControls } from './GcpConsent';
 import { StateNote } from './StateNote';
 import { useGcpConsent, type GcpConsentControl } from './useGcpConsent';
+import { useRecordsCheck } from './useRecordsCheck';
 
 interface Props {
   node: Node;
@@ -123,6 +129,7 @@ const NewLink: FC<{
 const Connect: FC<ModeProps> = ({ node, control }) => {
   const t = useTranslations('nodes');
   const info = useConnectInfo(node.id);
+  const check = useRecordsCheck(node);
   const reconnect = useReconnect(node.id);
   const connect = info?.connect;
   const gcp = node.cloud === 'gcp';
@@ -145,6 +152,22 @@ const Connect: FC<ModeProps> = ({ node, control }) => {
       current={3}
     >
       <StateNote node={node} />
+      {/* They were found once, or this step wouldn't be here. */}
+      {!allFound(node.records) && (
+        <RecordsTable
+          records={node.records}
+          hostname={node.hostname ?? node.id}
+          hostnameState={node.hostnameState}
+          checkedAt={lastCheckedAt(node.records)}
+          {...check.table}
+          intro={
+            <div className="flex flex-col gap-2">
+              {check.error && <ErrorLine>{check.error}</ErrorLine>}
+              <Body>{t('connect.recordsFirst')}</Body>
+            </div>
+          }
+        />
+      )}
       <NodeSection title={gcp ? t('connect.gcp.title') : t('connect.aws.title')}>
         <Body>{gcp ? t('connect.gcp.body') : t('connect.aws.body')}</Body>
         {!gcp && (

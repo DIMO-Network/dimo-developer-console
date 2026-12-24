@@ -4,7 +4,11 @@ import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { InformationCircleIcon } from '@heroicons/react/24/outline';
-import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
+import {
+  allFound,
+  lastCheckedAt,
+  RecordsTable,
+} from '@/app/nodes/components/RecordsTable';
 import { BYO_STEPS } from '@/app/nodes/components/steps';
 import { Body, ErrorLine, Hint, WizardLayout } from '@/app/nodes/components/ui';
 import { Button } from '@/components/Button';
@@ -20,9 +24,6 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
   const tCommon = useTranslations('common');
   const client = useQueryClient();
   const check = useRecordsCheck(node);
-
-  const allFound =
-    node.records.length > 0 && node.records.every(({ status }) => status === 'found');
 
   // No record brings this one further.
   const taken = hostnameTaken(node);
@@ -56,7 +57,12 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
             aria-hidden="true"
             className="size-5 shrink-0 text-muted"
           />
-          {t('records.unlocks')}
+          {/* Its runner can be connected already, and then nothing is left to unlock. */}
+          {t(
+            node.connection.state === 'not-connected'
+              ? 'records.unlocks'
+              : 'records.deploys',
+          )}
         </p>
       )}
       <Hint>{t('records.setupExpires')}</Hint>
@@ -67,7 +73,9 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
           <Button
             className="min-w-40"
             // Found or not, something else holds the node up.
-            disabled={!allFound || !!node.stateMessage}
+            disabled={
+              !node.records.length || !allFound(node.records) || !!node.stateMessage
+            }
             onClick={() =>
               void client.invalidateQueries({ queryKey: nodeKeys.node(node.id) })
             }

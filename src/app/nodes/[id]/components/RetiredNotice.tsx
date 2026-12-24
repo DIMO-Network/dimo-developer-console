@@ -4,7 +4,10 @@ import React, { type FC } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
-import { DELETE_WHAT_IS_LEFT_URL } from '@/app/nodes/components/docs';
+import {
+  DELETE_THE_NODE_URL,
+  DELETE_WHAT_IS_LEFT_URL,
+} from '@/app/nodes/components/docs';
 import { Body, ExternalLink, NodeSection } from '@/app/nodes/components/ui';
 import { useNodesAccess } from '@/hooks/queries/useNodes';
 import type { Node } from '@/types/node';
@@ -17,12 +20,24 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
   const { allowed } = useNodesAccess();
   const managed = node.mode === 'managed';
+  // Its setup ended before anything of it was in the owner's cloud.
+  const unfinished = node.connection.state === 'not-connected';
   const cloudShellUrl = cloudShellOpenUrl(node.templateVersion);
   return (
     <NodeSection title={t(managed ? 'retired.managedTitle' : 'retired.byoTitle')}>
-      <Body>{t(managed ? 'retired.managed' : 'retired.byo')}</Body>
-      {!managed && (
+      <Body>
+        {t(
+          managed ? 'retired.managed' : unfinished ? 'retired.unfinished' : 'retired.byo',
+        )}
+      </Body>
+      {!managed && !unfinished && (
         <>
+          <Body>
+            {t(node.cloud === 'gcp' ? 'retired.deletedGcp' : 'retired.deletedAws')}{' '}
+            <ExternalLink href={DELETE_THE_NODE_URL}>
+              {t('retired.deletedDocs')}
+            </ExternalLink>
+          </Body>
           <Body>
             {t(node.cloud === 'gcp' ? 'retired.leftoversGcp' : 'retired.leftoversAws')}
           </Body>

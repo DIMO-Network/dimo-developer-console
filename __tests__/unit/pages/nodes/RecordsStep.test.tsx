@@ -8,6 +8,7 @@ import en from '../../../../messages/en/nodes.json';
 import { RecordsStep } from '@/app/nodes/[id]/components/RecordsStep';
 import {
   byoNode,
+  connection,
   mockApi,
   records,
   refusal,
@@ -35,6 +36,18 @@ describe('DNS records step', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     rerender(<RecordsStep node={node('found')} />);
     expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+  });
+
+  it('has nothing to unlock once the cloud account is connected', () => {
+    const { rerender } = renderWithQuery(
+      <RecordsStep
+        node={{ ...node(), connection: connection({ state: 'not-connected' }) }}
+      />,
+    );
+    expect(screen.getByText(en.records.unlocks)).toBeInTheDocument();
+    rerender(<RecordsStep node={node()} />);
+    expect(screen.getByText(en.records.deploys)).toBeInTheDocument();
+    expect(screen.queryByText(en.records.unlocks)).toBeNull();
   });
 
   it('warns about doubled names and an unfinished setup', () => {

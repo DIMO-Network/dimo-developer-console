@@ -8,10 +8,12 @@ import en from '../../../../messages/en/nodes.json';
 import { DeployProgress } from '@/app/nodes/[id]/components/DeployProgress';
 import {
   byoNode,
+  connection,
   gcpNode,
   managedNode,
   mockApi,
   nodeRoutes,
+  records,
   renderWithQuery,
   refusal,
   run,
@@ -98,6 +100,60 @@ describe('deploy progress', () => {
     expect(current()).toHaveLength(1);
     expect(current()[0]).toHaveTextContent('DNS');
     expect(screen.queryByText(/^Step/)).toBeNull();
+  });
+
+  // It would wait for them for ever.
+  it('says that it waits for a record that is gone', async () => {
+    show(
+      deploying({
+        hostnameState: 'moved',
+        records: records('acme-fleet', 'nodes.acme.com', 'missing'),
+      }),
+      [partial],
+    );
+    expect(await screen.findByText(en.progress.recordsBetween)).toBeInTheDocument();
+    expect(screen.queryByText(en.progress.dnsBetween)).toBeNull();
+    expect(screen.getByText(whole(/^The records for .* are gone$/))).toBeInTheDocument();
+  });
+
+  describe('a runner that connected and never asked for the deploy', () => {
+    const queued = (minutes: number) =>
+      run({
+        state: 'queued',
+        startedAt: null,
+        queuedAt: new Date(Date.now() - minutes * 60_000).toISOString(),
+      });
+    const never = connection({ state: 'stale', lastPollAt: null });
+
+    it.each([
+      [
+        'on AWS',
+        deploying({ connection: never }),
+        /dimo-node-acme-fleet in AWS.*same setup link/,
+      ],
+      [
+        'on Google Cloud',
+        gcpNode({ state: 'deploying', connection: never }),
+        /run the same command again/,
+      ],
+    ])('%s: what to look at, and what to do', async (_, node, text) => {
+      show(node, [queued(5)]);
+      expect(await screen.findByText(whole(text))).toBeInTheDocument();
+    });
+
+    it.each([
+      ['in its first minutes', deploying({ connection: never }), queued(1)],
+      ['when it did ask before', deploying(), queued(5)],
+      [
+        "on DIMO's cloud",
+        managedNode({ state: 'deploying', connection: never }),
+        queued(5),
+      ],
+    ])('says nothing %s', async (_, node, waiting) => {
+      show(node, [waiting]);
+      expect(await screen.findByText('Waiting to start')).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/hasn't asked for the deploy yet/);
+    });
   });
 
   it('shows the waiting row for a managed node before any run, with its stateMessage', async () => {

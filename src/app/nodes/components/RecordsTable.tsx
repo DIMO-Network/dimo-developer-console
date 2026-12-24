@@ -43,6 +43,10 @@ export const lastCheckedAt = (records: DnsRecord[]): string | null =>
     null,
   );
 
+/** Whether the last look found every record; a node on DIMO's cloud has none to find. */
+export const allFound = (records: DnsRecord[]): boolean =>
+  records.every(({ status }) => status === 'found');
+
 const PURPOSES: string[] = ['ownership', 'traffic', 'certificate'];
 
 const Copyable = ({ value, label }: { value: string; label: string }) => (

@@ -4,13 +4,24 @@ import React, { useState, type FC } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
-import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
+import {
+  allFound,
+  lastCheckedAt,
+  RecordsTable,
+} from '@/app/nodes/components/RecordsTable';
 import { runProgress, type ProgressRow } from '@/app/nodes/components/runProgress';
 import { Spinner } from '@/app/nodes/components/Spinner';
 import { CREATE_STEPS, stepLabelKey, UPGRADE_STEPS } from '@/app/nodes/components/steps';
 import { StaleNote } from '@/app/nodes/components/StaleNote';
 import { SUPPORT_EMAIL } from '@/app/nodes/components/docs';
-import { Body, ErrorLine, Hint, NodeSection, WithName } from '@/app/nodes/components/ui';
+import {
+  Body,
+  ErrorLine,
+  Hint,
+  NodeSection,
+  RICH,
+  WithName,
+} from '@/app/nodes/components/ui';
 import { useAccountName } from '@/app/nodes/components/useAccountName';
 import { useNodeMessage } from '@/app/nodes/components/useNodeMessage';
 import { Button } from '@/components/Button';
@@ -25,6 +36,7 @@ import {
 import type { Node, Run, RunCommand, RunEvent, RunWithEvents } from '@/types/node';
 import { heldForUpdate, runnerPaused } from '@/utils/nodeLinks';
 import { finishesCreate, ownerRun } from '@/utils/nodePolling';
+import { stackNameOf } from './AwsSteps';
 import { ConnectStep } from './ConnectStep';
 import { ExportNotice } from './ExportNotice';
 import { ManagedDelete } from './ManagedDelete';
@@ -79,9 +91,11 @@ const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
 
   const { rows, index, total } = runProgress(run, node.cloud);
   if (run.command === 'create' && run.state === 'succeeded' && total < created.length) {
-    return {
-      rows: [...rows, wait('progress.dnsBetween'), ...upcoming(created.slice(total))],
-    };
+    // It goes on by itself, but not without the owner's records.
+    const between = allFound(node.records)
+      ? 'progress.dnsBetween'
+      : 'progress.recordsBetween';
+    return { rows: [...rows, wait(between), ...upcoming(created.slice(total))] };
   }
   return { rows, counter: index > 0 ? { index, total } : undefined };
 };
@@ -156,6 +170,7 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const message = useNodeMessage()(node.stateMessage, { mode: node.mode });
   const deleting = node.state === 'destroying';
   const byo = node.mode === 'byo';
+  const quiet = neverPolled(node, latest);
   const loading = runs.isLoading || (!!latest && !run);
 
   return (
@@ -176,7 +191,17 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
           stateMessage={
             !paused &&
             !held &&
-            message && <WithName text={message.text} name={SUPPORT_EMAIL} />
+            (message ? (
+              <WithName text={message.text} name={SUPPORT_EMAIL} />
+            ) : (
+              quiet &&
+              t.rich(
+                node.cloud === 'gcp'
+                  ? 'progress.runnerQuietGcp'
+                  : 'progress.runnerQuietAws',
+                { ...RICH, stackName: stackNameOf(node) },
+              )
+            ))
           }
           closing={node.stateMessage?.startsWith(CLOSING)}
         />
@@ -209,6 +234,20 @@ export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
     </>
   );
 };
+
+// The runner asks for its job once a minute.
+const QUIET_MS = 3 * 60_000;
+
+/**
+ * Whether the runner connected and never asked for the deploy. Its stack most
+ * likely rolled back after that, and node-control gives it half an hour.
+ */
+const neverPolled = (node: Node, run: Run | undefined): boolean =>
+  node.mode === 'byo' &&
+  node.state === 'deploying' &&
+  !node.connection.lastPollAt &&
+  run?.state === 'queued' &&
+  Date.now() - Date.parse(run.queuedAt) > QUIET_MS;
 
 const CLOSING = 'AWS allows closing this account';
 

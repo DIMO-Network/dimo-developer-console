@@ -112,6 +112,11 @@ const MESSAGES: [RegExp, Say][] = [
       then: copyOf(why, about) ?? copyOf(REFUSED + why, about) ?? why,
     }),
   ],
+  // A run in an account of DIMO's: what it said is for DIMO.
+  [
+    /^the run failed in the account that DIMO runs/,
+    () => ({ key: 'stateMessage.managedRunFailed' }),
+  ],
   // A run that ended without a word, or with none of its own.
   [
     /^(?:the runner did not start .* |not started )within (\d+) minutes/,

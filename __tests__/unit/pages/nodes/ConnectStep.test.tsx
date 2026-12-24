@@ -13,6 +13,7 @@ import {
   GCP_BASE,
   gcpNode,
   mockApi,
+  records,
   refusal,
   renderWithQuery,
   templateUrl,
@@ -64,6 +65,25 @@ afterAll(() => {
 });
 
 describe('connect', () => {
+  it('shows a record that is gone again, and what that means', () => {
+    mockApi({});
+    const gone = records('acme-fleet', 'nodes.acme.com', 'missing');
+    const view = withLink(pending({ records: gone }), { awsQuickCreateURL: QUICK });
+    expect(screen.getByText(en.connect.recordsFirst)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check now' })).toBeInTheDocument();
+    expect(screen.queryByText(whole(/^The records for .* are gone$/))).toBeNull();
+    view.rerender(
+      <ConnectStep
+        node={pending({ records: gone, hostnameState: 'moved' })}
+        mode="connect"
+      />,
+    );
+    expect(screen.getByText(whole(/^The records for .* are gone$/))).toBeInTheDocument();
+    view.rerender(<ConnectStep node={pending()} mode="connect" />);
+    expect(screen.queryByText(en.connect.recordsFirst)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check now' })).toBeNull();
+  });
+
   it('uses the quick-create link from creation without calling connect', () => {
     const { writes } = mockApi({});
     withLink(pending(), { awsQuickCreateURL: QUICK });

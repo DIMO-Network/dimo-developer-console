@@ -114,6 +114,11 @@ const BYO: Case[] = [
 
 const MANAGED: Case[] = [
   [
+    'the run failed in the account that DIMO runs for this node',
+    ['failed'],
+    say.managedRunFailed,
+  ],
+  [
     UPDATE,
     ['needs-connection-update', 'deploying', 'destroying'],
     en.detail.managedUpdating,
