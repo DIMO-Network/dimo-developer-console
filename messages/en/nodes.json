@@ -441,7 +441,7 @@
     "length": "Length",
     "daily": "Every day",
     "hours": "{count, plural, one {# hour} other {# hours}}",
-    "help": "Updates start only inside this window. Times are UTC.",
+    "help": "DIMO starts updates only inside this window. An update you start yourself begins right away. Times are UTC.",
     "save": "Save the maintenance window"
   },
   "notices": {

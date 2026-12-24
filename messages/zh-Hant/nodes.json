@@ -441,7 +441,7 @@
     "length": "時長",
     "daily": "每天",
     "hours": "{count, plural, other {#小時}}",
-    "help": "更新僅在此時段內開始。時間為UTC。",
+    "help": "DIMO僅在此時段內開始更新。您自己啟動的更新會立即開始。時間為UTC。",
     "save": "儲存維護時段"
   },
   "notices": {

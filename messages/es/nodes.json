@@ -441,7 +441,7 @@
     "length": "Duración",
     "daily": "Todos los días",
     "hours": "{count, plural, one {# hora} other {# horas}}",
-    "help": "Las actualizaciones solo empiezan dentro de esta ventana. Las horas están en UTC.",
+    "help": "DIMO solo inicia actualizaciones dentro de esta ventana. Las que inicies tú empiezan enseguida. Las horas están en UTC.",
     "save": "Guardar la ventana de mantenimiento"
   },
   "notices": {

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { EVEN_OFFLINE, fetchNodes, nodeKeys } from '@/hooks/queries/useNodes';
+import { PENDING_NODE_KEY as KEY } from '@/utils/consoleSession';
 
 // A create this tab sent and has no answer to yet. It outlives a reload, so
 // the form can find out what became of it before it sends another one: an
@@ -11,7 +12,6 @@ export interface PendingCreate {
   settledAt: number;
 }
 
-const KEY = 'nodes-pending-create';
 // node-control answers within 60 seconds or not at all.
 const LONGEST_CREATE_MS = 65_000;
 // After a failure it has nothing left to do but finish what it was at.
