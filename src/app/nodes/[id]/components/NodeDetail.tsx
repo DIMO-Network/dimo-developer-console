@@ -128,6 +128,14 @@ const useFreshNodeAfter = (id: string, activeId: string | undefined) => {
   }, [client, id, activeId]);
 };
 
+/**
+ * node-control gave its hostname up: the node gets no data, and only a new
+ * ownership value brings it back. A node whose first deploy never finished has
+ * no hosts yet; it got no data either, but its value stays.
+ */
+const hostnameLost = (node: Node): boolean =>
+  node.hostnameState === 'moved' && !node.connectUrl && node.hosts.length > 0;
+
 /** What the node waits for, above everything else. */
 const Attention: FC<{
   node: Node;
@@ -161,7 +169,7 @@ const Attention: FC<{
         </Body>
       )}
       {node.hostnameState === 'moved' && (
-        <RecordsGone hostname={node.hostname ?? node.id}>
+        <RecordsGone hostname={node.hostname ?? node.id} lost={hostnameLost(node)}>
           <a className="button secondary w-fit" href="#records">
             {t('progress.viewRecords')}
           </a>

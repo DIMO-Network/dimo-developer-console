@@ -938,6 +938,8 @@
   "nodes.records.moved.title": "card or banner title above the DNS records; {hostname} is the customer's domain",
   "nodes.records.moved.body": "help text on the DNS records step",
   "nodes.records.moved.loses": "second paragraph of the notice that a node's DNS records are gone; ownership and traffic are the names of two of the records",
+  "nodes.records.moved.lost": "first paragraph of the notice that a node's DNS records are gone, once DIMO gave the hostname up",
+  "nodes.records.moved.lostFix": "second paragraph of that notice; ownership and traffic are the names of two records, “DNS only” is Cloudflare's own name",
   "nodes.records.intro": "help text on the DNS records step",
   "nodes.records.nameHint": "help text on the DNS records step",
   "nodes.records.unlocks": "help text on the DNS records step",

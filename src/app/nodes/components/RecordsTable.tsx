@@ -53,17 +53,21 @@ const Copyable = ({ value, label }: { value: string; label: string }) => (
 );
 
 /** The records of a node that was running, and what their loss costs. */
-export const RecordsGone: FC<PropsWithChildren<{ hostname: string }>> = ({
-  hostname,
-  children,
-}) => {
+export const RecordsGone: FC<
+  // lost: DIMO gave the hostname up, and takes only a new ownership value.
+  PropsWithChildren<{ hostname: string; lost?: boolean }>
+> = ({ hostname, lost = false, children }) => {
   const t = useTranslations('nodes');
   return (
     <Notice
       title={<WithName text={t('records.moved.title', { hostname })} name={hostname} />}
     >
-      <p className="text-body-sm text-fg">{t('records.moved.body')}</p>
-      <p className="text-body-sm text-fg">{t('records.moved.loses')}</p>
+      <p className="text-body-sm text-fg">
+        {t(lost ? 'records.moved.lost' : 'records.moved.body')}
+      </p>
+      <p className="text-body-sm text-fg">
+        {t(lost ? 'records.moved.lostFix' : 'records.moved.loses')}
+      </p>
       {children}
     </Notice>
   );

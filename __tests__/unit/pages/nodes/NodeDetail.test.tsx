@@ -486,6 +486,32 @@ describe('node page', () => {
 
   const connectUrl = 'https://login.dimo.org/connect-node?code=c&node=acme-fleet';
 
+  // node-control leaves connectUrl out once it gave the hostname up, and then only a
+  // new ownership value counts: anybody could have copied the old one.
+  describe('a hostname that is lost', () => {
+    const { lost, lostFix, body, loses } = en.records.moved;
+
+    it('asks for the new ownership value and the CNAME itself', () => {
+      show(byoNode({ hostnameState: 'moved' }));
+      expect(screen.getByText(lost)).toHaveTextContent(/has stopped sending/);
+      expect(screen.getByText(lostFix)).toHaveTextContent(
+        /ownership record has a new value.*CNAME itself.*DNS only/,
+      );
+      expect(screen.queryByText(body)).toBeNull();
+      expect(screen.queryByText(loses)).toBeNull();
+    });
+
+    it.each([
+      ['the node still gets data', { connectUrl }],
+      // It never got any, and its value stays.
+      ['its first deploy never finished', { hosts: [], release: null }],
+    ])('asks for the records as they were while %s', (_, over) => {
+      show(byoNode({ hostnameState: 'moved', ...over }));
+      expect(screen.getByText(body)).toBeInTheDocument();
+      expect(screen.queryByText(lostFix)).toBeNull();
+    });
+  });
+
   describe('checking the records now', () => {
     const CHECK = 'POST /api/nodes/acme-fleet/records/check';
     const NODE = 'GET /api/nodes/acme-fleet';
