@@ -204,6 +204,11 @@ export const NODES = Object.fromEntries(
     }),
     byo('late-delete'),
     byo('updating', { availableRelease: NEXT_RELEASE }),
+    byo('update-waits', {
+      connection: { ...CONNECTED, paused: true },
+      stateMessage: PAUSED,
+    }),
+    byo('runs-unknown', { availableRelease: NEXT_RELEASE }),
     byo('checking', {
       state: 'failed',
       stateMessage: 'no report from the runner for 3h',
@@ -317,6 +322,7 @@ const RUNS = {
     })),
   },
   'checking': { command: 'verify', state: 'running' },
+  'update-waits': { command: 'upgrade', state: 'queued', startedAt: null },
   'delete-queued': {
     state: 'succeeded',
     events: [...stepEvents(6, 8), { state: 'succeeded', time: at(-MINUTE) }],
@@ -446,7 +452,7 @@ export const NODE_CONTROL_ROUTES = [
     'GET',
     route(String.raw`${ID}\/runs`),
     withNode((node) =>
-      node.id === 'runs-down'
+      ['runs-down', 'runs-unknown'].includes(node.id)
         ? refuse(500, 'internal')
         : runs.filter(({ nodeId }) => nodeId === node.id),
     ),

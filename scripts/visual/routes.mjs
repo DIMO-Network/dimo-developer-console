@@ -651,6 +651,16 @@ export const ROUTES = [
   },
   { name: 'node-updating', path: '/nodes/updating', ready: 'Step 4 of 6' },
   {
+    name: 'node-update-waits',
+    path: '/nodes/update-waits',
+    ready: 'This starts once you resume your runner.',
+  },
+  {
+    name: 'node-runs-unknown',
+    path: '/nodes/runs-unknown',
+    ready: "What is running on this node didn't load",
+  },
+  {
     name: 'node-checking',
     path: '/nodes/checking',
     ready: 'DIMO is checking the node. This takes a few minutes.',
