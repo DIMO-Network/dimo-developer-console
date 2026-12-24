@@ -3,8 +3,8 @@
 const CUSTOMER_DOCS =
   'https://github.com/DIMO-Network/dimo-node-runner/blob/main/docs/customer';
 
-export const CUSTOMER_DOCS_URL = `${CUSTOMER_DOCS}/README.md`;
-export const BEFORE_YOU_START_URL = `${CUSTOMER_DOCS_URL}#before-you-start`;
+export const BEFORE_YOU_START_URL = `${CUSTOMER_DOCS}/README.md#before-you-start`;
+export const DELETE_WITHOUT_DIMO_URL = `${CUSTOMER_DOCS}/revocation.md#delete-the-node-without-dimo`;
 export const USE_YOUR_NODE_URL = `${CUSTOMER_DOCS}/use-your-node.md`;
 export const RUN_NODECTL_URL = `${CUSTOMER_DOCS}/run-nodectl-yourself.md`;
 export const SUPPORT_EMAIL = 'developer-support@dimo.org';

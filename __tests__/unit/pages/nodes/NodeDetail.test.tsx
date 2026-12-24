@@ -17,7 +17,7 @@ import { toast } from 'sonner';
 import en from '../../../../messages/en/nodes.json';
 import { NodeDetail } from '@/app/nodes/[id]/components/NodeDetail';
 import { NodeView } from '@/app/nodes/[id]/components/NodeView';
-import { USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
+import { DELETE_WITHOUT_DIMO_URL, USE_YOUR_NODE_URL } from '@/app/nodes/components/docs';
 import {
   byoNode,
   connection,
@@ -337,6 +337,12 @@ describe('node page', () => {
         'href',
         expect.stringContaining('filteringText=dimo-node-acme-fleet'),
       );
+      expect(DELETE_WITHOUT_DIMO_URL).toMatch(
+        /\/docs\/customer\/revocation\.md#delete-the-node-without-dimo$/,
+      );
+      expect(
+        screen.getByRole('link', { name: 'How to delete what is left' }),
+      ).toHaveAttribute('href', DELETE_WITHOUT_DIMO_URL);
       expect(
         await screen.findByRole('link', { name: 'Deploy a node' }),
       ).toBeInTheDocument();
