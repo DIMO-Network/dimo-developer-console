@@ -210,6 +210,11 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
   const format = useFormatter();
   const check = useRecordsCheck(node);
   const hostname = node.hostname ?? node.id;
+  const renews =
+    node.hostnameState !== 'moved' &&
+    node.records.every(
+      ({ purpose, status }) => purpose !== 'certificate' || status === 'found',
+    );
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <RecordsTable
@@ -224,21 +229,23 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         {...(!compact && check.table)}
         intro={check.error && <ErrorLine>{check.error}</ErrorLine>}
       >
-        <Body>
-          <WithName
-            name={hostname}
-            text={
-              node.certificateNotAfter
-                ? t('detail.certificateRenews', {
-                    hostname,
-                    date: format.dateTime(new Date(node.certificateNotAfter), {
-                      dateStyle: 'medium',
-                    }),
-                  })
-                : t('detail.certificateLater', { hostname })
-            }
-          />
-        </Body>
+        {renews && (
+          <Body>
+            <WithName
+              name={hostname}
+              text={
+                node.certificateNotAfter
+                  ? t('detail.certificateRenews', {
+                      hostname,
+                      date: format.dateTime(new Date(node.certificateNotAfter), {
+                        dateStyle: 'medium',
+                      }),
+                    })
+                  : t('detail.certificateLater', { hostname })
+              }
+            />
+          </Body>
+        )}
       </RecordsTable>
     </div>
   );

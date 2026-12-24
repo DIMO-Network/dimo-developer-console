@@ -610,6 +610,34 @@ describe('node page', () => {
     expect(document.getElementById('records')).not.toBeNull();
   });
 
+  describe('says that the certificate renews by itself', () => {
+    const renews = /^The certificate for .* renews by itself/;
+    const [ownership, traffic, certificate] = records();
+
+    it('while its record is right', () => {
+      show(
+        byoNode({ records: [{ ...ownership, status: 'missing' }, traffic, certificate] }),
+      );
+      expect(screen.getByText(whole(renews))).toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        'is missing',
+        { records: [ownership, traffic, { ...certificate, status: 'missing' }] },
+      ],
+      [
+        'leads elsewhere',
+        { records: [ownership, traffic, { ...certificate, status: 'mismatch' }] },
+      ],
+      ['may no longer be the node’s', { hostnameState: 'moved' }],
+    ] as const)('not while the record %s', (_, over) => {
+      show(byoNode(over as Partial<Node>));
+      expect(document.getElementById('records')).not.toBeNull();
+      expect(screen.queryByText(whole(renews))).toBeNull();
+    });
+  });
+
   const connectUrl = 'https://login.dimo.org/connect-node#code=c&node=acme-fleet';
 
   // node-control leaves connectUrl out once it gave the hostname up, and then only a
