@@ -1,3 +1,5 @@
+@reference '../../../globals.css';
+
 .user-detail-fields {
   @apply flex flex-col gap-4;
 }
@@ -7,9 +9,9 @@
 }
 
 .user-field-label {
-  @apply text-text-secondary text-sm font-medium;
+  @apply text-label text-muted;
 }
 
 .user-field-value {
-  @apply text-foreground text-sm;
+  @apply text-body-sm text-fg;
 }

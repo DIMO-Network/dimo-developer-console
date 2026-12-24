@@ -31,6 +31,8 @@ export const CONTRACT_METHODS = {
 
 export const identityApiUrl = 'https://identity-api.dimo.zone/query';
 
+export const definitionsWorkerUrl = 'https://definitions.dimo.org';
+
 export const DIMO_ESCROW_ADDRESS = '0x69977330D192701071D9b370Ac849065A545dEA5';
 
 export const DIMO_SACD_ADDRESS = '0x3c152B5d96769661008Ff404224d6530FCAC766d';
@@ -46,3 +48,9 @@ export const VEHICLE_NFT_ADDRESS: `0x${string}` =
   '0xbA5738a18d83D41847dfFbDC6101d37C69c9B0cF';
 
 export const VEHICLE_SIMULATOR_URL = 'https://dimo-vehicle-simulator.vercel.app';
+
+export const telemetryApiUrl = 'https://telemetry-api.dimo.zone/query';
+export const fetchApiUrl = 'https://fetch-api.dimo.zone/query';
+export const tokenExchangeApiUrl =
+  'https://token-exchange-api.dimo.zone/v1/tokens/exchange';
+export const loginBaseUrl = 'https://login.dimo.org';

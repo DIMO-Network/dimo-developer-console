@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useContext, type FC } from 'react';
 import { Modal } from '@/components/Modal';
 import { AccountInformationContext } from '@/context/AccountInformationContext';
@@ -11,6 +12,7 @@ import './shared/AccountInformationModal.css';
 import { Balances } from '@/components/AccountInformationModal/components/Balances';
 
 export const AccountInformationModal: FC = () => {
+  const t = useTranslations('common');
   const { showAccountInformation, setShowAccountInformation } = useContext(
     AccountInformationContext,
   );
@@ -22,19 +24,16 @@ export const AccountInformationModal: FC = () => {
     >
       <div className="account-information-content">
         <div className="account-information-header">
-          <Title className="text-2xl" component="h3">
-            Account Information
+          <Title className="text-panel-title" component="h3">
+            {t('accountInfo.modalTitle')}
           </Title>
         </div>
         <div className="account-information-body">
           <AccountInformation />
           <Balances shouldFetchBalances={showAccountInformation} />
         </div>
-        <Button
-          className={'primary-outline'}
-          onClick={() => setShowAccountInformation(false)}
-        >
-          Close
+        <Button variant="secondary" onClick={() => setShowAccountInformation(false)}>
+          {t('actions.close')}
         </Button>
       </div>
     </Modal>

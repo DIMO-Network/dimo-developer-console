@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/utils/localizedError';
 import React, { createContext, useContext, useState } from 'react';
 import { EditWebhookFormState, Webhook, WebhookFormInput } from '@/types/webhook';
 import { useRouter } from 'next/navigation';
@@ -44,19 +45,26 @@ export const EditWebhookContextProvider: React.FC<React.PropsWithChildren> = ({
     webhook: Webhook,
     token: string,
   ) => {
+    // The API needs verificationToken only when targetURL changes.
+    const { verificationToken, ...fields } = formData;
+    const targetURLChanged = formData.targetURL !== webhook.targetURL;
+    const update = targetURLChanged ? { ...fields, verificationToken } : fields;
     if (isEventService(formData.service)) {
       const metricName = formData.cel.conditions[0]?.field;
       if (!metricName) {
-        throw new Error('Please select an event name');
+        throw new LocalizedError(
+          'webhooks.validation.selectEvent',
+          'Please select an event name',
+        );
       }
       await updateWebhook(
         webhook.id,
-        { ...formData, metricName, condition: 'true' },
+        { ...update, metricName, condition: 'true' },
         token,
       );
     } else {
       const { metricName, condition } = formatAndGenerateCEL(formData.cel);
-      await updateWebhook(webhook.id, { ...formData, metricName, condition }, token);
+      await updateWebhook(webhook.id, { ...update, metricName, condition }, token);
     }
   };
 

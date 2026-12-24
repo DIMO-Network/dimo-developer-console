@@ -1,6 +1,8 @@
-'use server';
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { ICreditUsage } from '@/types/wallet';
+
+// Not a server action: Next runs those one at a time, and this call is slow.
+export const CREDIT_TRACKER_TIMEOUT_MS = 3_000;
 
 export const getCreditConsumptionByLicense = async ({
   licenseId,
@@ -15,7 +17,7 @@ export const getCreditConsumptionByLicense = async ({
 }): Promise<ICreditUsage> => {
   const dimoApiClient = axios.create({
     baseURL: process.env.CREDIT_TRACKER_URL!,
-    timeout: 10_000,
+    timeout: CREDIT_TRACKER_TIMEOUT_MS,
     headers: {
       Authorization: `Bearer ${devJwt}`,
     },
@@ -32,14 +34,11 @@ export const getCreditConsumptionByLicense = async ({
       },
     );
     return data;
-  } catch {
-    return {
-      fromDate,
-      toDate: toDate ?? '',
-      licenseId,
-      numOfAssets: 0,
-      numOfCreditsGrantsPurchased: 0,
-      numOfCreditsUsed: 0,
-    };
+  } catch (error) {
+    // Callers log what is thrown here and onRequestError ships it to Sentry, and an
+    // AxiosError holds the dev JWT in config.headers and in the raw request. Only the
+    // status leaves here. It still rejects: a failure must not read as zero usage.
+    const status = error instanceof AxiosError ? error.response?.status : undefined;
+    throw new Error(`Credit usage request failed (${status ?? 'no response'})`);
   }
 };

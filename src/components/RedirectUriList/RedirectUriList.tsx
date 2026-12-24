@@ -1,13 +1,14 @@
+import { useTranslations } from 'next-intl';
 import { get } from 'lodash';
 import * as Sentry from '@sentry/nextjs';
 import React, { useState, type FC, useContext } from 'react';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { Table } from '@/components/Table';
-import { useSetRedirectUri } from '@/hooks';
+import { useSetRedirectUri } from '@/hooks/useTransactions';
 import { Button } from '@/components/Button';
 import { DeleteConfirmationModal } from '../DeleteConfirmationModal';
 import { LoadingStatusContext } from '@/context/LoadingStatusContext';
-import { withLoadingStatus } from '@/hoc';
+import { withLoadingStatus } from '@/hoc/withLoadingStatus';
 import { CopyButton } from '@/components/CopyButton';
 
 import '@/components/Button/Button.css';
@@ -31,6 +32,7 @@ const RedirectUriListComponent: FC<IProps> = ({
   isOwner,
   onRemoved,
 }) => {
+  const t = useTranslations('common');
   const { setLoadingStatus } = useContext(LoadingStatusContext);
   const [uriToDelete, setUriToDelete] = useState<string>();
 
@@ -41,22 +43,22 @@ const RedirectUriListComponent: FC<IProps> = ({
     const code = get(error, 'code', null);
     if (code === 4001)
       setLoadingStatus({
-        label: 'The transaction was denied',
+        label: t('errors.transactionDenied'),
         status: 'error',
       });
-    else setLoadingStatus({ label: 'Something went wrong', status: 'error' });
+    else setLoadingStatus({ label: t('errors.somethingWentWrong'), status: 'error' });
   };
 
   const handleDelete = async (uri: string) => {
     try {
       setLoadingStatus({
-        label: 'Deleting the selected redirect URI',
+        label: t('redirectUri.deleting'),
         status: 'loading',
       });
       await setRedirectUri(uri, false);
       if (onRemoved) onRemoved(uri);
       else void refreshData();
-      setLoadingStatus({ label: 'Redirect URI deleted', status: 'success' });
+      setLoadingStatus({ label: t('redirectUri.deleted'), status: 'success' });
     } catch (error: unknown) {
       handleError(error);
     }
@@ -75,8 +77,8 @@ const RedirectUriListComponent: FC<IProps> = ({
       <CopyButton
         key={`copy-action-${index}`}
         value={uri}
-        onCopySuccessMessage={'Redirect URI copied!'}
-        className={'button table-action-button'}
+        onCopySuccessMessage={t('redirectUri.copied')}
+        size="icon"
       />
     );
   };
@@ -85,8 +87,9 @@ const RedirectUriListComponent: FC<IProps> = ({
     return (
       isOwner && (
         <Button
-          className={'table-action-button'}
-          title="Delete redirect URI"
+          variant="secondary"
+          size="icon"
+          title={t('redirectUri.deleteTitle')}
           type="button"
           onClick={() => setUriToDelete(uri)}
           key={`delete-action-${index}`}
@@ -100,14 +103,14 @@ const RedirectUriListComponent: FC<IProps> = ({
   return (
     <>
       <Table
-        columns={[{ name: 'uri', label: 'Authorized URIs' }]}
+        columns={[{ name: 'uri', label: t('redirectUri.authorized') }]}
         data={redirectUris}
         actions={[renderCopyRedirectUriAction, renderDeleteRedirectUriAction]}
       />
       <DeleteConfirmationModal
         isOpen={!!uriToDelete}
-        title={'Are you sure you want to delete this Redirect URI?'}
-        subtitle={'You will no longer be able to use this redirect URI in your app.'}
+        title={t('redirectUri.confirmTitle')}
+        subtitle={t('redirectUri.confirmSubtitle')}
         onConfirm={onConfirmDelete}
         onCancel={() => {
           setUriToDelete(undefined);

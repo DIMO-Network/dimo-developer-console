@@ -2,6 +2,7 @@
 import { FC, useState } from 'react';
 import { useForm, SubmitHandler } from 'react-hook-form';
 import classnames from 'classnames';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -10,7 +11,6 @@ import { IAuth } from '@/types/auth';
 import { Label } from '@/components/Label';
 import { TextError } from '@/components/TextError';
 import { TextField } from '@/components/TextField';
-import { gtSuper } from '@/utils/font';
 
 interface BuildForFormInputs {
   buildFor: string;
@@ -18,30 +18,27 @@ interface BuildForFormInputs {
 }
 
 enum buildForValues {
-  'mobileApp' = 'mobile-app',
-  'webApp' = 'web-app',
-  'personalProject' = 'personal-project',
-  'somethingElse' = 'something-else',
+  mobileApp = 'mobile-app',
+  webApp = 'web-app',
+  personalProject = 'personal-project',
+  somethingElse = 'something-else',
 }
 
 const buildForList = [
   {
-    title: 'Mobile App ',
-    description: 'App on the Apple App Store or Google Play Store',
+    key: 'mobileApp',
     Icon: PhoneIcon,
     iconClassName: 'w-4 h-5',
     value: buildForValues.mobileApp,
   },
   {
-    title: 'Web Application',
-    description: 'Web app with user management',
+    key: 'webApp',
     Icon: ComputerIcon,
     iconClassName: 'w-5 h-5',
     value: buildForValues.webApp,
   },
   {
-    title: 'Personal Project',
-    description: 'Personal project to access vehicle data',
+    key: 'personalProject',
     Icon: UserIcon,
     iconClassName: 'w-4 h-5',
     value: buildForValues.personalProject,
@@ -55,6 +52,8 @@ interface IProps {
 }
 
 export const BuildForForm: FC<IProps> = ({ auth, onNext, isLoading }) => {
+  const t = useTranslations('sign-up');
+  const tCommon = useTranslations('common');
   const [isDirty, setIsDirty] = useState<boolean>(false);
   const {
     register,
@@ -99,63 +98,97 @@ export const BuildForForm: FC<IProps> = ({ auth, onNext, isLoading }) => {
     <>
       <div className="sign-up__form">
         <div className="sign-up__header">
-          <p className={gtSuper.className}>What are you building?</p>
+          <p className="text-title text-ink">{t('buildFor.title')}</p>
         </div>
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col gap-4 w-full max-w-sm pt-4"
         >
-          <div className="text-sm ml-1">What you are looking to launch with DIMO?</div>
-          {buildForList.map(({ title, description, value, Icon, iconClassName }) => {
-            return (
-              <Card
-                className={classnames(
-                  'flex flex-row card-border !rounded-2xl justify-between items-center align-middle cursor-pointer',
-                  {
-                    '!border-white': buildFor === value,
-                  },
-                )}
-                onClick={() => handleSelection(value)}
-                key={value}
-              >
-                <div>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-[#BABABA]">{description}</p>
-                </div>
-                <Icon className={iconClassName} />
-              </Card>
-            );
-          })}
+          <div id="build-for-prompt" className="ml-1 text-body-sm text-muted">
+            {t('buildFor.prompt')}
+          </div>
+          {/* Resting card on the sheet; hover is a half step toward the selected
+              fill (control/70 over the sheet), selected = control + ink edge. */}
+          <div
+            role="radiogroup"
+            aria-labelledby="build-for-prompt"
+            className="flex flex-col gap-4"
+          >
+            {buildForList.map(({ key, value, Icon, iconClassName }) => {
+              const isSelected = buildFor === value;
+              return (
+                <Card
+                  role="radio"
+                  aria-checked={isSelected}
+                  // `!` on the hover too: Card.css's background is outside
+                  // Tailwind's layers, so it beats any utility that isn't important.
+                  className={classnames(
+                    'flex cursor-pointer flex-row items-center justify-between transition-colors',
+                    isSelected
+                      ? 'bg-control! text-ink shadow-selected'
+                      : 'text-ink hover:bg-control/70!',
+                  )}
+                  onClick={() => handleSelection(value)}
+                  key={value}
+                >
+                  <div>
+                    <p className="text-body font-medium">{t(`buildFor.${key}.title`)}</p>
+                    <p className="text-body-sm text-muted">
+                      {t(`buildFor.${key}.description`)}
+                    </p>
+                  </div>
+                  <Icon className={iconClassName} />
+                </Card>
+              );
+            })}
+          </div>
           <Card
-            className="flex flex-col gap-4 card-border !rounded-2xl "
+            className={classnames(
+              'flex cursor-pointer flex-col gap-4 transition-colors',
+              {
+                'bg-control! text-ink shadow-selected':
+                  buildFor === buildForValues.somethingElse,
+                'text-ink hover:bg-control/70!':
+                  buildFor !== buildForValues.somethingElse,
+              },
+            )}
             onClick={() => handleSelection(buildForValues.somethingElse)}
           >
-            <Label htmlFor="buildForText" className="text-sm text-medium">
-              Something else
+            <Label htmlFor="buildForText">
+              {t('buildFor.somethingElse')}
               <TextField
                 type="text"
-                placeholder="I'm building a..."
+                placeholder={t('buildFor.somethingElsePlaceholder')}
                 {...register('buildForText', {
-                  required: buildFor === buildForValues.somethingElse,
+                  required:
+                    buildFor === buildForValues.somethingElse &&
+                    tCommon('validation.required'),
+                  maxLength: { value: 150, message: t('buildFor.maxLength') },
                 })}
                 role="build-for-something-else-input"
               />
             </Label>
-            {errors.buildForText && <TextError errorMessage="This field is required" />}
+            {errors.buildForText && (
+              <TextError
+                errorMessage={
+                  errors.buildForText.message || tCommon('validation.required')
+                }
+              />
+            )}
           </Card>
           <div className="flex flex-col items-center">
             {isDirty && !buildFor && !buildForText && (
-              <TextError errorMessage="Select an option to continue" />
+              <TextError errorMessage={t('buildFor.selectOption')} />
             )}
           </div>
           <div className="flex flex-col pt-4">
             <Button
               type="submit"
+              variant="brand"
               loading={isLoading}
-              className="primary"
               role="continue-button"
             >
-              Continue
+              {tCommon('actions.continue')}
             </Button>
           </div>
         </form>

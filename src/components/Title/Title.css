@@ -1,3 +1,5 @@
+@reference '../../app/globals.css';
+
 .title {
-  @apply leading-5 text-foreground font-black;
+  @apply font-semibold text-ink;
 }

@@ -1,8 +1,8 @@
+import { useTranslations } from 'next-intl';
 import { Modal } from '@/components/Modal';
 import { Title } from '@/components/Title';
 import { FC } from 'react';
 import { Form } from '@/app/app/create/components/Form';
-import { useOnboarding } from '@/hooks';
 
 import './CreateAppModal.css';
 
@@ -11,7 +11,7 @@ interface Props {
   handleIsOpen: (e: boolean) => void;
 }
 export const CreateAppModal: FC<Props> = ({ isOpen, handleIsOpen }) => {
-  const { workspace } = useOnboarding();
+  const t = useTranslations('common');
   const handleClose = () => {
     handleIsOpen(false);
   };
@@ -20,12 +20,12 @@ export const CreateAppModal: FC<Props> = ({ isOpen, handleIsOpen }) => {
     <Modal isOpen={isOpen} setIsOpen={handleIsOpen} className="create-app-modal">
       <div className="create-app-content">
         <div className="create-app-header">
-          <Title className="text-2xl" component="h3">
-            Create a new developer license
+          <Title className="text-panel-title" component="h3">
+            {t('createAppModal.title')}
           </Title>
         </div>
-        <div className={'flex flex-1 w-full py-6'}>
-          <Form workspace={workspace} onSuccess={handleClose} onClose={handleClose} />
+        <div className={'flex w-full flex-1 pt-6'}>
+          <Form onSuccess={handleClose} onClose={handleClose} />
         </div>
       </div>
     </Modal>

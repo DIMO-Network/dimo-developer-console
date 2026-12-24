@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { Button } from '@/components/Button';
 import React from 'react';
 import { Webhook, WebhookFormInput } from '@/types/webhook';
@@ -14,6 +15,7 @@ import {
   WebhookCooldownField,
   WebhookServiceField,
   WebhookTargetUriField,
+  WebhookVerificationTokenField,
 } from '@/components/Webhooks/fields';
 import { WebhookVehicles } from '@/components/Webhooks/edit/WebhookVehicles';
 
@@ -27,19 +29,24 @@ export const EditWebhookForm = ({
   const {
     handleSubmit,
     reset,
+    watch,
     formState: { isDirty, isValid, isSubmitting },
   } = useFormContext<WebhookFormInput>();
+  // A new target URL has to pass the same verification as at registration,
+  // so ask for the token only while the URL differs from the saved one.
+  const targetURLChanged = watch('targetURL') !== webhook.targetURL;
+  const t = useTranslations('common');
   const { onCancel, submitForm } = useEditWebhookContext();
 
   const onSubmit = async (formData: WebhookFormInput) => {
     try {
       await submitForm(formData, webhook, getDevJwt(clientId) ?? '');
-      toast.success('Webhook updated successfully');
+      toast.success(t('webhooks.edit.updated'));
       invalidateQuery(clientId);
       reset(formData);
     } catch (err) {
       captureException(err);
-      toast.error('Error updating webhook');
+      toast.error(t('webhooks.edit.updateFailed'));
     }
   };
 
@@ -48,6 +55,7 @@ export const EditWebhookForm = ({
       <WebhookDescriptionField />
       <WebhookDisplayNameField />
       <WebhookTargetUriField />
+      {targetURLChanged && <WebhookVerificationTokenField shouldUnregister />}
       <WebhookServiceField />
       <CELBuilder />
       <WebhookCooldownField />
@@ -73,15 +81,17 @@ const Footer = ({
   isSubmitting: boolean;
   onCancel: () => void;
 }) => {
+  const t = useTranslations('common');
   return (
     <div className="flex w-full gap-4">
       <Button
         type="button"
-        className="primary-outline flex-1"
+        variant="secondary"
+        className="flex-1"
         onClick={onCancel}
         disabled={!isDirty}
       >
-        Cancel
+        {t('actions.cancel')}
       </Button>
       <Button
         type="submit"
@@ -89,7 +99,7 @@ const Footer = ({
         disabled={!isDirty || !isValid}
         loading={isSubmitting}
       >
-        Save Changes
+        {t('actions.saveChanges')}
       </Button>
     </div>
   );

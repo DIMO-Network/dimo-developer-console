@@ -1,6 +1,6 @@
-import { isOwner } from '@/utils/user';
+import { useTranslations } from 'next-intl';
 import { UserAvatar } from '@/components/UserAvatar';
-import { useGlobalAccount, useUser } from '@/hooks';
+import { useUser } from '@/hooks/useUser';
 import { FC, useContext } from 'react';
 import { AccountInformationContext } from '@/context/AccountInformationContext';
 import { Button } from '@/components/Button';
@@ -12,25 +12,21 @@ interface IAccountInfoButtonProps {
 export const AccountInfoButton: FC<IAccountInfoButtonProps> = ({
   variant = 'avatar',
 }) => {
+  const t = useTranslations('common');
   const { data: user } = useUser();
-  const { currentUser } = useGlobalAccount();
   const { setShowAccountInformation } = useContext(AccountInformationContext);
-  const handleOpenAccountInformationModal = () => {
-    if (isOwner(currentUser?.role ?? '')) {
-      setShowAccountInformation(true);
-    }
-  };
+  const handleOpenAccountInformationModal = () => setShowAccountInformation(true);
 
   if (variant === 'button') {
     return (
-      <Button className={'primary-outline'} onClick={handleOpenAccountInformationModal}>
-        Account Info
+      <Button variant="secondary" onClick={handleOpenAccountInformationModal}>
+        {t('accountInfo.button')}
       </Button>
     );
   }
 
   return (
-    <button title="Account Information" onClick={handleOpenAccountInformationModal}>
+    <button title={t('accountInfo.title')} onClick={handleOpenAccountInformationModal}>
       <UserAvatar name={user?.name ?? ''} />
     </button>
   );

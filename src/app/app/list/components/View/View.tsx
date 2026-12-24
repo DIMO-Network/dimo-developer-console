@@ -1,18 +1,13 @@
 'use client';
-import { type FC, useEffect } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useUser } from '@/hooks';
+import { type FC } from 'react';
+import { useUser } from '@/hooks/useUser';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import './View.css';
 import { BubbleLoader } from '@/components/BubbleLoader';
-import { FOCUS_QUERY_PARAM, saveFocus } from '@/utils/focus';
-import {
-  DeveloperBoardIcon,
-  ConnectionsIcon,
-  IntegrationIcon,
-  ChipIcon,
-} from '@/components/Icons';
+import { useTeam } from '@/hooks/useTeam';
+import { DeveloperBoardIcon, ConnectionsIcon, IntegrationIcon } from '@/components/Icons';
 
 function getFirstName(name: string) {
   const trimmed = name.trim();
@@ -22,47 +17,34 @@ function getFirstName(name: string) {
 
 const shortcuts = [
   {
-    label: 'Licenses',
-    description: 'View and manage your developer licenses',
+    key: 'licenses',
     icon: DeveloperBoardIcon,
     href: '/licenses',
   },
   {
-    label: 'Connections',
-    description: 'Configure connections to bring your own data',
+    key: 'connections',
     icon: ConnectionsIcon,
     href: '/connections',
   },
   {
-    label: 'Webhooks',
-    description: 'Create and manage webhook event subscriptions',
+    key: 'webhooks',
     icon: IntegrationIcon,
     href: '/webhooks',
   },
-  {
-    label: 'Data Explorer',
-    description: 'Browse and query live vehicle telemetry data',
-    icon: ChipIcon,
-    href: '/explorer',
-  },
 ];
 
-export const View: FC = () => {
-  const { data: user, isLoading: loadingUser } = useUser();
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const userFirstName = getFirstName(user?.name ?? '');
+// Members don't manage connections or webhooks (owner-only).
+export const visibleShortcuts = (isMember: boolean) =>
+  shortcuts.filter((shortcut) => {
+    if (!isMember) return true;
+    return shortcut.href !== '/connections' && shortcut.href !== '/webhooks';
+  });
 
-  useEffect(() => {
-    const focus = searchParams.get(FOCUS_QUERY_PARAM);
-    if (!focus) return;
-    saveFocus(focus);
-    const next = new URLSearchParams(searchParams.toString());
-    next.delete(FOCUS_QUERY_PARAM);
-    const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [searchParams, router, pathname]);
+export const View: FC = () => {
+  const t = useTranslations('app');
+  const { data: user, isLoading: loadingUser } = useUser();
+  const { isMember } = useTeam();
+  const userFirstName = getFirstName(user?.name ?? '');
 
   return (
     <div className={'flex flex-1 flex-row'}>
@@ -76,22 +58,28 @@ export const View: FC = () => {
                 src={'/images/waving_hand.svg'}
                 width={16}
                 height={16}
-                alt={'waving-hand'}
+                alt={t('home.wavingHandAlt')}
               />
-              <p className="title">Welcome{userFirstName ? `, ${userFirstName}` : '!'}</p>
+              <p className="title">
+                {userFirstName
+                  ? t('home.welcomeNamed', { name: userFirstName })
+                  : t('home.welcome')}
+              </p>
             </>
           )}
         </div>
 
         <div className="shortcuts-grid">
-          {shortcuts.map(({ label, description, icon: Icon, href }) => (
+          {visibleShortcuts(isMember).map(({ key, icon: Icon, href }) => (
             <Link key={href} href={href} className="shortcut-card">
               <div className="shortcut-card__icon">
                 <Icon className="h-5 w-5" />
               </div>
               <div className="shortcut-card__body">
-                <p className="shortcut-card__title">{label}</p>
-                <p className="shortcut-card__desc">{description}</p>
+                <p className="shortcut-card__title">{t(`home.shortcuts.${key}.label`)}</p>
+                <p className="shortcut-card__desc">
+                  {t(`home.shortcuts.${key}.description`)}
+                </p>
               </div>
             </Link>
           ))}

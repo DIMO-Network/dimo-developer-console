@@ -1,259 +1,205 @@
-import { exchangeDimoToken, getDimoChallenge, getDimoToken } from '@/actions/dimoAuth';
-import { saveToken, signOut } from '@/actions/user';
-import { completeUserData, createNewUser } from '@/app/sign-up/actions';
-import { passkeyClient, turnkeyClient } from '@/config/turnkey';
-import { AuthContext } from '@/context/AuthContext';
-import { initOtpLogin, otpLogin } from '@/services/globalAccount';
-import { getTurnkeyWalletAddress, getTurnkeyClient } from '@/services/turnkey';
-import { getKernelAccount } from '@/services/zerodev';
-import { IGlobalAccountSession } from '@/types/wallet';
+import { exchangeDimoToken } from '@/actions/dimoAuth';
+import { getConsoleUser } from '@/actions/user';
+import { AuthContext, type SignInResult } from '@/context/AuthContext';
+import type { SignedInAccount } from '@/services/consoleSignIn';
 import {
-  removeFromLocalStorage,
-  EmbeddedKey,
-  saveToLocalStorage,
-  getFromLocalStorage,
-} from '@/utils/localStorage';
-import {
-  saveToSession,
-  GlobalAccountSession,
-  removeFromSession,
-  getFromSession,
-} from '@/utils/sessionStorage';
-import { generateP256KeyPair } from '@turnkey/crypto';
-import { isEmpty } from 'lodash';
+  AccountNotDeployedError,
+  NoAccountForEmailError,
+  UnknownPasskeyError,
+} from '@/services/emailCodeErrors';
+import { isLive, onSessionChange, readSession } from '@/utils/globalAccountSession';
 import config from '@/config';
-import React, { ComponentType, useEffect, useState } from 'react';
+import React, { ComponentType, useEffect, useRef } from 'react';
 import { decodeJwtToken } from '@/utils/middlewareUtils';
 import { useRouter } from 'next/navigation';
-import { useMixPanel } from '@/hooks';
-const halfHour = 60 * 30;
-const fifteenMinutes = 15 * 60;
+import { useMixPanel } from '@/hooks/useMixPanel';
+import { queryClient } from '@/hoc/QueryProvider';
+import { createOAuthState, takeOAuthState } from '@/utils/oauthState';
+import { whenIdle } from '@/utils/whenIdle';
+import type { SignupPasskey } from '@dimo-network/transactions/accounts';
 
+// The sign-in steps bring the wallet stack (Turnkey, ZeroDev, viem: about 300 KB
+// gzipped), which the sign-in and sign-up pages don't need to show themselves.
+// They load once the page is idle; a step asked for sooner waits for them.
+const signInSteps = () => import('@/services/consoleSignIn');
+
+// A session with less left than this is not worth retrying a deploy with.
+const MIN_SESSION_SECONDS = 60;
+
+const preloadWhenIdle = () =>
+  whenIdle(() => void signInSteps().catch(() => undefined), {
+    timeout: 2_000,
+    fallback: 1_000,
+  });
+
+// Every sign-in and sign-up is accounts v2's: an emailed code first (a new
+// email signs up with that code), or a passkey with no email at all. Nothing
+// looks the email up before the code.
 export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) => {
   const HOC: React.FC<P> = (props) => {
     const router = useRouter();
     const { trackEvent } = useMixPanel();
-    const [user, setUser] = useState<{
-      email: string;
-      subOrganizationId: string;
+    // The email the code screens and sign-up are for. A ref: the steps below
+    // run from effects mounted once.
+    const email = useRef('');
+    const setEmail = (next: string) => {
+      email.current = next;
+    };
+    // Set once this tab stores a session itself: sign-up goes on to ask for
+    // company details on this page, and coming back to the tab must not skip
+    // them by following that session to /app.
+    const signedInHere = useRef(false);
+
+    // A sign-in or sign-up whose account couldn't be deployed, for retryDeploy:
+    // the same session, so no second code, prompt or sign-up. In memory only.
+    const pendingDeploy = useRef<{
+      signedIn: SignedInAccount;
+      method: 'Passkey' | 'OTP';
+      consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null };
     } | null>(null);
 
-    const createSession = async ({
-      accessToken,
-      sessionExpiration,
-      tokenExpiration,
-      credentialBundle,
-      privateKey,
-    }: {
-      credentialBundle: string;
-      privateKey: string;
-      accessToken: string;
-      tokenExpiration: number;
-      sessionExpiration: number;
-    }) => {
-      await saveToken(accessToken, tokenExpiration);
-      saveToLocalStorage(EmbeddedKey, privateKey);
-
-      saveToSession<IGlobalAccountSession>(GlobalAccountSession, {
-        email: user!.email,
-        role: 'owner',
-        subOrganizationId: user!.subOrganizationId,
-        token: credentialBundle,
-        expiry: sessionExpiration,
-      });
-    };
-
-    const signIntoDimo = async ({
-      credentialBundle,
-      privateKey,
-      existsOnDevConsole,
-      currentWalletValue,
-    }: {
-      credentialBundle: string;
-      privateKey: string;
-      existsOnDevConsole: boolean;
-      currentWalletValue?: `0x${string}` | null;
-    }) => {
-      const { subOrganizationId } = user!;
-      const client = getTurnkeyClient({ authKey: credentialBundle, eKey: privateKey });
-      const walletAddress = await getTurnkeyWalletAddress({
-        subOrganizationId: subOrganizationId,
-        client: client,
-      });
-
-      const kernelAccount = await getKernelAccount({
-        subOrganizationId: subOrganizationId,
-        walletAddress: walletAddress,
-        client: client,
-      });
-
-      const { challenge, state } = await getDimoChallenge({
-        address: kernelAccount.address,
-        domain: `${config.frontendUrl}sign-in`,
-        clientId: 'developer-platform',
-      });
-
-      const signedChallenge = await kernelAccount.signMessage({
-        message: challenge,
-      });
-
-      const token = await getDimoToken({
-        state: state,
-        signedChallenge: signedChallenge,
-        clientId: 'developer-platform',
-        domain: `${config.frontendUrl}sign-in`,
-      });
-
-      if (isEmpty(token)) {
-        throw new Error('Could not login to Dimo');
+    // Every sign-in and sign-up ends here. The account's smart account is
+    // deployed first when it isn't (DIMO auth must not rely on an undeployed
+    // kernel's signature); a failed deploy throws AccountNotDeployedError and
+    // nothing else runs. Then the DIMO token for the account's wallet, the
+    // console account made or completed (console-api, by email only), the
+    // cookies and the shared session.
+    const signIn = async (
+      signedIn: SignedInAccount,
+      method: 'Passkey' | 'OTP',
+      consoleUser?: { exists: boolean; currentWallet: `0x${string}` | null },
+    ): Promise<SignInResult> => {
+      const { credential, account, deployed } = signedIn;
+      const { ensureAccountDeployed, signIntoDimo, storeConsoleSession } =
+        await signInSteps();
+      try {
+        await ensureAccountDeployed(credential.session, deployed);
+      } catch (error) {
+        if (error instanceof AccountNotDeployedError) {
+          pendingDeploy.current = { signedIn, method, consoleUser };
+        }
+        throw error;
       }
-
-      if (!existsOnDevConsole) {
-        await createNewUser(
-          {
-            name: user!.email,
-            email: user!.email,
-            address: kernelAccount.address,
-            auth: 'credentials',
-            auth_login: user!.email,
-          },
-          token.access_token,
-        );
-      }
-
-      if (existsOnDevConsole && currentWalletValue !== kernelAccount.address) {
-        await completeUserData(
-          {
-            email: user!.email,
-            address: kernelAccount.address,
-          },
-          token.access_token,
-        );
-      }
-
-      return { token, newWalletAddress: kernelAccount.address };
-    };
-
-    const loginWithPasskey = async ({
-      currentWalletValue,
-      existOnDevConsole,
-    }: {
-      currentWalletValue?: `0x${string}` | null;
-      existOnDevConsole: boolean;
-    }): Promise<{
-      success: boolean;
-      newWalletAddress?: `0x${string}`;
-    }> => {
-      const { subOrganizationId } = user!;
-
-      if (!subOrganizationId) return { success: false };
-
-      const key = generateP256KeyPair();
-      const targetPubHex = key.publicKeyUncompressed;
-      const nowInSeconds = Math.ceil(Date.now() / 1000);
-
-      const sessionExpiration = nowInSeconds + halfHour;
-
-      const { credentialBundle } = await passkeyClient.createReadWriteSession({
-        organizationId: subOrganizationId,
-        targetPublicKey: targetPubHex,
-        expirationSeconds: sessionExpiration.toString(),
-      });
-
-      if (isEmpty(credentialBundle)) return { success: false };
-
+      pendingDeploy.current = null;
+      const { exists, currentWallet } =
+        consoleUser ?? (await getConsoleUser(account.email));
       const { token, newWalletAddress } = await signIntoDimo({
-        credentialBundle,
-        privateKey: key.privateKey,
-        currentWalletValue,
-        existsOnDevConsole: existOnDevConsole,
+        account,
+        credential,
+        currentWalletValue: currentWallet,
+        existsOnDevConsole: exists,
       });
 
-      await createSession({
+      await storeConsoleSession({
+        account,
+        credential,
         accessToken: token.access_token,
-        tokenExpiration: halfHour, // for cookie expiration
-        sessionExpiration: sessionExpiration, // for session expiration
-        credentialBundle,
-        privateKey: key.privateKey,
+        // A new session starts with an empty query cache: the user and team
+        // queries are not keyed by account, and a session that ended without a
+        // logout (it expired) leaves the last person's data in this tab. Stored
+        // developer JWTs and the active team are kept only for the same account.
+        beforeWrite: () => {
+          queryClient.clear();
+          signedInHere.current = true;
+        },
       });
 
       trackEvent('Sign In', {
-        'distinct_id': newWalletAddress!,
-        'Sign In Method': 'Passkey',
+        'distinct_id': newWalletAddress,
+        'Sign In Method': method,
       });
+      return { status: 'signed-in', newWalletAddress, newConsoleUser: !exists };
+    };
 
-      return { success: true, newWalletAddress };
+    // Passkey sign-in on any device: no email; the passkey's account is
+    // accounts' answer for its session.
+    const loginWithPasskey = async (): Promise<SignInResult> => {
+      const { passkeySignIn } = await signInSteps();
+      let signedIn: SignedInAccount;
+      try {
+        signedIn = await passkeySignIn();
+      } catch (error) {
+        if (error instanceof UnknownPasskeyError) return { status: 'unknown-passkey' };
+        throw error;
+      }
+      return signIn(signedIn, 'Passkey');
+    };
+
+    // After AccountNotDeployedError: the deploy again, with the same session,
+    // then the rest of the sign-in. A session too near its end starts over.
+    const retryDeploy = async (): Promise<SignInResult> => {
+      const pending = pendingDeploy.current;
+      if (!pending) throw new Error('No sign-in waits for its deploy');
+      if (pending.signedIn.credential.expiry - Date.now() / 1000 < MIN_SESSION_SECONDS) {
+        pendingDeploy.current = null;
+        throw new Error('The session ended before its account was deployed');
+      }
+      return signIn(pending.signedIn, pending.method, pending.consoleUser);
     };
 
     const beginOtpLogin = async () => {
-      const { email } = user!;
-      if (!email) {
-        throw new Error('No organization found');
-      }
-      const { otpId } = await initOtpLogin(email!);
-      return otpId;
+      if (!email.current) throw new Error('No email to send a code to');
+      const { sendEmailCode } = await signInSteps();
+      return sendEmailCode(email.current);
     };
 
     const completeOtpLogin = async ({
       otp,
       otpId,
-      currentWalletValue,
-      existOnDevConsole,
     }: {
       otp: string;
       otpId: string;
-      currentWalletValue?: `0x${string}` | null;
-      existOnDevConsole: boolean;
-    }): Promise<{ success: boolean; newWalletAddress?: `0x${string}` }> => {
-      const { email } = user!;
-      if (!email) return { success: false };
-
-      const key = generateP256KeyPair();
-      const targetPublicKey = key.publicKeyUncompressed;
-      const { credentialBundle } = await otpLogin({
-        email: email!,
-        otpId: otpId,
-        otpCode: otp,
-        key: targetPublicKey,
-      });
-
-      if (isEmpty(credentialBundle)) return { success: false };
-
-      const nowInSeconds = Math.ceil(Date.now() / 1000);
-      const sessionExpiration = nowInSeconds + fifteenMinutes;
-
-      const { token, newWalletAddress } = await signIntoDimo({
-        credentialBundle,
-        privateKey: key.privateKey,
-        currentWalletValue,
-        existsOnDevConsole: existOnDevConsole,
-      });
-
-      await createSession({
-        accessToken: token.access_token,
-        tokenExpiration: fifteenMinutes, // for cookie expiration
-        sessionExpiration: sessionExpiration, // for session expiration
-        credentialBundle,
-        privateKey: key.privateKey,
-      });
-
-      trackEvent('Sign In', {
-        'distinct_id': newWalletAddress!,
-        'Sign In Method': 'OTP',
-      });
-
-      return { success: true, newWalletAddress };
+    }): Promise<SignInResult> => {
+      const current = email.current;
+      if (!current) return { status: 'wrong-code' };
+      const { emailCodeSignIn, forgetProvenCode } = await signInSteps();
+      let signedIn: SignedInAccount | null;
+      try {
+        signedIn = await emailCodeSignIn({ email: current, otpId, otp });
+      } catch (error) {
+        if (!(error instanceof NoAccountForEmailError)) throw error;
+        // A proven email with no DIMO account. With a console account it is
+        // one from before global accounts: support restores it, and it gets no
+        // sign-up. Otherwise it is someone new.
+        const { exists } = await getConsoleUser(current);
+        if (!exists) return { status: 'no-account' };
+        await forgetProvenCode(current);
+        return { status: 'needs-support' };
+      }
+      if (!signedIn) return { status: 'wrong-code' };
+      return signIn(signedIn, 'OTP');
     };
 
-    const logout = async () => {
-      await signOut();
-      await turnkeyClient.logout();
-      removeFromSession(GlobalAccountSession);
-      removeFromLocalStorage(EmbeddedKey);
+    const hasProvenCode = async () => {
+      if (!email.current) return false;
+      const steps = await signInSteps();
+      return steps.hasProvenCode(email.current);
+    };
+
+    // A new email, after its code: the account (with the passkey when one was
+    // made), then the console account.
+    const signUpWithProvenCode = async ({
+      passkey,
+    }: {
+      passkey?: SignupPasskey;
+    }): Promise<SignInResult> => {
+      const { emailCodeSignUp } = await signInSteps();
+      const signedUp = await emailCodeSignUp(
+        passkey ? { email: email.current, passkey } : { email: email.current },
+      );
+      return signIn(signedUp, passkey ? 'Passkey' : 'OTP', {
+        exists: false,
+        currentWallet: null,
+      });
     };
 
     const handleExternalAuth = (provider: string) => {
-      const url = `${process.env.NEXT_PUBLIC_DIMO_AUTH_URL}/auth/${provider}?client_id=developer-platform&redirect_uri=${config.frontendUrl}sign-in&response_type=code&scope=openid profile email`;
+      const state = createOAuthState();
+      if (!state) {
+        console.error('Sign-in with an external provider needs sessionStorage');
+        return;
+      }
+      const url = `${process.env.NEXT_PUBLIC_DIMO_AUTH_URL}/auth/${provider}?client_id=developer-platform&redirect_uri=${config.frontendUrl}sign-in&response_type=code&scope=openid profile email&state=${state}`;
       trackEvent('Sign In Attempt', {
         'type': 'External Auth',
         'Sign In Method': provider,
@@ -263,7 +209,9 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
 
     const completeExternalAuth = async (
       code: string,
+      state: string | null,
     ): Promise<{ success: boolean; email: string }> => {
+      if (!takeOAuthState(state)) return { success: false, email: '' };
       const token = await exchangeDimoToken(code);
       const payload = await decodeJwtToken(token.access_token);
       const { email } = payload;
@@ -271,39 +219,63 @@ export const withAuth = <P extends object>(WrappedComponent: ComponentType<P>) =
     };
 
     const loadUserInformation = async (): Promise<boolean> => {
-      const session = getFromSession<IGlobalAccountSession>(GlobalAccountSession);
-      const eKey = getFromLocalStorage<string>(EmbeddedKey);
+      const session = readSession();
 
-      if (!eKey || !session) {
+      if (!session) {
         return false;
       }
 
-      const { expiry } = session;
-
-      const nowInSeconds = Math.floor(Date.now() / 1000);
-
-      if (expiry < nowInSeconds) {
-        await logout();
+      // An expired session is left alone: tabs still open on the console offer
+      // to sign in again with it (SessionExpiredDialog), and a sign-in here
+      // replaces it.
+      if (!isLive(session)) {
         return false;
       }
 
       return true;
     };
 
+    useEffect(preloadWhenIdle, []);
+
+    // A live session goes to /app: the one found on arrival, one signed in to
+    // in another tab, or one found when the user comes back to this tab.
     useEffect(() => {
-      void loadUserInformation().then((isValid) => {
-        if (isValid) router.replace('/app');
+      const follow = () => {
+        if (signedInHere.current) return;
+        void loadUserInformation().then((isValid) => {
+          if (isValid) router.replace('/app');
+        });
+      };
+      const onVisible = () => {
+        if (document.visibilityState === 'visible') follow();
+      };
+
+      follow();
+      window.addEventListener('focus', follow);
+      document.addEventListener('visibilitychange', onVisible);
+      const off = onSessionChange((event) => {
+        if (event.type === 'signed-in') follow();
       });
+
+      return () => {
+        window.removeEventListener('focus', follow);
+        document.removeEventListener('visibilitychange', onVisible);
+        off();
+      };
+      // Once per mount; the store is read when it is needed.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return (
       <AuthContext.Provider
         value={{
-          setUser,
+          setEmail,
           loginWithPasskey,
           beginOtpLogin,
           completeOtpLogin,
-          logout,
+          hasProvenCode,
+          signUpWithProvenCode,
+          retryDeploy,
           handleExternalAuth,
           completeExternalAuth,
         }}

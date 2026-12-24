@@ -1,23 +1,33 @@
 'use client';
+import { mintNotice, removalNotice } from './notices';
 import { FC, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Abi } from 'viem';
 import { Button } from '@/components/Button';
 import { toast } from 'sonner';
-import { useMintVehicle, useBurnVehicle, useGlobalAccount } from '@/hooks';
+import { useMintVehicle } from '@/hooks/useMintVehicle';
+import { useBurnVehicle } from '@/hooks/useBurnVehicle';
+import { useGlobalAccount } from '@/hooks/useGlobalAccount';
 import {
-  getSimulatedVehicles,
   recordSimulatedVehicle,
   registerVehicleWithSimulator,
   deleteSimulatedVehicle,
   deregisterVehicleFromSimulator,
 } from '@/actions/simulatedVehicles';
+import type { SimulatedVehicle } from '@/actions/simulatedVehicles';
+import { fetchJson } from '@/utils/fetchJson';
 import { TrashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { getPublicClient } from '@/services/zerodev';
 import DimoVehicleIdABI from '@/contracts/DimoVehicleIdABI.json';
 import configuration from '@/config';
-import { MAKES, VehicleMake, buildDeviceDefinitionId } from './constants';
+import {
+  MAKES,
+  SIMULATOR_GRANTEE,
+  VehicleMake,
+  buildDeviceDefinitionId,
+} from './constants';
 import './VehicleSimulator.css';
 
 const MAX_TEST_VEHICLES = 1;
@@ -33,6 +43,7 @@ const MakeIcon: FC<{ path: string }> = ({ path }) => (
 );
 
 export const VehicleSimulator: FC<Props> = ({ clientId }) => {
+  const t = useTranslations('app');
   const mintVehicle = useMintVehicle();
   const burnVehicle = useBurnVehicle();
   const { currentUser } = useGlobalAccount();
@@ -47,7 +58,10 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
   const { data: storedVehicles = [] } = useQuery({
     queryKey: ['simulated-vehicles', clientId],
-    queryFn: () => getSimulatedVehicles({ clientId }),
+    queryFn: () =>
+      fetchJson<SimulatedVehicle[]>(
+        `/api/simulated-vehicles?clientId=${encodeURIComponent(clientId)}`,
+      ),
   });
 
   const { data: removedOnChain = new Set<number>() } = useQuery({
@@ -96,8 +110,8 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
   };
 
   const selectionPreview = (() => {
-    if (!selectedRegion) return 'No vehicle configured';
-    const regionLabel = selectedRegion === 'japan' ? 'Japan' : 'USA';
+    if (!selectedRegion) return t('simulator.noVehicle');
+    const regionLabel = t(`simulator.regions.${selectedRegion}.label`);
     if (!selectedMakeSlug) return regionLabel;
     const makeName = selectedMake?.label ?? selectedMakeSlug;
     const modelLabel =
@@ -133,7 +147,7 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
           status: deleteResult.status,
           message: deleteResult.message,
         });
-        toast.error(deleteResult.message ?? 'Failed to remove vehicle record');
+        toast.error(deleteResult.message ?? t('simulator.removeRecordFailed'));
         return;
       }
       if (deleteResult.status === 404) {
@@ -145,10 +159,11 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
       await queryClient.invalidateQueries({ queryKey: ['simulated-vehicles', clientId] });
       console.log('[VehicleSimulator] Vehicle removed', { vehicleId, tokenId });
-      toast.success('Vehicle removed successfully');
+      const removal = removalNotice(burnResult.success);
+      toast[removal.tone](t(removal.key));
     } catch (e) {
       console.error('[VehicleSimulator] Delete error', e);
-      toast.error(e instanceof Error ? e.message : 'Failed to remove vehicle');
+      toast.error(e instanceof Error ? e.message : t('simulator.removeFailed'));
     } finally {
       setDeletingId(null);
     }
@@ -185,14 +200,14 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
         model: modelLabel,
         year: Number(selectedYear),
         powertrainType: selectedModel!.powertrainType,
-        sacdGrantee: '0x299671D2b32ED62Cc61ce65D8f2b9e4f78486B37',
+        sacdGrantees: [SIMULATOR_GRANTEE, clientId],
       });
 
       console.log('[VehicleSimulator] mintVehicle result', result);
 
       if (!result.success) {
         console.warn('[VehicleSimulator] Mint failed', { reason: result.reason });
-        toast.error(result.reason ?? 'Minting failed');
+        toast.error(result.reason ?? t('simulator.mintFailed'));
         return;
       }
 
@@ -203,9 +218,7 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
             logs: result.logs,
           },
         );
-        toast.error(
-          'Mint succeeded but vehicle token ID could not be read. Please try again.',
-        );
+        toast.error(t('simulator.mintTokenUnreadable'));
         return;
       }
 
@@ -226,7 +239,16 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       });
 
       if (!recordResult.success) {
+        // Without the record there's no row to remove the vehicle from later.
         console.warn('[VehicleSimulator] Failed to record vehicle', recordResult);
+        const notice = mintNotice({
+          tokenId: result.tokenId,
+          recorded: false,
+          registered: false,
+          shared: !result.sacdFailed,
+        });
+        toast[notice.tone](t(notice.key, notice.values));
+        return;
       }
 
       console.log('[VehicleSimulator] Registering vehicle with simulator', {
@@ -236,7 +258,6 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
       const registration = await registerVehicleWithSimulator({
         tokenId: result.tokenId ?? 0,
-        ownerWalletAddress: currentUser!.smartContractAddress,
         make: selectedMake.label,
         model: modelLabel,
         year: Number(selectedYear),
@@ -248,19 +269,23 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       await queryClient.invalidateQueries({ queryKey: ['simulated-vehicles', clientId] });
 
       console.log('[VehicleSimulator] Mint complete — tokenId', result.tokenId);
-      toast.success('Vehicle minted successfully!');
+      const notice = mintNotice({
+        tokenId: result.tokenId,
+        recorded: true,
+        registered: registration.status !== 'registration_failed',
+        shared: !result.sacdFailed,
+      });
+      toast[notice.tone](t(notice.key, notice.values));
     } catch (e) {
       console.error('[VehicleSimulator] Mint error', e);
-      toast.error(
-        e instanceof Error ? e.message : 'Something went wrong while minting the vehicle',
-      );
+      toast.error(e instanceof Error ? e.message : t('simulator.mintError'));
     } finally {
       setIsLoading(false);
     }
   };
 
   const isBusy = isLoading || deletingId !== null;
-  const busyLabel = isLoading ? 'Minting vehicle...' : 'Removing vehicle...';
+  const busyLabel = isLoading ? t('simulator.minting') : t('simulator.removing');
 
   return (
     <div className="license-list-content w-full relative">
@@ -274,8 +299,8 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       {/* Header */}
       <div className="vehicle-sim-header">
         <div className="vehicle-sim-header-text">
-          <p className="title">Vehicle Simulator</p>
-          <p className="text-sm text-text-secondary">Mint simulated test vehicles.</p>
+          <p className="title">{t('simulator.title')}</p>
+          <p className="text-body-sm text-muted">{t('simulator.subtitle')}</p>
         </div>
       </div>
 
@@ -283,25 +308,28 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       <div className="vehicle-sim-steps">
         {/* Step 01 — Region */}
         <div className="vehicle-sim-step">
-          <span className="vehicle-sim-step-label">01 — Region</span>
-          <div className="vehicle-sim-pill-group" role="group" aria-label="Select region">
-            {(
-              [
-                { value: 'usa', label: 'USA', sub: 'New York routes' },
-                { value: 'japan', label: 'Japan', sub: 'Honshu circuit' },
-              ] as const
-            ).map((region) => (
+          <span className="vehicle-sim-step-label">{t('simulator.steps.region')}</span>
+          <div
+            className="vehicle-sim-pill-group"
+            role="group"
+            aria-label={t('simulator.selectRegion')}
+          >
+            {(['usa', 'japan'] as const).map((region) => (
               <button
-                key={region.value}
+                key={region}
                 type="button"
-                aria-pressed={selectedRegion === region.value}
-                aria-label={region.label}
+                aria-pressed={selectedRegion === region}
+                aria-label={t(`simulator.regions.${region}.label`)}
                 disabled={isLoading}
-                onClick={() => setSelectedRegion(region.value)}
-                className={`vehicle-sim-region-card${selectedRegion === region.value ? ' selected' : ''}`}
+                onClick={() => setSelectedRegion(region)}
+                className={`vehicle-sim-region-card${selectedRegion === region ? ' selected' : ''}`}
               >
-                <span className="vehicle-sim-region-label">{region.label}</span>
-                <span className="vehicle-sim-region-sub">{region.sub}</span>
+                <span className="vehicle-sim-region-label">
+                  {t(`simulator.regions.${region}.label`)}
+                </span>
+                <span className="vehicle-sim-region-sub">
+                  {t(`simulator.regions.${region}.sub`)}
+                </span>
               </button>
             ))}
           </div>
@@ -309,8 +337,12 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
         {/* Step 02 — Make */}
         <div className={`vehicle-sim-step${!selectedRegion ? ' locked' : ''}`}>
-          <span className="vehicle-sim-step-label">02 — Make</span>
-          <div className="vehicle-sim-make-grid" role="group" aria-label="Select make">
+          <span className="vehicle-sim-step-label">{t('simulator.steps.make')}</span>
+          <div
+            className="vehicle-sim-make-grid"
+            role="group"
+            aria-label={t('simulator.selectMake')}
+          >
             {MAKES.map((make) => (
               <button
                 key={make.slug}
@@ -330,8 +362,12 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
         {/* Step 03 — Model */}
         <div className={`vehicle-sim-step${!selectedMakeSlug ? ' locked' : ''}`}>
-          <span className="vehicle-sim-step-label">03 — Model</span>
-          <div className="vehicle-sim-pill-group" role="group" aria-label="Select model">
+          <span className="vehicle-sim-step-label">{t('simulator.steps.model')}</span>
+          <div
+            className="vehicle-sim-pill-group"
+            role="group"
+            aria-label={t('simulator.selectModel')}
+          >
             {(selectedMake?.models ?? []).map((model) => (
               <button
                 key={model.slug}
@@ -350,7 +386,7 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
                 className="vehicle-sim-pill"
                 style={{ opacity: 0.3, pointerEvents: 'none' }}
               >
-                Select a make first
+                {t('simulator.selectMakeFirst')}
               </span>
             )}
           </div>
@@ -358,8 +394,12 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
 
         {/* Step 04 — Year */}
         <div className={`vehicle-sim-step${!selectedModelSlug ? ' locked' : ''}`}>
-          <span className="vehicle-sim-step-label">04 — Year</span>
-          <div className="vehicle-sim-pill-group" role="group" aria-label="Select year">
+          <span className="vehicle-sim-step-label">{t('simulator.steps.year')}</span>
+          <div
+            className="vehicle-sim-pill-group"
+            role="group"
+            aria-label={t('simulator.selectYear')}
+          >
             {availableYears.map((year) => (
               <button
                 key={year}
@@ -382,16 +422,16 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       <div className="vehicle-sim-mint-row">
         <span className="vehicle-sim-selection-preview" aria-live="polite">
           {atLimit
-            ? `Limit reached — only ${MAX_TEST_VEHICLES} per account`
+            ? t('simulator.limitReached', { max: MAX_TEST_VEHICLES })
             : selectionPreview}
         </span>
         <Button
-          className="white !h-9 shrink-0"
+          className="h-9! shrink-0"
           disabled={!canMint}
           loading={isLoading}
           onClick={handleMint}
         >
-          Mint Vehicle
+          {t('simulator.mint')}
         </Button>
       </div>
 
@@ -399,9 +439,9 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
       {storedVehicles.length > 0 && (
         <div className="vehicle-sim-fleet">
           <div className="vehicle-sim-fleet-header">
-            <span className="vehicle-sim-step-label">Simulated Fleet</span>
+            <span className="vehicle-sim-step-label">{t('simulator.fleet.title')}</span>
             <span className="vehicle-sim-fleet-count">
-              {storedVehicles.length} vehicle{storedVehicles.length !== 1 ? 's' : ''}
+              {t('simulator.fleet.count', { count: storedVehicles.length })}
             </span>
           </div>
           <div className="vehicle-sim-fleet-list">
@@ -419,18 +459,20 @@ export const VehicleSimulator: FC<Props> = ({ clientId }) => {
                     {isRemovedOnChain ? (
                       <span className="vehicle-sim-card-stale-badge">
                         <ExclamationTriangleIcon className="h-3 w-3" />
-                        Removed on-chain
+                        {t('simulator.fleet.removedOnChain')}
                       </span>
                     ) : (
                       <span className="vehicle-sim-card-network">Polygon</span>
                     )}
                   </div>
                   <div className="vehicle-sim-card-right">
-                    <span className="vehicle-sim-card-token-label">Token ID</span>
+                    <span className="vehicle-sim-card-token-label">
+                      {t('simulator.fleet.tokenId')}
+                    </span>
                     <span className="vehicle-sim-card-token-id">#{vehicle.token_id}</span>
                     <button
                       type="button"
-                      aria-label="Remove vehicle"
+                      aria-label={t('simulator.fleet.remove')}
                       disabled={deletingId === vehicle.id}
                       onClick={() => handleDelete(vehicle.id, vehicle.token_id)}
                       className="vehicle-sim-delete-btn"

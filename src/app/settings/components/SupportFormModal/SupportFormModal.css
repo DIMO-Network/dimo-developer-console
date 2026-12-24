@@ -1,3 +1,5 @@
+@reference '../../../globals.css';
+
 .support-form-modal {
   .dialog-panel {
     @apply min-w-[95vw] min-h-[95vh] ml-auto mr-auto my-auto md:m-auto md:h-auto md:min-w-[480px] md:min-h-0 p-6;
@@ -8,12 +10,8 @@
     .support-form-header {
       @apply flex flex-col gap-2 w-full;
 
-      .title {
-        @apply text-2xl font-bold text-foreground;
-      }
-
       .description {
-        @apply text-muted-foreground w-full h-full;
+        @apply text-body-sm text-muted w-full h-full;
       }
     }
 

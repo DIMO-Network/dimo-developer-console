@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
 import { FragmentType, gql, useFragment } from '@/gql';
 import { Card } from '@/components/Card';
 import classNames from 'classnames';
 import { Anchor } from '@/components/Anchor';
-import { useQuery } from '@apollo/client';
+import Link from 'next/link';
+import { useIdentityQuery } from '@/hooks/useIdentityQuery';
+import { useQuery as useRestQuery } from '@tanstack/react-query';
 import { BubbleLoader } from '@/components/BubbleLoader';
 import { ContentCopyIcon, WarningAmberIcon } from '@/components/Icons';
-import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/details/components/Vehicles';
-import { getConfigurationsByClientId } from '@/actions/configurations';
+import { GET_VEHICLE_COUNT_BY_CLIENT_ID } from '@/app/license/[tokenId]/vehicleCountQuery';
+import type { IConfigurationListItem } from '@/actions/configurations';
+import { fetchJson } from '@/utils/fetchJson';
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 
+import '@/components/Button/Button.css';
 import './LicenseCard.css';
+import { licenseHref } from '@/app/license/[tokenId]/licenseRoutes';
+import { useVehiclesTabVisible } from '@/app/license/[tokenId]/useVehiclesTabVisible';
 
 export const DEVELOPER_LICENSE_SUMMARY_FRAGMENT = gql(`
   fragment DeveloperLicenseSummaryFragment on DeveloperLicense {
@@ -33,26 +39,34 @@ export const LicenseCard = (props: {
 }) => {
   const license = useFragment(DEVELOPER_LICENSE_SUMMARY_FRAGMENT, props.license);
   const router = useRouter();
-  const { data: vehicleData, loading: vehicleLoading } = useQuery(
+  const t = useTranslations('common');
+  const format = useFormatter();
+  const vehiclesVisible = useVehiclesTabVisible();
+  const { data: vehicleData, loading: vehicleLoading } = useIdentityQuery(
     GET_VEHICLE_COUNT_BY_CLIENT_ID,
     {
       variables: { clientId: license.clientId },
     },
   );
 
-  const [configCount, setConfigCount] = useState<number | null>(null);
-  const [sharingLink, setSharingLink] = useState<string | null>(null);
-  const [sharingLinkLoading, setSharingLinkLoading] = useState(true);
-
-  useEffect(() => {
-    if (!license.clientId) return;
-    getConfigurationsByClientId({ client_id: license.clientId }).then((configs) => {
-      setConfigCount(configs.length);
-      const id = configs[0]?.id;
-      setSharingLink(id ? `${DIMO_LOGIN_BASE}/?configurationId=${id}` : null);
-      setSharingLinkLoading(false);
-    });
-  }, [license.clientId]);
+  // A GET rather than the server action: the cards on a page load side by side
+  // instead of queueing one after another.
+  const {
+    data: configs,
+    isPending: sharingLinkLoading,
+    isError: sharingLinkFailed,
+  } = useRestQuery({
+    queryKey: ['configurations', license.clientId],
+    queryFn: () =>
+      fetchJson<IConfigurationListItem[]>(
+        `/api/configurations?clientId=${encodeURIComponent(license.clientId)}`,
+      ),
+    enabled: Boolean(license.clientId),
+  });
+  const configCount = configs?.length ?? null;
+  const sharingLink = configs?.[0]?.id
+    ? `${DIMO_LOGIN_BASE}/?configurationId=${configs[0].id}`
+    : null;
 
   const vehicleCount = vehicleData?.vehicles?.totalCount ?? 0;
   const hasVehicles = vehicleCount > 0;
@@ -60,41 +74,40 @@ export const LicenseCard = (props: {
   return (
     <Card
       className={classNames('license-card cursor-pointer', props.className)}
-      onClick={() => router.push(`/license/${license.tokenId}/details`)}
+      onClick={() => router.push(`/license/${license.tokenId}`)}
     >
       <div className="content">
         {/* Header */}
-        <div className="flex w-full flex-row justify-between items-start">
-          <p className="title">{license.alias}</p>
-          <span className="text-[10px] font-mono text-text-secondary">
-            #{license.tokenId}
-          </span>
+        <div className="flex w-full flex-row items-start justify-between gap-3">
+          <p className="title min-w-0 wrap-break-word">{license.alias}</p>
+          <span className="license-card-token-id">#{license.tokenId}</span>
         </div>
 
         {/* Stats */}
-        <div className="flex flex-row items-center gap-4 py-2 border-y border-border">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[10px] uppercase tracking-wider text-text-secondary">
-              Vehicles Connected
+        <div className="flex flex-row flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-col gap-1">
+            <span className="text-label text-muted">
+              {t('licenseCard.vehiclesConnected')}
             </span>
             {vehicleLoading ? (
               <BubbleLoader isLoading isSmall />
+            ) : !vehiclesVisible ? (
+              <span className="license-card-metric">{format.number(vehicleCount)}</span>
             ) : (
               <Anchor
-                href={`/license/vehicles/${license.clientId}`}
+                href={licenseHref(license.tokenId, 'vehicles')}
+                className="license-card-metric"
                 onClick={(e) => e.stopPropagation()}
               >
-                <span className="text-sm font-semibold hover:underline">
-                  {vehicleCount.toLocaleString()}
-                </span>
+                {format.number(vehicleCount)}
               </Anchor>
             )}
           </div>
 
           {!vehicleLoading && !hasVehicles && (
-            <div className="flex flex-row items-center gap-1 text-xs text-text-secondary ml-auto">
-              <WarningAmberIcon className="w-4 h-4" />
-              No vehicles connected
+            <div className="flex flex-row items-center gap-1.5 pb-1 text-label text-muted">
+              <WarningAmberIcon className="h-4 w-4 text-warning" />
+              {t('licenseCard.noVehicles')}
             </div>
           )}
         </div>
@@ -102,38 +115,49 @@ export const LicenseCard = (props: {
         {/* Sharing link */}
         {sharingLinkLoading ? (
           <BubbleLoader isLoading isSmall />
+        ) : sharingLinkFailed ? (
+          <span className="text-label text-muted">
+            {t('licenseCard.sharingUnavailable')}
+          </span>
         ) : configCount !== null && configCount > 1 ? (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
+            className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="text-xs text-primary hover:opacity-70 transition-opacity">
-              {configCount} configurations →
-            </span>
+            {t('licenseCard.configurations', { count: configCount })}
           </Anchor>
         ) : sharingLink ? (
           <button
             onClick={(e) => {
               e.stopPropagation();
               navigator.clipboard.writeText(sharingLink);
-              toast.success('Sharing link copied');
+              toast.success(t('licenseCard.sharingCopied'));
             }}
-            className="flex items-center gap-2 w-fit text-xs text-primary hover:opacity-70 transition-opacity"
+            className="license-card-link"
             title={sharingLink}
           >
-            <ContentCopyIcon className="w-4 h-4 shrink-0" />
-            Vehicle Sharing Link
+            <ContentCopyIcon className="h-4 w-4 shrink-0" />
+            {t('licenseCard.sharingLink')}
           </button>
         ) : (
           <Anchor
-            href={`/license/${license.tokenId}/configurator`}
+            href={licenseHref(license.tokenId, 'sharing')}
+            className="license-card-link"
             onClick={(e) => e.stopPropagation()}
           >
-            <span className="text-xs text-text-secondary hover:text-foreground transition-colors">
-              Not configured — set up vehicle sharing →
-            </span>
+            {t('licenseCard.notConfigured')}
           </Anchor>
         )}
+
+        {/* CTA */}
+        <Link
+          href={`/license/${license.tokenId}`}
+          className="button secondary w-full"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <span className="content">{t('licenseCard.details')}</span>
+        </Link>
       </div>
     </Card>
   );

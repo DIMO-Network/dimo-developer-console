@@ -11,7 +11,6 @@ type Configuration = {
   VALIDATION_PAGES: string[];
   API_PATH: string;
   UNPROTECTED_PATHS: string[];
-  ROLES: string[];
   REGIONS: string[];
   DEVELOPER_TYPES: string[];
   backendUrl: string;
@@ -30,11 +29,16 @@ type Configuration = {
   ISSUED_TOPIC: `0x${string}`;
   CONTRACT_METHODS: Record<keyof typeof CONTRACT_METHODS, string>;
   identityApiUrl: string;
+  definitionsWorkerUrl: string;
   DIMO_ESCROW_ADDRESS: `0x${string}`;
   DIMO_SACD_ADDRESS: `0x${string}`;
   DIMO_REGISTRY_ADDRESS: `0x${string}`;
   VEHICLE_NFT_ADDRESS: `0x${string}`;
   VEHICLE_SIMULATOR_URL: string;
+  telemetryApiUrl: string;
+  fetchApiUrl: string;
+  tokenExchangeApiUrl: string;
+  loginBaseUrl: string;
 };
 
 const getCurrentEnvironment = (): string => {

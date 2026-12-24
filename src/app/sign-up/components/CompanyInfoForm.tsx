@@ -7,7 +7,9 @@ import {
   Control,
   UseFormRegister,
 } from 'react-hook-form';
-import { isURL, isEmpty } from 'validator';
+import { useTranslations } from 'next-intl';
+import isURL from 'validator/lib/isURL';
+import isEmpty from 'validator/lib/isEmpty';
 
 import { Button } from '@/components/Button';
 import { DEVELOPER_TYPES, REGIONS } from '@/config/default';
@@ -16,7 +18,7 @@ import { Label } from '@/components/Label';
 import { SelectField } from '@/components/SelectField';
 import { TextError } from '@/components/TextError';
 import { TextField } from '@/components/TextField';
-import { gtSuper } from '@/utils/font';
+import type { Translate } from '@/i18n/translate';
 
 interface CompanyInfoInputs {
   name: string;
@@ -25,15 +27,44 @@ interface CompanyInfoInputs {
   type: string;
 }
 
-const regionOptions = REGIONS.map((regionName) => ({
-  value: regionName,
-  text: regionName,
-})) as { value: string; text: string }[];
+// The values are sent to the API (and 'Personal Developer' picks the form), so
+// they stay English; only the labels are translated. Keyed by the exact value,
+// trailing space included.
+const REGION_KEYS: Record<string, string> = {
+  'North America': 'northAmerica',
+  'Latin America & Caribbean': 'latinAmericaCaribbean',
+  'Oceania': 'oceania',
+  'Northern & Western Europe': 'northernWesternEurope',
+  'Africa': 'africa',
+  'East & Southeast Asia': 'eastSoutheastAsia',
+  'Middle East & Central Asia ': 'middleEastCentralAsia',
+  'South Asia': 'southAsia',
+  'Eastern Europe': 'easternEurope',
+};
 
-const typeOptions = DEVELOPER_TYPES.map((type) => ({
-  value: type,
-  text: type,
-})) as { value: string; text: string }[];
+const DEVELOPER_TYPE_KEYS: Record<string, string> = {
+  'Personal Developer': 'personalDeveloper',
+  'OEM': 'oem',
+  'Insurance': 'insurance',
+  'Maintenance': 'maintenance',
+  'Fleet Management': 'fleetManagement',
+  'Vehicle Sales': 'vehicleSales',
+  'Utilities': 'utilities',
+  'Financing': 'financing',
+  'EV': 'ev',
+  'DePIN': 'depin',
+  'Data': 'data',
+  'Others': 'others',
+};
+
+const regionOptions = (t: Translate) =>
+  REGIONS.map((value) => ({ value, text: t(`company.regions.${REGION_KEYS[value]}`) }));
+
+const typeOptions = (t: Translate) =>
+  DEVELOPER_TYPES.map((value) => ({
+    value,
+    text: t(`company.developerTypes.${DEVELOPER_TYPE_KEYS[value]}`),
+  }));
 
 interface IProps {
   auth?: Partial<IAuth>;
@@ -49,34 +80,36 @@ interface IFormProps {
 }
 
 const CompanyForm = ({ control, register, errors }: IFormProps): ReactNode => {
+  const t = useTranslations('sign-up');
+  const tCommon = useTranslations('common');
   return (
     <>
-      <Label htmlFor="name" className="text-xs text-medium">
-        Company name *
+      <Label htmlFor="name">
+        {t('company.business.nameLabel')}
         <TextField
           type="text"
-          placeholder="ACME"
+          placeholder={t('company.business.namePlaceholder')}
           {...register('name', {
-            required: 'This field is required',
+            required: tCommon('validation.required'),
             maxLength: {
               value: 120,
-              message: 'The name should has maximum 120 characters',
+              message: t('company.maxLength'),
             },
           })}
           role="company-name-input"
         />
       </Label>
       {errors.name && <TextError errorMessage={errors?.name?.message ?? ''} />}
-      <Label htmlFor="website" className="text-xs text-medium">
-        Company website
+      <Label htmlFor="website">
+        {t('company.business.websiteLabel')}
         <TextField
           type="text"
-          placeholder="www.acme.zone"
+          placeholder={t('company.business.websitePlaceholder')}
           {...register('website', {
             required: false,
             maxLength: {
               value: 120,
-              message: 'The name should has maximum 120 characters',
+              message: t('company.maxLength'),
             },
             validate: {
               isURL: (str: string = '') => isEmpty(str) || isURL(str),
@@ -85,18 +118,15 @@ const CompanyForm = ({ control, register, errors }: IFormProps): ReactNode => {
           role="company-website-input"
         />
       </Label>
-      {errors.website && (
-        <TextError errorMessage="This field must be a valid URL with maximum 120 characters" />
-      )}
-      <Label htmlFor="region" className="text-xs text-medium">
-        Main Operating Region *
+      {errors.website && <TextError errorMessage={t('company.invalidUrl')} />}
+      <Label htmlFor="region">
+        {t('company.business.regionLabel')}
         <SelectField
-          {...register('region', {
-            required: 'This field is required',
-          })}
-          options={regionOptions}
+          name="region"
+          rules={{ required: tCommon('validation.required') }}
+          options={regionOptions(t)}
           control={control}
-          placeholder="Select"
+          placeholder={t('company.select')}
           role="company-region"
         />
       </Label>
@@ -105,34 +135,36 @@ const CompanyForm = ({ control, register, errors }: IFormProps): ReactNode => {
   );
 };
 const SingleDeveloperForm = ({ control, register, errors }: IFormProps): ReactNode => {
+  const t = useTranslations('sign-up');
+  const tCommon = useTranslations('common');
   return (
     <>
-      <Label htmlFor="name" className="text-xs text-medium">
-        Name *
+      <Label htmlFor="name">
+        {t('company.personal.nameLabel')}
         <TextField
           type="text"
-          placeholder="Bruce Wayne"
+          placeholder={t('company.personal.namePlaceholder')}
           {...register('name', {
-            required: 'This field is required',
+            required: tCommon('validation.required'),
             maxLength: {
               value: 120,
-              message: 'The name should has maximum 120 characters',
+              message: t('company.maxLength'),
             },
           })}
           role="company-name-input"
         />
       </Label>
       {errors.name && <TextError errorMessage={errors?.name?.message ?? ''} />}
-      <Label htmlFor="website" className="text-xs text-medium">
-        Social URL
+      <Label htmlFor="website">
+        {t('company.personal.websiteLabel')}
         <TextField
           type="text"
-          placeholder="https://instagram.com/batman"
+          placeholder={t('company.personal.websitePlaceholder')}
           {...register('website', {
             required: false,
             maxLength: {
               value: 120,
-              message: 'The name should has maximum 120 characters',
+              message: t('company.maxLength'),
             },
             validate: {
               isURL: (str: string = '') => isEmpty(str) || isURL(str),
@@ -141,18 +173,15 @@ const SingleDeveloperForm = ({ control, register, errors }: IFormProps): ReactNo
           role="company-website-input"
         />
       </Label>
-      {errors.website && (
-        <TextError errorMessage="This field must be a valid URL with maximum 120 characters" />
-      )}
-      <Label htmlFor="region" className="text-xs text-medium">
-        Region *
+      {errors.website && <TextError errorMessage={t('company.invalidUrl')} />}
+      <Label htmlFor="region">
+        {t('company.personal.regionLabel')}
         <SelectField
-          {...register('region', {
-            required: 'This field is required',
-          })}
-          options={regionOptions}
+          name="region"
+          rules={{ required: tCommon('validation.required') }}
+          options={regionOptions(t)}
           control={control}
-          placeholder="Select"
+          placeholder={t('company.select')}
           role="company-region"
         />
       </Label>
@@ -162,6 +191,8 @@ const SingleDeveloperForm = ({ control, register, errors }: IFormProps): ReactNo
 };
 
 export const CompanyInfoForm: FC<IProps> = ({ onNext, auth, isLoading }) => {
+  const t = useTranslations('sign-up');
+  const tCommon = useTranslations('common');
   const {
     control,
     register,
@@ -193,21 +224,20 @@ export const CompanyInfoForm: FC<IProps> = ({ onNext, auth, isLoading }) => {
     <>
       <div className="sign-up__form">
         <div className="sign-up__header">
-          <p className={gtSuper.className}>Final Stretch</p>
+          <p className="text-title text-ink">{t('company.title')}</p>
         </div>
         <form
           onSubmit={handleSubmit(onSubmit)}
           className="flex flex-col gap-4 w-full max-w-sm pt-4"
         >
-          <Label htmlFor="type" className="text-xs text-medium">
-            Business/Developer Type *
+          <Label htmlFor="type">
+            {t('company.typeLabel')}
             <SelectField
-              {...register('type', {
-                required: 'This field is required',
-              })}
-              options={typeOptions}
+              name="type"
+              rules={{ required: tCommon('validation.required') }}
+              options={typeOptions(t)}
               control={control}
-              placeholder="Select"
+              placeholder={t('company.select')}
               role="company-type"
             />
           </Label>
@@ -222,11 +252,11 @@ export const CompanyInfoForm: FC<IProps> = ({ onNext, auth, isLoading }) => {
           <div className="flex flex-col pt-4">
             <Button
               type="submit"
-              className="primary"
+              variant="brand"
               role="finish-button"
               loading={isLoading}
             >
-              Finish sign up
+              {t('company.finish')}
             </Button>
           </div>
         </form>

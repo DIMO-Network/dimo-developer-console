@@ -7,9 +7,10 @@ export const VALIDATION_PAGES = ['/valid-tzd', '/verify-email'];
 
 export const API_PATH = '/api';
 
-export const UNPROTECTED_PATHS = ['/api/auth'];
-
-export const ROLES = ['Collaborator'];
+// Outside the proxy (its matcher skips them): signing in again from a
+// session-expired dialog. The trailing slash keeps /api/authorizations and the
+// like inside it.
+export const UNPROTECTED_PATHS = ['/api/auth/'];
 
 export const REGIONS = [
   'North America',
@@ -43,6 +44,10 @@ export const backendUrl = 'http://localhost:3001/';
 export const frontendUrl = 'http://localhost:3000/';
 
 export const identityApiUrl = 'https://identity-api.dev.dimo.zone/query';
+
+// definitions-worker: canonical template documents on R2, plus the schema
+// documents the editor form is driven by. See definitions-worker/wrangler.toml.
+export const definitionsWorkerUrl = 'https://definitions.dev.dimo.org';
 
 export const RAINBOW_PROJECT = {
   ID: '528803928611a7781fb6b23eaf232224',
@@ -102,3 +107,10 @@ export const VEHICLE_NFT_ADDRESS: `0x${string}` =
 
 export const VEHICLE_SIMULATOR_URL =
   'https://dimo-vehicle-simulator-git-dev-dimo-network.vercel.app';
+
+// Vehicle data proxies (Task: Vehicles section). Dev endpoints; production.ts overrides.
+export const telemetryApiUrl = 'https://telemetry-api.dev.dimo.zone/query';
+export const fetchApiUrl = 'https://fetch-api.dev.dimo.zone/query';
+export const tokenExchangeApiUrl =
+  'https://token-exchange-api.dev.dimo.zone/v1/tokens/exchange';
+export const loginBaseUrl = 'https://login.dev.dimo.org';

@@ -1,15 +1,17 @@
 'use client';
 import { ReactNode, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Anchor } from '@/components/Anchor';
-import { useAuth, useErrorHandler, useMixPanel, usePasskey } from '@/hooks';
+import { useAuth } from '@/hooks/useAuth';
+import { useErrorHandler } from '@/hooks/useErrorHandler';
+import { useMixPanel } from '@/hooks/useMixPanel';
+import { passkeySignInConfigured } from '@/services/accountsSdk';
+import { usePasskeyAvailability } from '@/hooks/usePasskeyAvailability';
 import { toast } from 'sonner';
 import * as Sentry from '@sentry/nextjs';
 import { OtpInputForm, PasskeyLogin, SignInMethodForm } from '@/app/sign-in/components';
-import { getUserInformation } from '@/actions/user';
-import { isCollaborator } from '@/utils/user';
 import { isEmpty, isNull } from 'lodash';
-import { FOCUS_QUERY_PARAM, saveFocus } from '@/utils/focus';
 
 import './View.css';
 
@@ -22,36 +24,37 @@ enum SignInType {
 const SignInForm = ({
   type,
   handleLogin,
-  handlePasskeyRejected,
+  handlePasskeyLogin,
+  backToStart,
   currentEmail,
-  currentWallet,
 }: {
   type: SignInType;
   handleLogin: (email: string) => Promise<void>;
-  handlePasskeyRejected: (shouldFallback: boolean) => void;
+  handlePasskeyLogin?: () => void;
+  backToStart: () => void;
   currentEmail: string;
-  currentWallet: `0x${string}` | null;
 }): ReactNode => {
   switch (type) {
     case SignInType.OTP:
-      return <OtpInputForm currentEmail={currentEmail} currentWallet={currentWallet} />;
+      return <OtpInputForm currentEmail={currentEmail} backToStart={backToStart} />;
     case SignInType.PASSKEY:
+      return <PasskeyLogin backToStart={backToStart} />;
+    default:
       return (
-        <PasskeyLogin
-          handlePasskeyRejected={handlePasskeyRejected}
-          currentWallet={currentWallet}
+        <SignInMethodForm
+          handleLogin={handleLogin}
+          handlePasskeyLogin={handlePasskeyLogin}
         />
       );
-    default:
-      return <SignInMethodForm handleLogin={handleLogin} />;
   }
 };
 
 export const View = () => {
+  const t = useTranslations('sign-in');
   useErrorHandler();
-  const { setUser, completeExternalAuth } = useAuth();
+  const { setEmail, completeExternalAuth } = useAuth();
   const { trackEvent } = useMixPanel();
-  const { isPasskeyAvailable } = usePasskey();
+  const { isPasskeyAvailable } = usePasskeyAvailability();
   const searchParams = useSearchParams();
   const router = useRouter();
   const authCode = searchParams.get('code') ?? '';
@@ -59,86 +62,47 @@ export const View = () => {
   const [signInProcess, setSignInProcess] = useState<{
     email: string;
     signInType: SignInType;
-    currentWallet: `0x${string}` | null;
   }>({
     email: '',
     signInType: SignInType.NONE,
-    currentWallet: null,
   });
 
+  // Every email gets a code first, with nothing looked up: a new email signs
+  // up after it (OtpInputForm), and the code screen is the same for everyone.
   const handleLogin = async (email: string) => {
-    try {
-      const userInformation = await getUserInformation(email);
-
-      if (!userInformation) {
-        router.push(`/sign-up?email=${encodeURIComponent(email)}`);
-        return;
-      }
-
-      const { existsOnDevConsole, existsOnGlobalAccount } = userInformation;
-
-      if (!existsOnDevConsole && existsOnGlobalAccount) {
-        router.push(`/sign-up?email=${encodeURIComponent(email)}&hasGlobalAccount=true`);
-        return;
-      }
-
-      trackEvent('Sign In Attempt', {
-        'type': 'Internal Auth',
-        'distinct_id': email,
-        'Sign In Method': 'Email',
-      });
-
-      const { role, subOrganizationId, hasPasskey, currentWalletAddress } =
-        userInformation;
-
-      if (isCollaborator(role)) {
-        router.replace('/app');
-        return;
-      }
-
-      setUser({
-        subOrganizationId: subOrganizationId,
-        email: email,
-      });
-
-      if (hasPasskey && isPasskeyAvailable) {
-        setSignInProcess({
-          email: email,
-          signInType: SignInType.PASSKEY,
-          currentWallet: currentWalletAddress,
-        });
-      } else {
-        setSignInProcess({
-          email: email,
-          signInType: SignInType.OTP,
-          currentWallet: currentWalletAddress,
-        });
-      }
-    } catch (error) {
-      Sentry.captureException(error);
-      toast.error('Something went wrong please try again');
-    }
+    setEmail(email);
+    trackEvent('Sign In Attempt', {
+      'type': 'Internal Auth',
+      'distinct_id': email,
+      'Sign In Method': 'Email',
+    });
+    setSignInProcess({ email, signInType: SignInType.OTP });
   };
 
-  const handlePasskeyRejected = (shouldFallback: boolean) => {
-    setSignInProcess((signInProcess) => ({
-      ...signInProcess,
-      signInType: shouldFallback ? SignInType.OTP : SignInType.NONE,
-    }));
+  // A passkey needs no email: Turnkey finds its account.
+  const handlePasskeyLogin = () => {
+    setSignInProcess({ email: '', signInType: SignInType.PASSKEY });
   };
 
-  const handleExternalAuth = async (provider: string) => {
+  const backToStart = () => {
+    setSignInProcess({ email: '', signInType: SignInType.NONE });
+  };
+
+  const handleExternalAuth = async (code: string) => {
     try {
-      const { success, email } = await completeExternalAuth(provider);
+      const { success, email } = await completeExternalAuth(
+        code,
+        searchParams.get('state'),
+      );
       if (!success) {
-        toast.error('Failed to login with external provider');
+        toast.error(t('view.externalLoginFailed'));
         return;
       }
 
       await handleLogin(email);
     } catch (error) {
       Sentry.captureException(error);
-      toast.error('Failed to login with external provider');
+      toast.error(t('view.externalLoginFailed'));
     }
   };
 
@@ -146,16 +110,6 @@ export const View = () => {
     if (!router) return;
     router.prefetch('/app');
   }, [router]);
-
-  useEffect(() => {
-    const focus = searchParams.get(FOCUS_QUERY_PARAM);
-    if (!focus) return;
-    saveFocus(focus);
-    const next = new URLSearchParams(searchParams.toString());
-    next.delete(FOCUS_QUERY_PARAM);
-    const query = next.toString();
-    router.replace(query ? `/sign-in?${query}` : '/sign-in', { scroll: false });
-  }, [searchParams, router]);
 
   useEffect(() => {
     if (isNull(isPasskeyAvailable)) return;
@@ -170,28 +124,36 @@ export const View = () => {
           currentEmail={signInProcess.email}
           type={signInProcess.signInType}
           handleLogin={handleLogin}
-          handlePasskeyRejected={handlePasskeyRejected}
-          currentWallet={signInProcess.currentWallet}
+          handlePasskeyLogin={
+            isPasskeyAvailable && passkeySignInConfigured()
+              ? handlePasskeyLogin
+              : undefined
+          }
+          backToStart={backToStart}
         />
         <div className="sign-in__extra-links mt-6">
           <div className="flex flex-row">
             <p className="terms-caption">
-              By signing in, you are agreeing to our{' '}
-              <Anchor
-                href="https://docs.dimo.zone/dinc/developer-terms-of-service"
-                className="grey underline"
-                target="_blank"
-              >
-                terms of service
-              </Anchor>{' '}
-              and{' '}
-              <Anchor
-                href="https://dimo.zone/legal/privacy-policy"
-                className="grey underline"
-                target="_blank"
-              >
-                privacy policy
-              </Anchor>
+              {t.rich('view.termsAgreement', {
+                terms: (chunks) => (
+                  <Anchor
+                    href="https://dimo.org/terms"
+                    className="grey underline"
+                    target="_blank"
+                  >
+                    {chunks}
+                  </Anchor>
+                ),
+                privacy: (chunks) => (
+                  <Anchor
+                    href="https://dimo.org/privacy"
+                    className="grey underline"
+                    target="_blank"
+                  >
+                    {chunks}
+                  </Anchor>
+                ),
+              })}
             </p>
           </div>
         </div>

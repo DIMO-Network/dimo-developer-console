@@ -1,24 +1,55 @@
 import { Anchor } from '@/components/Anchor';
 import { TextField } from '@/components/TextField';
-import { useAuth } from '@/hooks';
-import { gtSuper } from '@/utils/font';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/Button';
 import { useState, useRef, useEffect, FC } from 'react';
 import { captureException } from '@sentry/nextjs';
 import { toast } from 'sonner';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { explainSignUpRefusal } from '@/app/sign-up/signUpResult';
+import {
+  isReportableCodeError,
+  useEmailCodeErrorMessage,
+} from '@/hooks/useEmailCodeErrorMessage';
+import { useResendCountdown } from '@/hooks/useResendCountdown';
+import { useDeployRetry } from '@/hooks/useDeployRetry';
+import { DeployFailed } from '@/components/DeployFailed';
+import type { SignInResult } from '@/context/AuthContext';
+import { AccountNeedsSupportError } from '@/services/emailCodeErrors';
 
 interface IProps {
   email: string;
+  // The code was right and the email has no account: the sign-up goes on.
+  onCodeProven: () => void;
+  // The email had an account, and the console account was made for it.
   handleSignupComplete: (walletAddress: `0x${string}`) => void;
 }
 
-export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
+// The emailed code that starts a sign-up. An email that already has a DIMO
+// account signs in with it instead.
+export const OtpSignup: FC<IProps> = ({ email, onCodeProven, handleSignupComplete }) => {
+  const t = useTranslations('sign-up');
+  const tSignIn = useTranslations('sign-in');
+  const tCommon = useTranslations('common');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isRequestingNewOtp, setIsRequestingNewOtp] = useState<boolean>(false);
   const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
   const inputRefs = useRef<HTMLInputElement[]>([]);
+  const router = useRouter();
   const { beginOtpLogin, completeOtpLogin } = useAuth();
   const [otpId, setOtpId] = useState<string>('');
+  const codeErrorMessage = useEmailCodeErrorMessage();
+  // accounts sends no second code within 30 s of the last (it answers a decoy).
+  const { secondsLeft, start: startResendCountdown } = useResendCountdown();
+  // A signed-in account whose wallet couldn't be deployed: a retry, nothing else.
+  const { notDeployed, refused, retrying, caught, retry } = useDeployRetry();
+
+  // A code that couldn't be sent: why, when accounts said, else `fallback`.
+  const sendFailed = (error: unknown, fallback: string) => {
+    if (isReportableCodeError(error)) captureException(error);
+    toast.error(codeErrorMessage(error) ?? fallback);
+  };
 
   // Ensure we have 6 references for 6 inputs
   useEffect(() => {
@@ -28,7 +59,14 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
         .map(() => document.createElement('input'));
     }
 
-    beginOtpLogin().then((id) => setOtpId(id));
+    // Within 30 s of a code already sent to this email (this screen shown
+    // again), that code's handle comes back and nothing is sent.
+    beginOtpLogin()
+      .then((id) => {
+        setOtpId(id);
+        startResendCountdown();
+      })
+      .catch((error) => sendFailed(error, tCommon('otp.sendFailed')));
   }, []);
 
   /**
@@ -76,28 +114,51 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
   /**
    * Combine the 6 digits into a single OTP string and verify
    */
+  const goOn = (result: SignInResult) => {
+    switch (result.status) {
+      case 'no-account':
+        onCodeProven();
+        return;
+      case 'signed-in':
+        if (result.newConsoleUser) handleSignupComplete(result.newWalletAddress);
+        else router.replace('/app');
+        return;
+      case 'needs-support':
+        toast.error(tSignIn('view.walletRestoreNeeded'));
+        router.replace('/sign-in');
+        return;
+      default:
+        toast.error(tCommon('otp.invalidCode'));
+    }
+  };
+
+  const failed = (error: unknown) => {
+    if (caught(error)) return;
+    if (explainSignUpRefusal(error, () => router.replace('/sign-in'), t)) return;
+    toast.error(codeErrorMessage(error) ?? tCommon('errors.somethingWentWrong'));
+    if (isReportableCodeError(error)) captureException(error);
+    // Developer support, as for 'needs-support': no code can sign it in.
+    if (error instanceof AccountNeedsSupportError) router.replace('/sign-in');
+  };
+
   const handleVerify = async () => {
     const otpString = otp.join('');
     try {
       setIsLoading(true);
-      const { success, newWalletAddress } = await completeOtpLogin({
-        otp: otpString,
-        otpId,
-        currentWalletValue: null,
-        existOnDevConsole: false,
-      });
-
-      if (!success) {
-        toast.error('Invalid OTP code');
-        return;
-      }
-
-      handleSignupComplete(newWalletAddress!);
+      goOn(await completeOtpLogin({ otp: otpString, otpId }));
     } catch (error: unknown) {
-      toast.error('Something went wrong');
-      captureException(error);
+      failed(error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const retryDeploy = async () => {
+    try {
+      const result = await retry();
+      if (result) goOn(result);
+    } catch (error) {
+      failed(error);
     }
   };
 
@@ -122,25 +183,39 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
       setIsRequestingNewOtp(true);
       const newOtpId = await beginOtpLogin();
       setOtpId(newOtpId);
+      startResendCountdown();
       setOtp(Array(6).fill(''));
-      toast.success('New OTP code sent to your email');
+      toast.success(tCommon('otp.resent'));
     } catch (error) {
-      captureException(error);
-      toast.error('Failed to resend OTP code');
+      sendFailed(error, tCommon('otp.resendFailed'));
     } finally {
       setIsRequestingNewOtp(false);
     }
   };
 
+  if (notDeployed) {
+    return (
+      <DeployFailed
+        page="sign-up"
+        onRetry={() => void retryDeploy()}
+        busy={retrying}
+        refused={refused}
+      />
+    );
+  }
+
   return (
     <>
       <div className="sign-up__form">
         <div className="sign-up__header">
-          <p className={gtSuper.className}>Welcome back!</p>
+          <p className="text-title text-ink">{tCommon('otp.title')}</p>
         </div>
         <div className="otp-login-text">
           <p>
-            Enter the code sent to <strong>{email}</strong>
+            {tCommon.rich('otp.enterCode', {
+              email: email,
+              strong: (chunks) => <strong>{chunks}</strong>,
+            })}
           </p>
         </div>
         <div className="otp-inputs">
@@ -165,29 +240,40 @@ export const OtpSignup: FC<IProps> = ({ email, handleSignupComplete }) => {
         </div>
         <div className="flex w-full flex-col pt-4">
           <Button
+            variant="brand"
             role="continue-button"
             onClick={handleVerify}
             loading={isLoading}
             disabled={otp.some((digit) => !digit)}
           >
-            Sign In
+            {tCommon('otp.signIn')}
           </Button>
           <Button
-            className="border invert border-white !mt-3"
+            variant="secondary"
+            className="mt-3!"
             role="continue-button"
             loading={isRequestingNewOtp}
+            disabled={secondsLeft > 0}
             onClick={handleResendCode}
           >
-            Resend Code
+            {secondsLeft > 0
+              ? tCommon('otp.resendIn', { seconds: secondsLeft })
+              : tCommon('otp.resendCode')}
           </Button>
         </div>
         <div className="sign-up__extra-links">
           <div className="flex flex-row">
             <p className="terms-caption">
-              Trouble logging in?{' '}
-              <Anchor href="mailto:developer-support@dimo.org" className="grey underline">
-                Get support
-              </Anchor>
+              {tCommon.rich('otp.troubleLoggingIn', {
+                support: (chunks) => (
+                  <Anchor
+                    href="mailto:developer-support@dimo.org"
+                    className="grey underline"
+                  >
+                    {chunks}
+                  </Anchor>
+                ),
+              })}
             </p>
           </div>
         </div>

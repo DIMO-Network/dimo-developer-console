@@ -1,4 +1,5 @@
-import { FC, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { FC, useMemo, useState } from 'react';
 import {
   invalidateQuery,
   useWebhookVehiclesById,
@@ -6,13 +7,13 @@ import {
 import { Title } from '@/components/Title';
 import { Section, SectionHeader } from '@/components/Section';
 import { Loader } from '@/components/Loader';
-import { ColumnDef } from '@tanstack/react-table';
+import { LegacyColumnDef } from '@tanstack/react-table/legacy';
 import { PaginatedTable } from '@/components/Table';
 import { Button } from '@/components/Button';
 import { AddVehiclesModal } from '@/components/Webhooks/edit/AddVehiclesModal';
 import { UnsubscribeVehiclesModal } from '@/components/Webhooks/edit/UnsubscribeVehiclesModal';
 import { UnsubscribeAllModal } from '@/components/Webhooks/edit/UnsubscribeAllModal';
-import { subscribeAllVehicles, unsubscribeAllVehicles } from '@/services/webhook';
+import { subscribeAllVehicles } from '@/services/webhook';
 import { getDevJwt } from '@/utils/devJwt';
 import { toast } from 'sonner';
 import { CSV_UPLOAD_ROW_TITLE } from '@/components/CSVUpload';
@@ -24,56 +25,49 @@ interface Props {
   clientId: string;
 }
 
-const columns: ColumnDef<string>[] = [
-  {
-    header: 'Vehicle Token ID',
-    accessorFn: (row) => row,
-    cell: (info) => info.getValue(),
-  },
-];
+// Table rows must be objects, so each token ID is wrapped.
+type VehicleRow = { tokenId: string };
 
 export const SubscribedVehicles: FC<Props> = ({ webhookId, clientId }) => {
+  const t = useTranslations('common');
   const [isAdding, setIsAdding] = useState(false);
   const [isUnsubscribing, setIsUnsubscribing] = useState(false);
   const [isUnsubscribeAll, setIsUnsubscribeAll] = useState(false);
-  const [unsubscribingAll, setUnsubscribingAll] = useState(false);
   const [subscribingAll, setSubscribingAll] = useState(false);
   const { data, isLoading, error } = useWebhookVehiclesById({ webhookId, clientId });
+  // A new rows array on every render would send the table back to page 1.
+  const rows = useMemo(() => (data ?? []).map((tokenId) => ({ tokenId })), [data]);
+  const columns = useMemo<LegacyColumnDef<VehicleRow>[]>(
+    () => [
+      {
+        header: t('webhooks.edit.vehicleTokenId'),
+        accessorFn: (row) => row.tokenId,
+        cell: (info) => info.getValue(),
+      },
+    ],
+    [t],
+  );
   if (isLoading) {
     return <Loader isLoading />;
   }
   if (error) {
-    return <p>Error fetching webhook</p>;
+    return <p>{t('webhooks.edit.fetchWebhookError')}</p>;
   }
   if (!data) {
-    return <p>No webhook found</p>;
+    return <p>{t('webhooks.edit.notFound')}</p>;
   }
 
   const subscribeAll = async () => {
     try {
       setSubscribingAll(true);
       const response = await subscribeAllVehicles(webhookId, getDevJwt(clientId) ?? '');
-      toast.success(response?.message ?? 'Successfully subscribed all vehicles');
+      toast.success(response?.message ?? t('webhooks.edit.subscribedAll'));
       invalidateQuery({ webhookId, clientId });
     } catch (err) {
       captureException(err);
-      toast.error('Failed to subscribe all vehicles');
+      toast.error(t('webhooks.edit.subscribeAllFailed'));
     } finally {
       setSubscribingAll(false);
-    }
-  };
-
-  const unsubscribeAll = async () => {
-    try {
-      setUnsubscribingAll(true);
-      await unsubscribeAllVehicles({ webhookId, token: getDevJwt(clientId) ?? '' });
-      toast.success('Successfully unsubscribed all vehicles');
-      invalidateQuery({ webhookId, clientId });
-    } catch (err) {
-      captureException(err);
-      toast.error('Failed to unsubscribe all vehicles');
-    } finally {
-      setUnsubscribingAll(false);
     }
   };
 
@@ -108,37 +102,41 @@ export const SubscribedVehicles: FC<Props> = ({ webhookId, clientId }) => {
         clientId={clientId}
         onSuccess={() => invalidateQuery({ webhookId, clientId })}
       />
-      <Title className={'text-xl'}>Who do you want to subscribe?</Title>
+      <Title className={'text-card-title'}>{t('webhooks.edit.whoToSubscribe')}</Title>
       <Section>
-        <SectionHeader title="Manual controls" />
-        <p className={'text-text-secondary'}>
-          Manually subscribe or unsubscribe all vehicles linked to this webhook.
+        <SectionHeader title={t('webhooks.edit.manualControls')} />
+        <p className={'text-body-sm text-muted'}>
+          {t('webhooks.edit.manualControlsHint')}
         </p>
-        <div className="flex gap-2">
-          <Button className="dark" onClick={subscribeAll} disabled={subscribingAll}>
-            {subscribingAll ? 'Subscribing...' : 'Subscribe all vehicles'}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={subscribeAll} disabled={subscribingAll}>
+            {subscribingAll
+              ? t('webhooks.edit.subscribing')
+              : t('webhooks.edit.subscribeAll')}
           </Button>
-          <Button className="dark" onClick={unsubscribeAll} disabled={unsubscribingAll}>
-            {unsubscribingAll ? 'Unsubscribing...' : 'Unsubscribe all vehicles'}
+          <Button variant="secondary" onClick={() => setIsUnsubscribeAll(true)}>
+            {t('webhooks.edit.unsubscribeAll')}
           </Button>
         </div>
       </Section>
       <Section>
-        <SectionHeader title={'Subscribed vehicles'}>
-          <Title className={'text-xl'}>{data.length}</Title>
+        <SectionHeader title={t('webhooks.edit.subscribedVehicles')}>
+          <Title className={'text-card-title'}>{data.length}</Title>
         </SectionHeader>
-        <div className="flex gap-2 pb-4">
-          <Button className="dark" onClick={downloadCsv}>
-            Download CSV
+        <div className="flex flex-wrap gap-2 pb-4">
+          <Button variant="secondary" onClick={downloadCsv}>
+            {t('webhooks.edit.downloadCsv')}
           </Button>
-          <Button className="dark" onClick={() => setIsAdding(true)}>
-            Add vehicles
+          <Button variant="secondary" onClick={() => setIsAdding(true)}>
+            {t('webhooks.edit.addTitle')}
           </Button>
-          <Button className="dark" onClick={() => setIsUnsubscribing(true)}>
-            Unsubscribe vehicles
+          <Button variant="secondary" onClick={() => setIsUnsubscribing(true)}>
+            {t('webhooks.edit.unsubscribeVehicles')}
           </Button>
         </div>
-        <PaginatedTable data={data} columns={columns} />
+        <div className="-mx-4 -mb-4">
+          <PaginatedTable data={rows} columns={columns} />
+        </div>
       </Section>
     </div>
   );
