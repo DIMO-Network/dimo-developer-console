@@ -17,6 +17,7 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
   const { allowed } = useNodesAccess();
   const managed = node.mode === 'managed';
+  const cloudShellUrl = cloudShellOpenUrl(node.templateVersion);
   return (
     <NodeSection title={t(managed ? 'retired.managedTitle' : 'retired.byoTitle')}>
       <Body>{t(managed ? 'retired.managed' : 'retired.byo')}</Body>
@@ -26,11 +27,15 @@ export const RetiredNotice: FC<{ node: Node }> = ({ node }) => {
             {t(node.cloud === 'gcp' ? 'retired.leftoversGcp' : 'retired.leftoversAws')}
           </Body>
           {node.aws && <OpenStack node={node} />}
-          {node.gcp && (
-            <CloudShellCommand
-              href={cloudShellOpenUrl(node.templateVersion)}
-              command={gcpRunnerCommand(node, 'remove')}
-            />
+          {/* A runner that never checked in never will now: no steps to promise. */}
+          {node.gcp && cloudShellUrl && (
+            <>
+              <Body>{t('retired.removeRunner')}</Body>
+              <CloudShellCommand
+                href={cloudShellUrl}
+                command={gcpRunnerCommand(node, 'remove')}
+              />
+            </>
           )}
           <p className="text-body-sm">
             <ExternalLink href={DELETE_WHAT_IS_LEFT_URL}>

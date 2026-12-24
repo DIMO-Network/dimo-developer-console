@@ -1231,6 +1231,7 @@
   "nodes.retired.byo": "text on the page of a node that is gone",
   "nodes.retired.leftoversAws": "text on the page of a node that is gone",
   "nodes.retired.leftoversGcp": "text on the page of a node that is gone",
+  "nodes.retired.removeRunner": "above a numbered list of steps",
   "nodes.retired.docs": "card title or link, about 40 characters",
   "nodes.state.pending-records": "status chip, about 25 characters",
   "nodes.state.pending-connect": "status chip, about 25 characters",

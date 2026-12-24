@@ -490,7 +490,8 @@
     "managed": "DIMO lo quitó junto con sus datos y cerró la cuenta de AWS en la que se ejecutaba. Su nombre no se puede volver a usar.",
     "byo": "Sus direcciones no responden y su nombre no se puede volver a usar.",
     "leftoversAws": "¿Lo quitaste sin eliminarlo antes? Entonces sus servidores, base de datos, almacenamiento y ejecutor siguen en tu cuenta de AWS, y AWS te sigue cobrando por ellos. Elimínalos allí.",
-    "leftoversGcp": "¿Lo quitaste sin eliminarlo antes? Entonces sus servidores, base de datos, almacenamiento y ejecutor siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Elimínalos allí. Estos pasos quitan el ejecutor:",
+    "leftoversGcp": "¿Lo quitaste sin eliminarlo antes? Entonces sus servidores, base de datos, almacenamiento y ejecutor siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Elimínalos allí.",
+    "removeRunner": "Estos pasos quitan el ejecutor:",
     "docs": "Cómo eliminar lo que queda"
   },
   "state": {

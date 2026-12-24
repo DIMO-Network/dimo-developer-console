@@ -490,7 +490,8 @@
     "managed": "DIMO已移除该节点及其数据，并关闭了其所在的AWS账号。该名称无法再次使用。",
     "byo": "其地址不再响应，且该名称无法再次使用。",
     "leftoversAws": "您是否未先删除就将其移除？如果是，其服务器、数据库、存储和运行器仍在您的AWS账号中，AWS仍会向您收费。请在AWS中将其删除。",
-    "leftoversGcp": "您是否未先删除就将其移除？如果是，其服务器、数据库、存储和运行器仍在您的Google Cloud项目中，Google仍会向您收费。请在Google Cloud中将其删除。以下步骤可移除运行器：",
+    "leftoversGcp": "您是否未先删除就将其移除？如果是，其服务器、数据库、存储和运行器仍在您的Google Cloud项目中，Google仍会向您收费。请在Google Cloud中将其删除。",
+    "removeRunner": "以下步骤可移除运行器：",
     "docs": "如何删除剩余内容"
   },
   "state": {

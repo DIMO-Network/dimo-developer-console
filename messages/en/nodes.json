@@ -490,7 +490,8 @@
     "managed": "DIMO removed it and its data, and closed the AWS account it ran in. Its name can't be used again.",
     "byo": "Its addresses don't answer, and its name can't be used again.",
     "leftoversAws": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your AWS account, and AWS still charges you for them. Delete them there.",
-    "leftoversGcp": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your Google Cloud project, and Google still charges you for them. Delete them there. These steps remove the runner:",
+    "leftoversGcp": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your Google Cloud project, and Google still charges you for them. Delete them there.",
+    "removeRunner": "These steps remove the runner:",
     "docs": "How to delete what is left"
   },
   "state": {

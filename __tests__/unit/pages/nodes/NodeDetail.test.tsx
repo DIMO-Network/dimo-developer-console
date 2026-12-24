@@ -352,7 +352,19 @@ describe('node page', () => {
 
     it('a Google Cloud node shows how to remove the runner', () => {
       show(gcpNode({ state: 'retired' }));
+      expect(screen.getByText(en.retired.removeRunner)).toBeInTheDocument();
       expect(screen.getByText(whole(/bootstrap\.sh .* -remove$/))).toBeInTheDocument();
+    });
+
+    // Its setup was cancelled first, so its version is never known.
+    it('a Google Cloud node whose runner never checked in promises no steps', () => {
+      show(gcpNode({ state: 'retired', templateVersion: null }));
+      expect(screen.getByText(en.retired.leftoversGcp)).toBeInTheDocument();
+      expect(screen.queryByText(en.retired.removeRunner)).toBeNull();
+      expect(screen.queryByText(en.gcp.noVersion)).toBeNull();
+      expect(
+        screen.getByRole('link', { name: 'How to delete what is left' }),
+      ).toBeInTheDocument();
     });
 
     it('a managed node says it is gone', () => {
