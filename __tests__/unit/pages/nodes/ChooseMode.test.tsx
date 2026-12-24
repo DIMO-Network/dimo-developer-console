@@ -63,6 +63,21 @@ describe('where a node runs', () => {
     expect(managed).toBeChecked();
   });
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves an arrow key with %s to the browser',
+    (modifier) => {
+      render(<ChooseMode />);
+      const managed = card(/On DIMO's cloud/);
+      managed.focus();
+      // False when something prevented the default: Alt+Left goes back.
+      expect(fireEvent.keyDown(managed, { key: 'ArrowLeft', [modifier]: true })).toBe(
+        true,
+      );
+      expect(managed).toHaveFocus();
+      expect(managed).not.toBeChecked();
+    },
+  );
+
   it('the arrow keys pass over a card that is off', () => {
     flags.NODES_MANAGED_ENABLED = false;
     render(<ChooseMode />);

@@ -55,7 +55,8 @@ const STEPS: Record<string, number> = {
 /** Moves to the next card that isn't off, and chooses it, as radio buttons do. */
 const onArrow = (event: KeyboardEvent<HTMLElement>) => {
   const step = STEPS[event.key];
-  if (!step) return;
+  // With one of these it is the browser's: Alt+Left goes back.
+  if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
   const cards = [
     ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
