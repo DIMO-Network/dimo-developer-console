@@ -213,6 +213,37 @@ describe('proxy without a session', () => {
     expect(res.headers.get('location')).toBeNull();
   });
 
+  // These steps save to an account that already exists: without its session the
+  // form can be filled in but never saved.
+  it.each(['build-for', 'company-information'])(
+    'sends the %s sign-up step to sign in, saying the session expired',
+    async (flow) => {
+      const res = await run(request(`/sign-up?flow=${flow}`));
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toBe(
+        'https://console.test/sign-in?error=expired',
+      );
+    },
+  );
+
+  it.each(['/sign-up', '/sign-up?flow=wallet-creation', '/sign-in?flow=build-for'])(
+    'shows %s, which needs no session',
+    async (path) => {
+      expect(isPassThrough(await run(request(path)))).toBe(true);
+    },
+  );
+
+  it('lets a server action on a sign-up step run rather than replaying it at sign-in', async () => {
+    const res = await run(
+      request(
+        '/sign-up?flow=build-for',
+        {},
+        { method: 'POST', headers: { 'next-action': 'abc123' } },
+      ),
+    );
+    expect(isPassThrough(res)).toBe(true);
+  });
+
   it('answers protected API calls with 401', async () => {
     const res = await run(request('/api/webhook'));
     expect(res.status).toBe(401);

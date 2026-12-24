@@ -19,6 +19,14 @@ import { inviteRedirect } from '@/utils/inviteCookie';
 
 const { LOGIN_PAGES, API_PATH, UNPROTECTED_PATHS } = configuration;
 
+// The sign-up steps that save to an account already made, so they need its
+// session. The first step makes the account and has none yet.
+const SIGNED_IN_SIGN_UP_STEPS = ['build-for', 'company-information'];
+
+const isSignedInSignUpStep = ({ nextUrl }: NextRequest) =>
+  nextUrl.pathname === '/sign-up' &&
+  SIGNED_IN_SIGN_UP_STEPS.includes(nextUrl.searchParams.get('flow') ?? '');
+
 const buildRedirectUrl = (path: string, request: NextRequest) =>
   new URL(path, request.url);
 
@@ -186,6 +194,14 @@ const validatePublicSession = async (
 
   if (!isLoginPage) {
     return NextResponse.redirect(buildRedirectUrl('/sign-in', request), {
+      status: 307,
+    });
+  }
+
+  // Without the session the form could be filled in but never saved. Only page
+  // loads: a redirect would replay a server action's POST at /sign-in.
+  if (isSignedInSignUpStep(request) && !request.headers.has('next-action')) {
+    return NextResponse.redirect(buildRedirectUrl('/sign-in?error=expired', request), {
       status: 307,
     });
   }
