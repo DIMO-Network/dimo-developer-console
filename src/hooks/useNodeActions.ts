@@ -40,6 +40,9 @@ const useNodeMutation = <TInput, TResult>(
   const checkSession = useSessionCheck();
   return useMutation<TResult, NodeActionError, TInput>({
     mutationFn: send,
+    // Otherwise a write made offline waits, and is sent once there is a connection
+    // again: a delete, say, that the owner has long given up on.
+    networkMode: 'always',
     onSuccess: async (result, input) => {
       onSuccess?.(client, result);
       const refreshed = Promise.all(

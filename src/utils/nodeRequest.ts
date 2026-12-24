@@ -21,6 +21,9 @@ export class NodeActionError extends HttpError {
   }
 }
 
+/** The code of a write that wasn't sent: the browser has no connection. */
+export const OFFLINE = 'offline';
+
 /** Any thrown value as an error nodeErrorKey can word. */
 export const asNodeError = (error: unknown): NodeActionError =>
   error instanceof NodeActionError ? error : new NodeActionError(0, {});
@@ -29,8 +32,8 @@ export const asNodeError = (error: unknown): NodeActionError =>
  * Whether a write may have gone through although it failed: no answer, one that
  * can't be read, or a server's failure. A 4xx is node-control saying no.
  */
-export const mayHaveWorked = ({ status }: NodeActionError): boolean =>
-  status === 0 || status >= 500;
+export const mayHaveWorked = ({ status, code }: NodeActionError): boolean =>
+  (status === 0 && code !== OFFLINE) || status >= 500;
 
 /** One call to the console's own node routes. One that gets no answer ends. */
 export const nodeRequest = async <T>(
@@ -39,6 +42,10 @@ export const nodeRequest = async <T>(
   body?: unknown,
   timeoutMs: number = CLIENT_TIMEOUT_MS,
 ): Promise<T> => {
+  // Said at once, and certain: nothing goes out.
+  if (method !== 'GET' && !navigator.onLine) {
+    throw new NodeActionError(0, { code: OFFLINE });
+  }
   const response = await fetchWithTimeout(
     path,
     method === 'GET'

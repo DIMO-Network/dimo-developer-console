@@ -17,6 +17,10 @@ export const nodeKeys = {
 
 const nodePath = (id: string) => `/api/nodes/${encodeURIComponent(id)}`;
 
+// Asked for offline too: a request that waits for a connection never fails, and
+// the page would show old data without a word.
+export const EVEN_OFFLINE = { networkMode: 'always', refetchOnReconnect: true } as const;
+
 const useReportSession = (error: Error | null) => {
   const checkSession = useSessionCheck();
   useEffect(() => {
@@ -56,6 +60,7 @@ const NO_ACCESS: NodesAccess = { allowed: false, hasNodes: false, isLoading: fal
 
 const useNodesAccessQuery = (): NodesAccess => {
   const { data, isLoading, isLoadingError, error } = useQuery({
+    ...EVEN_OFFLINE,
     queryKey: nodeKeys.access,
     queryFn: () => nodeRequest<{ allowed: boolean; hasNodes: boolean }>('/api/me/nodes'),
     staleTime: 10 * 60_000,
@@ -84,6 +89,7 @@ export const fetchNodes = () => nodeRequest<Node[]>('/api/nodes');
 
 export const useNodes = () => {
   const query = useQuery({
+    ...EVEN_OFFLINE,
     queryKey: nodeKeys.list,
     queryFn: fetchNodes,
     refetchInterval: polling(() => 60_000),
@@ -94,6 +100,7 @@ export const useNodes = () => {
 
 export const useNode = (id: string) => {
   const query = useQuery({
+    ...EVEN_OFFLINE,
     queryKey: nodeKeys.node(id),
     queryFn: () => nodeRequest<Node>(nodePath(id)),
     refetchInterval: polling<Node>((node) => nodePollMs(node?.state)),
@@ -114,6 +121,7 @@ export const useNodeRuns = (
   }: { enabled?: boolean; pollMs?: number | false } = {},
 ) =>
   useQuery({
+    ...EVEN_OFFLINE,
     queryKey: nodeKeys.runs(id),
     queryFn: () => nodeRequest<Run[]>(`${nodePath(id)}/runs`),
     enabled,
@@ -122,6 +130,7 @@ export const useNodeRuns = (
 
 export const useNodeRun = (id: string, runId: string | undefined) =>
   useQuery({
+    ...EVEN_OFFLINE,
     queryKey: nodeKeys.run(id, runId ?? ''),
     queryFn: runId
       ? () => nodeRequest<RunWithEvents>(`${nodePath(id)}/runs/${runId}`)

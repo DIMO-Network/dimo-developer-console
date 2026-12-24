@@ -596,7 +596,8 @@
     "beingRemoved": "此節點正在移除。",
     "managedUnavailable": "尚無法在DIMO的雲端建立節點。",
     "refused": "DIMO未接受此內容。請檢查您填寫的內容後重試。",
-    "monthlyLimit": "在{date}之前，DIMO無法在其雲端為您建立新節點。刪除節點也無法改變這一點。如需提前建立，請寄信至{email}。"
+    "monthlyLimit": "在{date}之前，DIMO無法在其雲端為您建立新節點。刪除節點也無法改變這一點。如需提前建立，請寄信至{email}。",
+    "offline": "您已離線，因此未傳送任何內容。請在連線後再試一次。"
   },
   "refusal": {
     "destroyNotAllowed": "您的帳號拒絕了刪除：AllowDestroy已關閉，因此未移除任何內容。",

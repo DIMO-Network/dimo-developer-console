@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { fetchNodes, nodeKeys } from '@/hooks/queries/useNodes';
+import { EVEN_OFFLINE, fetchNodes, nodeKeys } from '@/hooks/queries/useNodes';
 
 // A create this tab sent and has no answer to yet. It outlives a reload, so
 // the form can find out what became of it before it sends another one: an
@@ -61,6 +61,7 @@ export const forgetPending = () => {
 export const currentNodes = (client: QueryClient) =>
   client
     .fetchQuery({
+      ...EVEN_OFFLINE,
       queryKey: nodeKeys.list,
       queryFn: fetchNodes,
       staleTime: 0,

@@ -1309,6 +1309,7 @@
   "nodes.errors.managedUnavailable": "error under a button",
   "nodes.errors.refused": "error under a button",
   "nodes.errors.monthlyLimit": "error under a button; {date} is a day, {email} an address",
+  "nodes.errors.offline": "error under a button, or a toast, when the browser has no connection",
   "nodes.refusal.destroyNotAllowed": "why the runner in the customer's account refused a job",
   "nodes.refusal.releaseFloor": "why the runner in the customer's account refused a job",
   "nodes.refusal.badSignature": "why the runner in the customer's account refused a job",
