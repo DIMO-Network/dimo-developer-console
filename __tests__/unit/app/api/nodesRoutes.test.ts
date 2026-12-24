@@ -152,10 +152,10 @@ describe('/api/nodes/[id]', () => {
     expect(upstream).toHaveBeenCalledWith('tok', 'PATCH', '/v1/nodes/acme-fleet', body);
   });
 
-  it('rejects a path id that is not a node id', async () => {
-    const response = await node.GET(request(), on('%2E%2E'));
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: 'invalid', field: 'id' });
+  it.each(['%2E%2E', 'Acme-Fleet'])('has no node called %s', async (id) => {
+    const response = await node.GET(request(), on(id));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ code: 'not-found', message: '' });
     expect(upstream).not.toHaveBeenCalled();
   });
 });

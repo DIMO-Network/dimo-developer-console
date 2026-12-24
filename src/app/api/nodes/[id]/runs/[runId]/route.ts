@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { nodeControlRequest } from '@/services/nodeControl/client';
-import { invalid, withNode } from '@/services/nodeControl/route';
+import { invalid, NOT_FOUND, withNode } from '@/services/nodeControl/route';
 import type { RunWithEvents } from '@/types/node';
 
 const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -18,7 +18,5 @@ export const GET = (
       `/v1/runs/${runId}`,
     );
     // node-control answers for any run of the caller's; this page is one node's.
-    return result.ok && result.data?.nodeId !== id
-      ? { ok: false, status: 404, code: 'not-found', message: '' }
-      : result;
+    return result.ok && result.data?.nodeId !== id ? NOT_FOUND : result;
   });

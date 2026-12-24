@@ -115,7 +115,15 @@ export const publicNodes = async (
 
 export type NodeRouteParams = { params: Promise<{ id: string }> };
 
-/** withNodeControl for a route under /api/nodes/[id]: a bad id is refused here. */
+// As node-control says it: no node has a name of another form.
+export const NOT_FOUND: NodeControlResult<never> = {
+  ok: false,
+  status: 404,
+  code: 'not-found',
+  message: '',
+};
+
+/** withNodeControl for a route under /api/nodes/[id]: a bad id goes no further. */
 export const withNode = async (
   request: NextRequest,
   { params }: NodeRouteParams,
@@ -125,7 +133,7 @@ export const withNode = async (
   const id = nodeIdParam((await params).id);
   return withNodeControl(
     request,
-    async (token) => (id === null ? invalid('id') : run(token, id)),
+    async (token) => (id === null ? NOT_FOUND : run(token, id)),
     opts,
   );
 };
