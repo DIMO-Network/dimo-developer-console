@@ -7,6 +7,7 @@ import { ConfirmAction } from '@/app/nodes/components/ConfirmAction';
 import { useNodeErrorText } from '@/app/nodes/components/nodeErrorText';
 import { useRetireNode } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
+import { neverDeployed } from '@/utils/nodeLinks';
 
 /** Takes a node in the customer's own cloud off DIMO, leaving its servers there. */
 export const RemoveFromDimo: FC<{
@@ -28,9 +29,11 @@ export const RemoveFromDimo: FC<{
       subtitle={
         byHand
           ? t('retire.warningByHand', { hostname })
-          : node.cloud === 'gcp'
-            ? t('retire.warningGcp', { hostname })
-            : t('retire.warningAws', { hostname })
+          : neverDeployed(node)
+            ? t('retire.warningUnfinished')
+            : node.cloud === 'gcp'
+              ? t('retire.warningGcp', { hostname })
+              : t('retire.warningAws', { hostname })
       }
       confirmLabel={t('retire.button')}
       onConfirm={async () => {

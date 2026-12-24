@@ -187,6 +187,12 @@ export const NODES = Object.fromEntries(
         certificate: 'mismatch',
       }),
     }),
+    // One check so far, of the three that cost it its hostname.
+    byo('losing-host', {
+      connectUrl:
+        'https://login.dimo.org/connect-node#code=7Qx2k9Fp41aZ&node=losing-host',
+      records: recordsFor('losing-host', 'nodes.acme.com', { traffic: 'mismatch' }),
+    }),
     byo('lost-host', {
       hostnameState: 'moved',
       records: recordsFor('lost-host', 'nodes.acme.com', { ownership: 'elsewhere' }),

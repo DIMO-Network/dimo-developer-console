@@ -130,7 +130,9 @@
       "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider.",
       "loses": "If the traffic record no longer leads to this node, DIMO stops sending it your vehicles' data within hours. If only the ownership record is gone, that happens after 14 days. A day later, the connected vehicles are lost, and their owners have to connect them again.",
       "lost": "DIMO has stopped sending your vehicles' data to this node, because its hostname may belong to somebody else by now. A day later, the connected vehicles are lost, and their owners have to connect them again.",
-      "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only."
+      "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only.",
+      "trafficTitle": "*.{hostname} no longer leads to this node",
+      "trafficFix": "Set the traffic record below back at your DNS provider."
     },
     "elsewhere": {
       "title": "{hostname} belongs to another node now",
@@ -497,7 +499,8 @@
     "title": "Remove {id} from DIMO?",
     "warningAws": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your AWS account, and AWS keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
     "warningGcp": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your Google Cloud project, and Google keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
-    "warningByHand": "Your node stops working: its addresses under {hostname} no longer answer. Then delete its servers and data by hand in your cloud account; until then you keep paying for them. This can't be undone."
+    "warningByHand": "Your node stops working: its addresses under {hostname} no longer answer. Then delete its servers and data by hand in your cloud account; until then you keep paying for them. This can't be undone.",
+    "warningUnfinished": "DIMO removes this node, and its name can't be used again. What the deploy has created so far stays in your cloud account, and you keep paying for it until it is deleted. This can't be undone."
   },
   "paused": {
     "title": "Runner paused by the account owner",

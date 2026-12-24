@@ -280,6 +280,27 @@ export const hostnameElsewhere = ({ records }: Node): boolean =>
       !!message?.startsWith('another node has proved this hostname since'),
   );
 
+/** Its first deploy never finished: node-control lists the addresses from then on. */
+export const neverDeployed = (node: Node): boolean => !node.hosts.length;
+
+/**
+ * Its traffic record leads somewhere else, and the third such check in a row,
+ * one an hour, costs it the hostname. Addresses instead of the name count only
+ * without the ownership record: a proxy still leads here. A lookup that failed
+ * says nothing.
+ */
+export const losingHostname = ({ records, connectUrl, hostnameState }: Node): boolean => {
+  if (!connectUrl || hostnameState === 'moved') return false;
+  const says = (purpose: string) =>
+    records.find((record) => record.purpose === purpose)?.message ?? '';
+  const traffic = says('traffic');
+  return (
+    /^(points at |no CNAME record$)/.test(traffic) ||
+    (traffic.startsWith('answers with addresses') &&
+      /^(no TXT record|the TXT record has another value)$/.test(says('ownership')))
+  );
+};
+
 /** The update is for a new job-signing key, not a newer runner. */
 export const keyRotation = (node: Node): boolean =>
   !!node.stateMessage?.includes('job-signing key');

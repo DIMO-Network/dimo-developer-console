@@ -10,7 +10,7 @@ import { CopyButton } from '@/components/CopyButton';
 import { Table } from '@/components/Table';
 import type { IColumn } from '@/components/Table/Column';
 import type { Node, NodeHost } from '@/types/node';
-import { safeHttpsUrl } from '@/utils/nodeLinks';
+import { neverDeployed, safeHttpsUrl } from '@/utils/nodeLinks';
 
 export const Addresses: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
@@ -60,14 +60,18 @@ export const Addresses: FC<{ node: Node }> = ({ node }) => {
   ];
   return (
     <NodeSection title={t('detail.addresses')}>
-      <Body>
-        {t('detail.startsEmpty')}{' '}
-        <ExternalLink href={USE_YOUR_NODE_URL}>{t('detail.useYourNode')}</ExternalLink>
-      </Body>
-      {node.hosts.length ? (
-        <div className="-mx-4 -my-4 overflow-x-auto">
-          <Table columns={columns} data={node.hosts} />
-        </div>
+      {!neverDeployed(node) ? (
+        <>
+          <Body>
+            {t('detail.startsEmpty')}{' '}
+            <ExternalLink href={USE_YOUR_NODE_URL}>
+              {t('detail.useYourNode')}
+            </ExternalLink>
+          </Body>
+          <div className="-mx-4 -my-4 overflow-x-auto">
+            <Table columns={columns} data={node.hosts} />
+          </div>
+        </>
       ) : (
         <Body>{t('detail.noAddresses')}</Body>
       )}

@@ -130,7 +130,9 @@
       "body": "Es posible que las direcciones del nodo dejen de responder, y su certificado no se puede renovar. Vuelve a agregar los registros de abajo en tu proveedor de DNS.",
       "loses": "Si el registro de tráfico ya no lleva a este nodo, DIMO deja de enviarle los datos de tus vehículos en cuestión de horas. Si solo falta el registro de propiedad, eso ocurre a los 14 días. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
       "lost": "DIMO dejó de enviar los datos de tus vehículos a este nodo, porque su nombre de host podría pertenecer ya a otra persona. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
-      "lostFix": "¿Sigue siendo tuyo? Entonces configura los registros de abajo en tu proveedor de DNS. El registro de propiedad tiene ahora un valor nuevo, y el anterior ya no cuenta. El registro de tráfico debe ser el propio CNAME, sin proxy: en Cloudflare, elige DNS only."
+      "lostFix": "¿Sigue siendo tuyo? Entonces configura los registros de abajo en tu proveedor de DNS. El registro de propiedad tiene ahora un valor nuevo, y el anterior ya no cuenta. El registro de tráfico debe ser el propio CNAME, sin proxy: en Cloudflare, elige DNS only.",
+      "trafficTitle": "*.{hostname} ya no lleva a este nodo",
+      "trafficFix": "Vuelve a configurar el registro de tráfico de abajo en tu proveedor de DNS."
     },
     "elsewhere": {
       "title": "{hostname} pertenece ahora a otro nodo",
@@ -497,7 +499,8 @@
     "title": "¿Quitar {id} de DIMO?",
     "warningAws": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu cuenta de AWS, y AWS te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
     "warningGcp": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
-    "warningByHand": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Después elimina a mano sus servidores y sus datos en tu cuenta en la nube; hasta entonces sigues pagando por ellos. Esto no se puede deshacer."
+    "warningByHand": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Después elimina a mano sus servidores y sus datos en tu cuenta en la nube; hasta entonces sigues pagando por ellos. Esto no se puede deshacer.",
+    "warningUnfinished": "DIMO quita este nodo, y su nombre no se puede volver a usar. Lo que el despliegue haya creado hasta ahora sigue en tu cuenta de nube, y lo sigues pagando hasta que se elimine. Esto no se puede deshacer."
   },
   "paused": {
     "title": "El propietario de la cuenta pausó el ejecutor",

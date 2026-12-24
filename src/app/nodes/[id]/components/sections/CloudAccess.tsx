@@ -2,11 +2,11 @@
 
 import React, { type FC } from 'react';
 import { useTranslations } from 'next-intl';
-import { Body, NodeSection, WithName } from '@/app/nodes/components/ui';
+import { Body, NodeSection, RICH, WithName } from '@/app/nodes/components/ui';
 import { StatusChip, type StatusTone } from '@/components/StatusChip/StatusChip';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node, NodeConnection } from '@/types/node';
-import { cloudShellOpenUrl, gcpRunnerCommand } from '@/utils/nodeLinks';
+import { cloudShellOpenUrl, gcpRunnerCommand, neverDeployed } from '@/utils/nodeLinks';
 import { OpenStack } from '../AwsSteps';
 import { CloudShellCommand } from '../GcpConsent';
 import { RemoveFromDimo } from '../RemoveFromDimo';
@@ -23,6 +23,8 @@ export const CloudAccess: FC<{ node: Node; byHand: boolean }> = ({ node, byHand 
   const t = useTranslations('nodes');
   const { relativeTime } = useFreshnessText();
   const { state, lastPollAt } = node.connection;
+  // Nothing keeps running yet, or stops.
+  const unfinished = neverDeployed(node);
   const runner = RUNNER[state] ?? RUNNER['not-connected'];
   return (
     <NodeSection
@@ -39,17 +41,25 @@ export const CloudAccess: FC<{ node: Node; byHand: boolean }> = ({ node, byHand 
       {node.aws && (
         <>
           <Body>
-            <WithName
-              text={t('cloudAccess.disconnectAws', { stackName: node.aws.stackName })}
-              name={node.aws.stackName}
-            />
+            {unfinished ? (
+              t('connect.can.removeAws')
+            ) : (
+              <WithName
+                text={t('cloudAccess.disconnectAws', { stackName: node.aws.stackName })}
+                name={node.aws.stackName}
+              />
+            )}
           </Body>
           <OpenStack node={node} />
         </>
       )}
       {node.gcp && (
         <>
-          <Body>{t('cloudAccess.disconnectGcp')}</Body>
+          <Body>
+            {unfinished
+              ? t.rich('connect.can.removeGcp', RICH)
+              : t('cloudAccess.disconnectGcp')}
+          </Body>
           <CloudShellCommand
             href={cloudShellOpenUrl(node.templateVersion)}
             command={gcpRunnerCommand(node, 'remove')}
@@ -57,7 +67,7 @@ export const CloudAccess: FC<{ node: Node; byHand: boolean }> = ({ node, byHand 
         </>
       )}
       <div className="flex flex-col gap-2 border-t border-outline pt-4">
-        <Body>{t('cloudAccess.leave')}</Body>
+        {!unfinished && <Body>{t('cloudAccess.leave')}</Body>}
         <RemoveFromDimo node={node} byHand={byHand} />
       </div>
     </NodeSection>

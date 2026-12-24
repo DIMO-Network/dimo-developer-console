@@ -13,7 +13,7 @@ import { FreshnessDot } from '@/components/FreshnessDot';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useNodeJob } from '@/hooks/useNodeActions';
 import type { Node } from '@/types/node';
-import { runnerPaused } from '@/utils/nodeLinks';
+import { neverDeployed, runnerPaused } from '@/utils/nodeLinks';
 
 /** The release this node can move to, or null: none, or it is on its way out. */
 export const newerRelease = ({ release, availableRelease, exportUntil, state }: Node) =>
@@ -81,15 +81,19 @@ export const Overview: FC<{
         <Item label={t('detail.lastHeartbeat')}>
           <FreshnessDot at={node.lastHeartbeatAt} now={now} />
         </Item>
-        <Item
-          label={t(
-            certificateRenews(node) ? 'detail.certificate' : 'detail.certificateUntil',
-          )}
-        >
-          {node.certificateNotAfter
-            ? format.dateTime(new Date(node.certificateNotAfter), { dateStyle: 'medium' })
-            : '—'}
-        </Item>
+        {(node.certificateNotAfter || !neverDeployed(node)) && (
+          <Item
+            label={t(
+              certificateRenews(node) ? 'detail.certificate' : 'detail.certificateUntil',
+            )}
+          >
+            {node.certificateNotAfter
+              ? format.dateTime(new Date(node.certificateNotAfter), {
+                  dateStyle: 'medium',
+                })
+              : '—'}
+          </Item>
+        )}
       </dl>
       <AvailableRelease node={node} busy={busy} />
     </NodeSection>

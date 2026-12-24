@@ -724,6 +724,11 @@ export const ROUTES = [
     ready: 'Release 2026.12.30 is available.',
   },
   { name: 'node-detail-moving', path: '/nodes/moving-host', ready: 'are gone' },
+  {
+    name: 'node-detail-losing',
+    path: '/nodes/losing-host',
+    ready: 'Set the traffic record below back',
+  },
   { name: 'node-detail-moved', path: '/nodes/moved-host', ready: 'Still yours?' },
   {
     name: 'node-detail-elsewhere',

@@ -67,6 +67,12 @@ const Copyable = ({ value, label }: { value: string; label: string }) => (
 // What a node that was running can lose with its records, as message keys.
 const GONE = {
   records: ['records.moved.title', 'records.moved.body', 'records.moved.loses'],
+  // DIMO is about to give the hostname up, for the traffic record alone.
+  traffic: [
+    'records.moved.trafficTitle',
+    'records.moved.loses',
+    'records.moved.trafficFix',
+  ],
   // DIMO gave the hostname up, and takes only a new ownership value.
   hostname: ['records.moved.title', 'records.moved.lost', 'records.moved.lostFix'],
   // Another node has it since: nothing in the records helps.

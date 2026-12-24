@@ -736,6 +736,94 @@ describe('node page', () => {
     });
   });
 
+  // Two more checks, an hour apart, and the node gets no more data.
+  describe('a traffic record that leads elsewhere, before the hostname is lost', () => {
+    const [ownership, traffic, certificate] = records();
+    const wrong = (message: string, status: 'mismatch' | 'missing' = 'mismatch') => ({
+      ...traffic,
+      status,
+      message,
+    });
+    const PROXIED =
+      'answers with addresses, not a CNAME: if the record is proxied at Cloudflare, turn proxying off (DNS only)';
+    const noTxt = {
+      ...ownership,
+      status: 'missing' as const,
+      message: 'no TXT record',
+    };
+    const title = whole('*.nodes.acme.com no longer leads to this node');
+
+    it.each([
+      ['another name', [ownership, wrong('points at lb.example.com'), certificate]],
+      ['nothing', [ownership, wrong('no CNAME record', 'missing'), certificate]],
+      ['addresses, with the ownership gone', [noTxt, wrong(PROXIED), certificate]],
+    ])('says what is about to happen: %s', (_, wanted) => {
+      show(byoNode({ connectUrl, records: wanted }));
+      const notice = screen.getByText(title).closest('h2')!.parentElement!;
+      expect(notice).toHaveTextContent(en.records.moved.loses);
+      expect(notice).toHaveTextContent(en.records.moved.trafficFix);
+      expect(within(notice).getByRole('link', { name: 'View records' })).toBeVisible();
+    });
+
+    it.each([
+      [
+        'the lookup failed',
+        {
+          records: [
+            ownership,
+            wrong('lookup failed: i/o timeout', 'missing'),
+            certificate,
+          ],
+        },
+      ],
+      ['it is only proxied', { records: [ownership, wrong(PROXIED), certificate] }],
+      [
+        'the node never got data',
+        {
+          connectUrl: undefined,
+          hosts: [],
+          records: [ownership, wrong('points at lb.example.com'), certificate],
+        },
+      ],
+      [
+        'the notice about all records is there',
+        {
+          hostnameState: 'moved' as const,
+          records: [ownership, wrong('points at lb.example.com'), certificate],
+        },
+      ],
+    ])('but not while %s', (_, over) => {
+      show(byoNode({ connectUrl, ...over }));
+      expect(screen.queryByText(title)).toBeNull();
+    });
+  });
+
+  describe('a node whose first deploy failed', () => {
+    const unfinished: Partial<Node> = {
+      state: 'failed',
+      release: null,
+      hosts: [],
+      certificateNotAfter: null,
+      lastHeartbeatAt: null,
+    };
+
+    it.each([
+      ['AWS', byoNode(unfinished)],
+      ['Google Cloud', gcpNode(unfinished)],
+    ])('says nothing of what is not there yet on %s', (_, node) => {
+      show(node);
+      expect(screen.getByText(en.detail.noAddresses)).toBeInTheDocument();
+      expect(document.body).not.toHaveTextContent(
+        /from the addresses below|certificate for|Certificate renews|keeps running|It stops working/,
+      );
+      expect(document.getElementById('records')).not.toBeNull();
+      fireEvent.click(button('Remove from DIMO')!);
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveTextContent(en.retire.warningUnfinished);
+      expect(dialog).not.toHaveTextContent('stops working');
+    });
+  });
+
   describe('checking the records now', () => {
     const CHECK = 'POST /api/nodes/acme-fleet/records/check';
     const NODE = 'GET /api/nodes/acme-fleet';

@@ -25,7 +25,9 @@ import type { Node } from '@/types/node';
 import {
   heldForUpdate,
   hostnameElsewhere,
+  losingHostname,
   needsReconnect,
+  neverDeployed,
   runnerPaused,
 } from '@/utils/nodeLinks';
 import { activeRun, nodePollMs, ownerRun } from '@/utils/nodePolling';
@@ -153,7 +155,7 @@ const useFreshNodeAfter = (id: string, activeId: string | undefined) => {
 const hostnameLost = (node: Node): boolean =>
   node.hostnameState === 'moved' && !node.connectUrl && node.hosts.length > 0;
 
-/** Its records are gone, and with them maybe its hostname. */
+/** Its records are gone or lead elsewhere, and with them maybe its hostname. */
 const HostnameNotice: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
   const hostname = node.hostname ?? node.id;
@@ -164,8 +166,13 @@ const HostnameNotice: FC<{ node: Node }> = ({ node }) => {
       </RecordsGone>
     );
   }
+  const lost = losingHostname(node)
+    ? 'traffic'
+    : hostnameLost(node)
+      ? 'hostname'
+      : 'records';
   return (
-    <RecordsGone hostname={hostname} lost={hostnameLost(node) ? 'hostname' : 'records'}>
+    <RecordsGone hostname={hostname} lost={lost}>
       <a className="button secondary w-fit" href="#records">
         {t('progress.viewRecords')}
       </a>
@@ -207,7 +214,9 @@ const Attention: FC<{
             : t('detail.managedNeverHeard')}
         </Body>
       )}
-      {node.hostnameState === 'moved' && <HostnameNotice node={node} />}
+      {(node.hostnameState === 'moved' || losingHostname(node)) && (
+        <HostnameNotice node={node} />
+      )}
       {runnerPaused(node) && <RunnerPausedNotice node={node} />}
       <ExportNotice exportUntil={node.exportUntil} />
     </>
@@ -234,7 +243,7 @@ const Records: FC<{ node: Node; compact: boolean }> = ({ node, compact }) => {
         {...(!compact && check.table)}
         intro={check.error && <ErrorLine>{check.error}</ErrorLine>}
       >
-        {certificateRenews(node) && (
+        {certificateRenews(node) && !neverDeployed(node) && (
           <Body>
             <WithName
               name={hostname}
