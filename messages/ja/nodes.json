@@ -1,6 +1,7 @@
 {
   "metadata": {
-    "listTitle": "ノード | {appName}"
+    "listTitle": "ノード | {appName}",
+    "newTitle": "新しいノード | {appName}"
   },
   "unavailable": {
     "title": "ノードはまだ利用できません",

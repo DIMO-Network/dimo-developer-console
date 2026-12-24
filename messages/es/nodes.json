@@ -1,6 +1,7 @@
 {
   "metadata": {
-    "listTitle": "Nodos | {appName}"
+    "listTitle": "Nodos | {appName}",
+    "newTitle": "Nuevo nodo | {appName}"
   },
   "unavailable": {
     "title": "Los nodos aún no están disponibles",

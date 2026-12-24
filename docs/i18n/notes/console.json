@@ -851,6 +851,7 @@
   "license.vehiclesTab.viewList": "link text; arrow stays",
   "licenses.metadataTitle": "browser tab title of the licenses page; \"| {appName}\" is the app name; placeholders {appName}",
   "nodes.metadata.listTitle": "browser tab title of the nodes list",
+  "nodes.metadata.newTitle": "browser tab title",
   "nodes.unavailable.title": "notice title in place of the nodes pages, about 45 characters",
   "nodes.unavailable.description": "one sentence under the notice title",
   "nodes.unavailable.createTitle": "notice title in place of the nodes pages, about 45 characters",

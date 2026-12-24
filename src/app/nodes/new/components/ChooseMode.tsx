@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, type FC, type ReactNode } from 'react';
+import React, { useState, type FC, type KeyboardEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import classNames from 'classnames';
@@ -18,12 +18,15 @@ const ModeCard: FC<{
   icon: ReactNode;
   selected: boolean;
   disabled?: boolean;
+  // Tab stops at one card of the group.
+  tabStop: boolean;
   onSelect: () => void;
-}> = ({ title, body, note, icon, selected, disabled, onSelect }) => (
+}> = ({ title, body, note, icon, selected, disabled, tabStop, onSelect }) => (
   <button
     type="button"
     role="radio"
     aria-checked={selected}
+    tabIndex={tabStop ? 0 : -1}
     disabled={disabled}
     onClick={onSelect}
     className={classNames(
@@ -42,11 +45,35 @@ const ModeCard: FC<{
   </button>
 );
 
+const STEPS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+  ArrowLeft: -1,
+};
+
+/** Moves to the next card that isn't off, and chooses it, as radio buttons do. */
+const onArrow = (event: KeyboardEvent<HTMLElement>) => {
+  const step = STEPS[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const cards = [
+    ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+      '[role="radio"]:not(:disabled)',
+    ),
+  ];
+  const at = cards.findIndex((card) => card === document.activeElement);
+  const next = cards.at((at + step) % cards.length);
+  next?.focus();
+  next?.click();
+};
+
 export const ChooseMode: FC = () => {
   const t = useTranslations('nodes');
   const tCommon = useTranslations('common');
   const router = useRouter();
   const [mode, setMode] = useState<NodeMode | null>(null);
+  const tabStop = mode ?? (NODES_MANAGED_ENABLED ? 'managed' : 'byo');
 
   return (
     <WizardLayout
@@ -59,6 +86,7 @@ export const ChooseMode: FC = () => {
       <div
         role="radiogroup"
         aria-label={t('choose.title')}
+        onKeyDown={onArrow}
         className="flex flex-col gap-3"
       >
         <ModeCard
@@ -68,6 +96,7 @@ export const ChooseMode: FC = () => {
           icon={<CloudIcon aria-hidden="true" className="size-5 shrink-0" />}
           selected={mode === 'managed'}
           disabled={!NODES_MANAGED_ENABLED}
+          tabStop={tabStop === 'managed'}
           onSelect={() => setMode('managed')}
         />
         <ModeCard
@@ -75,6 +104,7 @@ export const ChooseMode: FC = () => {
           body={t('choose.byo.body')}
           icon={<GlobeAltIcon aria-hidden="true" className="size-5 shrink-0" />}
           selected={mode === 'byo'}
+          tabStop={tabStop === 'byo'}
           onSelect={() => setMode('byo')}
         />
       </div>

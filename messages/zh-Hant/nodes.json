@@ -1,6 +1,7 @@
 {
   "metadata": {
-    "listTitle": "節點 | {appName}"
+    "listTitle": "節點 | {appName}",
+    "newTitle": "新增節點 | {appName}"
   },
   "unavailable": {
     "title": "節點尚未開放",

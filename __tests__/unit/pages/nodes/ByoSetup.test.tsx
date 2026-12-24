@@ -170,6 +170,21 @@ describe('BYO setup', () => {
     expect(sent(CREATE)[0]).toMatchObject({ hostname: 'nodes.acme.com' });
   });
 
+  it('ties an error and the help to their field', async () => {
+    renderWithQuery(<ByoSetup />);
+    const name = screen.getByLabelText('Node name');
+    expect(name).toHaveAccessibleDescription(en.form.nodeIdHelp);
+    fill();
+    type('Node name', 'Acme');
+    next();
+    await waitFor(() =>
+      expect(name).toHaveAccessibleDescription(
+        `${en.validation.nodeId.format} ${en.form.nodeIdHelp}`,
+      ),
+    );
+    expect(screen.getByLabelText('Region')).not.toHaveAttribute('aria-describedby');
+  });
+
   it.each([
     ['hostname', 'hostname is used by another node', en.validation.hostname.taken],
     [

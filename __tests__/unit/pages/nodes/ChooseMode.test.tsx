@@ -44,6 +44,36 @@ describe('where a node runs', () => {
     expect(push).toHaveBeenCalledWith('/nodes/new/managed');
   });
 
+  it('is one stop for Tab, and the arrow keys choose', () => {
+    render(<ChooseMode />);
+    const [managed, own] = [card(/On DIMO's cloud/), card(/In your cloud/)];
+    const stops = () => [managed, own].map(({ tabIndex }) => tabIndex);
+    expect(stops()).toEqual([0, -1]);
+    managed.focus();
+    fireEvent.keyDown(managed, { key: 'ArrowDown' });
+    expect(own).toHaveFocus();
+    expect(own).toBeChecked();
+    expect(stops()).toEqual([-1, 0]);
+    fireEvent.keyDown(own, { key: 'ArrowRight' });
+    expect(managed).toHaveFocus();
+    expect(managed).toBeChecked();
+    fireEvent.keyDown(managed, { key: 'ArrowUp' });
+    expect(own).toBeChecked();
+    fireEvent.keyDown(own, { key: 'ArrowLeft' });
+    expect(managed).toBeChecked();
+  });
+
+  it('the arrow keys pass over a card that is off', () => {
+    flags.NODES_MANAGED_ENABLED = false;
+    render(<ChooseMode />);
+    const own = card(/In your cloud/);
+    expect(own.tabIndex).toBe(0);
+    own.focus();
+    fireEvent.keyDown(own, { key: 'ArrowDown' });
+    expect(own).toHaveFocus();
+    expect(own).toBeChecked();
+  });
+
   it('the managed card is disabled when managed is off', () => {
     flags.NODES_MANAGED_ENABLED = false;
     render(<ChooseMode />);
