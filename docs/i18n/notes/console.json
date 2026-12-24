@@ -870,6 +870,7 @@
   "nodes.list.runsOn.managed": "table cell saying where a node runs; {cloud} is AWS or Google Cloud, {region} a region id",
   "nodes.list.empty.title": "text on the nodes list page",
   "nodes.list.empty.body": "text on the nodes list page",
+  "nodes.list.deletedOn": "chip beside a node's status in the list; {date} is a short date",
   "nodes.choose.title": "heading or intro of the page that asks where a node runs",
   "nodes.choose.intro": "heading or intro of the page that asks where a node runs",
   "nodes.choose.managed.title": "title of a choice card, about 40 characters",

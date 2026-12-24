@@ -66,6 +66,16 @@ describe('nodes list', () => {
     expect(await screen.findAllByText('Records gone')).toHaveLength(2);
   });
 
+  it('says when a node will be deleted, until that has started', async () => {
+    const exportUntil = '2027-01-21T12:00:00Z';
+    const { unmount } = show([managedNode({ exportUntil })]);
+    expect(await screen.findAllByText('Will be deleted Jan 21, 2027')).toHaveLength(2);
+    unmount();
+    show([managedNode({ exportUntil, state: 'destroying' })]);
+    expect(await screen.findAllByText('Deleting')).toHaveLength(2);
+    expect(screen.queryByText(/Will be deleted/)).toBeNull();
+  });
+
   it('shows the empty state with Deploy a node', async () => {
     show([]);
     expect(await screen.findByText('No nodes yet')).toBeInTheDocument();

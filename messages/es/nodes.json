@@ -29,7 +29,8 @@
     "empty": {
       "title": "Aún no hay nodos",
       "body": "Un nodo recibe los datos de tus vehículos, los guarda y responde a las consultas de tus apps."
-    }
+    },
+    "deletedOn": "Se eliminará el {date}"
   },
   "choose": {
     "title": "¿Dónde debe ejecutarse tu nodo?",

@@ -29,7 +29,8 @@
     "empty": {
       "title": "No nodes yet",
       "body": "A node takes in data from your vehicles, stores it and answers your apps' queries."
-    }
+    },
+    "deletedOn": "Will be deleted {date}"
   },
   "choose": {
     "title": "Where should your node run?",

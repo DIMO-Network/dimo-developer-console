@@ -2,7 +2,7 @@
 
 import React, { type FC } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import '@/components/Button/Button.css';
 import { PlusIcon } from '@heroicons/react/24/outline';
 import { BreakableText } from '@/components/BreakableText';
@@ -38,13 +38,24 @@ const Address: FC<{ node: Node }> = ({ node }) => (
   <BreakableText text={addressOf(node)} className="font-mono text-code text-muted" />
 );
 
-const Status: FC<{ node: Node }> = ({ node: { state, mode, hostnameState } }) => {
+const Status: FC<{ node: Node }> = ({
+  node: { state, mode, hostnameState, exportUntil },
+}) => {
   const t = useTranslations('nodes');
+  const format = useFormatter();
   return (
     <span className="flex flex-wrap gap-1.5">
       <NodeStatusChip state={state} mode={mode} />
       {hostnameState === 'moved' && (
         <StatusChip tone="error">{t('list.recordsGone')}</StatusChip>
+      )}
+      {/* On DIMO's cloud a deleted node runs on until then. */}
+      {exportUntil && state !== 'destroying' && state !== 'retired' && (
+        <StatusChip tone="error">
+          {t('list.deletedOn', {
+            date: format.dateTime(new Date(exportUntil), { dateStyle: 'medium' }),
+          })}
+        </StatusChip>
       )}
     </span>
   );
