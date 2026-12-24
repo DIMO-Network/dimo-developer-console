@@ -58,7 +58,7 @@
     "cloud": "Nube",
     "beforeYouStart": "Antes de empezar",
     "awsAccount": "ID de cuenta de AWS (opcional)",
-    "awsAccountHelp": "El número de 12 dígitos de tu cuenta de AWS. Si lo escribes, solo esa cuenta puede conectar este nodo. Escríbelo si otra persona hace la parte de AWS por ti o si esta cuenta ya tuvo un nodo de DIMO.",
+    "awsAccountHelp": "El número de 12 dígitos de tu cuenta de AWS. Si lo escribes, solo esa cuenta puede conectar este nodo. Escríbelo si otra persona hace la parte de AWS por ti.",
     "gcpProject": "ID del proyecto",
     "gcpProjectHelp": "El ID del proyecto de Google Cloud para este nodo. Google Cloud lo muestra junto al nombre del proyecto.",
     "hostname": "Nombre de host",
@@ -216,7 +216,7 @@
     "trouble": {
       "title": "Si algo sale mal",
       "aws": "Si el estado en AWS dice <b>ROLLBACK_COMPLETE</b> o <b>CREATE_FAILED</b>, el ejecutor no se creó. Elimina la pila en AWS, obtén aquí un nuevo enlace de configuración y empieza de nuevo.",
-      "awsAgain": "Si AWS dice que <b>DimoNodeBoundary</b> ya existe, esta cuenta ya tuvo un nodo de DIMO. Haz lo mismo, pero en la página de AWS cambia también <b>BoundaryExists</b> a <b>true</b>.",
+      "awsAgain": "Si AWS dice que <b>DimoNodeBoundary</b> ya existe, una configuración anterior dejó esa política en esta cuenta. Si era de otro nodo de DIMO y ese nodo ya no existe, elimina en IAM las políticas cuyos nombres empiezan por <b>DimoNodeBoundary-v</b> y después haz lo mismo que arriba. Si ese nodo todavía existe, usa otra cuenta de AWS: cada nodo necesita una propia. Solo si la política era de este mismo nodo, consérvala y cambia <b>BoundaryExists</b> a <b>true</b> en la página de AWS.",
       "gcp": "Si el script se detiene con un error, ejecuta de nuevo el mismo comando. Si dice que el token ya se usó o venció, obtén aquí un nuevo enlace de configuración."
     }
   },

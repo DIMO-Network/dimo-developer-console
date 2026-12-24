@@ -138,12 +138,12 @@ describe('connect', () => {
     ].forEach((step, index) => expect(steps[index]).toMatch(step));
   });
 
-  // The account's earlier stack left its policy, and node-control doesn't know the
-  // account: a new link alone would fail the same way again.
-  it('says what to do in an AWS account that had a node before', () => {
+  // An earlier stack's policy names the node it was made for: a new node that took
+  // it over could reach none of its own data.
+  it('says what to do in an AWS account that has the policy of an earlier node', () => {
     const { unmount } = withLink(pending(), { awsQuickCreateURL: QUICK });
     expect(document.body.textContent).toMatch(
-      /DimoNodeBoundary already exists.*had a DIMO node before.*set BoundaryExists to true/,
+      /DimoNodeBoundary already exists.*that node is gone, delete the policies whose names start with DimoNodeBoundary-v in IAM.*still exists, use another AWS account.*Only if the policy was this same node's, keep it and set BoundaryExists to true/,
     );
     unmount();
     withLink(pendingGcp(), {

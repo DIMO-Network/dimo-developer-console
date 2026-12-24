@@ -58,7 +58,7 @@
     "cloud": "Cloud",
     "beforeYouStart": "Before you start",
     "awsAccount": "AWS account ID (optional)",
-    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you, or if this account has had a DIMO node before.",
+    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you.",
     "gcpProject": "Project ID",
     "gcpProjectHelp": "The ID of the Google Cloud project for this node. Google Cloud shows it next to the project's name.",
     "hostname": "Hostname",
@@ -216,7 +216,7 @@
     "trouble": {
       "title": "If something goes wrong",
       "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, get a new setup link here and start again.",
-      "awsAgain": "If AWS says that <b>DimoNodeBoundary</b> already exists, this account has had a DIMO node before. Do the same, but on AWS's page also set <b>BoundaryExists</b> to <b>true</b>.",
+      "awsAgain": "If AWS says that <b>DimoNodeBoundary</b> already exists, an earlier setup left that policy in this account. If it was another DIMO node's and that node is gone, delete the policies whose names start with <b>DimoNodeBoundary-v</b> in IAM, then do the same as above. If that node still exists, use another AWS account: each node needs one of its own. Only if the policy was this same node's, keep it and set <b>BoundaryExists</b> to <b>true</b> on AWS's page.",
       "gcp": "If the script stops with an error, run the same command again. If it says that the token was used or has expired, get a new setup link here."
     }
   },

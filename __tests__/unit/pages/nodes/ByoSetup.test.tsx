@@ -45,9 +45,7 @@ describe('BYO setup', () => {
     renderWithQuery(<ByoSetup />);
     expect(screen.getByLabelText(ACCOUNT)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /Enter it if .*, or if this account has had a DIMO node before\.$/,
-      ),
+      screen.getByText(/Enter it if someone else does the AWS part for you\.$/),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Project ID')).toBeNull();
     expect(screen.getByLabelText('Region')).toHaveValue('us-east-2');

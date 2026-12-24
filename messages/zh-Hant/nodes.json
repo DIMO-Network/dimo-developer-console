@@ -58,7 +58,7 @@
     "cloud": "雲端平台",
     "beforeYouStart": "開始之前",
     "awsAccount": "AWS帳號ID（選填）",
-    "awsAccountHelp": "您的AWS帳號的12位數字。填寫後，只有該帳號可以連線此節點。如果由他人代您完成AWS部分的操作，或該帳號以前有過DIMO節點，請填寫此項。",
+    "awsAccountHelp": "您的AWS帳號的12位數字。填寫後，只有該帳號可以連線此節點。如果由他人代您完成AWS部分的操作，請填寫此項。",
     "gcpProject": "專案ID",
     "gcpProjectHelp": "用於此節點的Google Cloud專案的ID。Google Cloud會將其顯示在專案名稱旁邊。",
     "hostname": "主機名稱",
@@ -216,7 +216,7 @@
     "trouble": {
       "title": "如果發生問題",
       "aws": "如果AWS中的狀態顯示<b>ROLLBACK_COMPLETE</b>或<b>CREATE_FAILED</b>，則執行器未建立。請在AWS中刪除該堆疊，在此取得新的設定連結，然後重新開始。",
-      "awsAgain": "如果AWS提示<b>DimoNodeBoundary</b>已存在，表示該帳號以前有過DIMO節點。請依同樣的步驟操作，並在AWS頁面上將<b>BoundaryExists</b>設為<b>true</b>。",
+      "awsAgain": "如果AWS提示<b>DimoNodeBoundary</b>已存在，表示以前的設定在該帳號中留下了此政策。如果它屬於另一個DIMO節點，且該節點已不存在，請在IAM中刪除名稱以<b>DimoNodeBoundary-v</b>開頭的政策，然後依上述同樣的步驟操作。如果該節點仍然存在，請使用其他AWS帳號：每個節點都需要自己專用的帳號。只有當此政策屬於此節點本身時，才保留它，並在AWS頁面上將<b>BoundaryExists</b>設為<b>true</b>。",
       "gcp": "如果指令碼因錯誤停止，請再次執行同一命令。如果提示權杖已使用或已過期，請在此取得新的設定連結。"
     }
   },
