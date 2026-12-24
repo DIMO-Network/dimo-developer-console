@@ -249,7 +249,9 @@
   "progress": {
     "title": {
       "deploying": "Deploying {id}",
-      "deleting": "Deleting {id}"
+      "deleting": "Deleting {id}",
+      "updating": "Updating {id}",
+      "checking": "Checking {id}"
     },
     "counter": "Step {index} of {total}",
     "queued": "Waiting to start",
@@ -271,7 +273,9 @@
       "body": "The deploy keeps running. If a step fails, it shows here with what went wrong, and you can retry it.",
       "bodyDeleting": "The delete keeps running, and this page follows it."
     },
-    "unavailable": "The progress didn't load. The work itself goes on, and this page keeps trying."
+    "unavailable": "The progress didn't load. The work itself goes on, and this page keeps trying.",
+    "checking": "DIMO is checking the node. This takes a few minutes.",
+    "keepRunner": "Don't disconnect your runner until this is done. That would cut the work off half way."
   },
   "failed": {
     "title": {

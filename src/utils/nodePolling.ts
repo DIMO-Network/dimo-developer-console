@@ -34,6 +34,13 @@ export const backoffMs = (ms: number, failures: number): number =>
   failures < 2 ? ms : Math.max(ms, Math.min(ms * 2 ** (failures - 1), STEADY_MS));
 
 /**
+ * The run that is going on now, or waits to start, whoever asked for it. A node
+ * has one at most, and node-control doesn't change the node's state for it.
+ */
+export const activeRun = (runs: Run[] | undefined): Run | undefined =>
+  runs?.find(({ state }) => state === 'queued' || state === 'running');
+
+/**
  * The newest run someone asked for. node-control also lists the checks it runs
  * by itself (drift, preview); one of those must never hide a failed create or
  * show as a failure of its own.

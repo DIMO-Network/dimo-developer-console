@@ -22,7 +22,7 @@ import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { JobCommand, Node, NodeState, Run, RunWithEvents } from '@/types/node';
 import { deleteStopped, needsReconnect, runnerPaused } from '@/utils/nodeLinks';
 import { REFUSED } from '@/utils/nodeMessages';
-import { ownerRun } from '@/utils/nodePolling';
+import { activeRun, ownerRun } from '@/utils/nodePolling';
 
 interface Props {
   node: Node;
@@ -86,11 +86,21 @@ const failedStep = (run: RunWithEvents | undefined): string | undefined =>
 export const FailedBanner: FC<Props> = ({ node, runs, runsFailed = false }) => {
   const lastRun = ownerRun(runs?.filter((run) => !refusedDelete(run)));
   return isShown({ node, lastRun }) ? (
-    <Banner node={node} lastRun={lastRun} runsFailed={runsFailed} />
+    <Banner
+      node={node}
+      lastRun={lastRun}
+      runsFailed={runsFailed}
+      busy={!!activeRun(runs)}
+    />
   ) : null;
 };
 
-const Banner: FC<Shown & { runsFailed: boolean }> = ({ node, lastRun, runsFailed }) => {
+const Banner: FC<Shown & { runsFailed: boolean; busy: boolean }> = ({
+  node,
+  lastRun,
+  runsFailed,
+  busy,
+}) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const { relativeTime } = useFreshnessText();
@@ -163,7 +173,7 @@ const Banner: FC<Shown & { runsFailed: boolean }> = ({ node, lastRun, runsFailed
             key={command}
             variant={command === 'create' ? 'primary' : 'secondary'}
             loading={job.isPending && job.variables.command === command}
-            disabled={job.isPending}
+            disabled={job.isPending || busy}
             onClick={() => job.mutate({ command })}
           >
             {t(JOB_LABELS[command]!)}

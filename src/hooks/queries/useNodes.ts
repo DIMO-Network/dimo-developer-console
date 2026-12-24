@@ -3,7 +3,7 @@ import { skipToken, useQuery, type Query } from '@tanstack/react-query';
 import { useSessionCheck } from '@/hooks/useSessionCheck';
 import type { Node, ReconnectResult, Run, RunWithEvents } from '@/types/node';
 import { NODES_ENABLED } from '@/utils/featureFlags';
-import { backoffMs, nodePollMs, runPollMs } from '@/utils/nodePolling';
+import { activeRun, backoffMs, nodePollMs, runPollMs } from '@/utils/nodePolling';
 import { asNodeError, nodeRequest } from '@/utils/nodeRequest';
 
 export const nodeKeys = {
@@ -103,16 +103,21 @@ export const useNode = (id: string) => {
   return query;
 };
 
-/** pollMs: 5 seconds while something runs; a page showing a settled node passes its own pace. */
+const RUNS_POLL_MS = 5_000;
+
+/** Every 5 seconds while something runs; a page showing a settled node passes its own pace. */
 export const useNodeRuns = (
   id: string,
-  { enabled = true, pollMs = 5_000 }: { enabled?: boolean; pollMs?: number | false } = {},
+  {
+    enabled = true,
+    pollMs = RUNS_POLL_MS,
+  }: { enabled?: boolean; pollMs?: number | false } = {},
 ) =>
   useQuery({
     queryKey: nodeKeys.runs(id),
     queryFn: () => nodeRequest<Run[]>(`${nodePath(id)}/runs`),
     enabled,
-    refetchInterval: polling<Run[]>(() => pollMs),
+    refetchInterval: polling<Run[]>((runs) => (activeRun(runs) ? RUNS_POLL_MS : pollMs)),
   });
 
 export const useNodeRun = (id: string, runId: string | undefined) =>

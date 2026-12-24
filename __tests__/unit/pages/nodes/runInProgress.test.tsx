@@ -1,0 +1,156 @@
+import React from 'react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+
+import en from '../../../../messages/en/nodes.json';
+import { NodeView } from '@/app/nodes/[id]/components/NodeView';
+import {
+  byoNode,
+  connection,
+  managedNode,
+  mockApi,
+  nodeRoutes,
+  renderWithQuery,
+  run,
+} from '@/app/nodes/__fixtures__/nodes';
+import type { Node, RunWithEvents } from '@/types/node';
+
+// node-control leaves a node's state alone during an update or a check: only
+// the runs say that something is going on.
+
+const NEWER = { seq: 13, name: '2026.12.30', createdAt: '2026-12-30T00:00:00Z' };
+const originalFetch = global.fetch;
+const applying = run({
+  command: 'upgrade',
+  events: [
+    { state: 'running', step: 'snapshot', time: '2026-12-18T13:22:00Z' },
+    { state: 'running', step: 'refresh', time: '2026-12-18T13:23:00Z' },
+    { state: 'running', step: 'crds', time: '2026-12-18T13:24:00Z' },
+    { state: 'running', step: 'apply', time: '2026-12-18T13:25:00Z' },
+  ],
+});
+const checking = run({ command: 'verify' });
+
+const show = (node: Node, runs: RunWithEvents[], extra: object = {}) => {
+  const api = mockApi({
+    ...nodeRoutes(node, runs),
+    'GET /api/me/nodes': { allowed: true, hasNodes: true },
+    ...extra,
+  });
+  return { ...api, ...renderWithQuery(<NodeView id={node.id} />) };
+};
+const card = async (title: string) =>
+  (await screen.findByRole('heading', { name: title })).closest('section')!;
+const button = (name: string) => screen.queryByRole('button', { name });
+
+describe('a run on a node that stays as it is', () => {
+  afterAll(() => {
+    global.fetch = originalFetch;
+  });
+
+  it('shows how far an update is, and takes no second job', async () => {
+    show(byoNode({ availableRelease: NEWER }), [applying]);
+    const section = await card('Updating acme-fleet');
+    expect(await within(section).findByText('Step 4 of 6')).toBeInTheDocument();
+    expect(within(section).getByRole('listitem', { current: 'step' })).toHaveTextContent(
+      en.steps.apply,
+    );
+    expect(section).toHaveTextContent(en.progress.keepRunner);
+    expect(button('Update node')).toBeDisabled();
+  });
+
+  it('shows one that waits for its runner', async () => {
+    show(byoNode(), [run({ command: 'upgrade', state: 'queued', startedAt: null })]);
+    const section = await card('Updating acme-fleet');
+    expect(within(section).getByRole('listitem', { current: 'step' })).toHaveTextContent(
+      'Waiting to start',
+    );
+    expect(button('Apply settings')).toBeDisabled();
+    // Deleting takes back an update that hasn't started.
+    expect(button('Delete node')).toBeEnabled();
+  });
+
+  it('says that an update waits for the owner to update the connection', async () => {
+    show(byoNode({ state: 'needs-connection-update' }), [
+      run({ command: 'upgrade', state: 'queued', startedAt: null }),
+    ]);
+    expect(await card('Updating acme-fleet')).toHaveTextContent(
+      en.progress.waitingUpdate,
+    );
+  });
+
+  it.each(['verify', 'drift', 'preview'] as const)(
+    'shows a check, whoever asked for it: %s',
+    async (command) => {
+      show(byoNode(), [run({ command })]);
+      expect(await card('Checking acme-fleet')).toHaveTextContent(en.progress.checking);
+      expect(button('Apply settings')).toBeDisabled();
+    },
+  );
+
+  it('shows it while the runner is paused: the owner waits for it to end', async () => {
+    show(byoNode({ connection: connection({ paused: true }) }), [applying]);
+    await card('Updating acme-fleet');
+    expect(screen.getByText('Runner paused by the account owner')).toBeInTheDocument();
+  });
+
+  it('offers no second check on a failed node', async () => {
+    show(byoNode({ state: 'failed' }), [checking]);
+    await card('Checking acme-fleet');
+    expect(button('Check again')).toBeDisabled();
+  });
+
+  it('says why the node can not be deleted now', async () => {
+    show(byoNode(), [applying]);
+    await card('Updating acme-fleet');
+    expect(button('Delete node')).toBeNull();
+    expect(
+      screen.getByRole('heading', { name: 'Delete node' }).closest('section'),
+    ).toHaveTextContent(en.errors.busy);
+  });
+
+  it("asks nothing about the runner on DIMO's cloud", async () => {
+    show(managedNode(), [{ ...applying, nodeId: 'demo-lab' }]);
+    expect(await card('Updating demo-lab')).not.toHaveTextContent(en.progress.keepRunner);
+  });
+
+  it('shows the update right after the click, and the node again when it ends', async () => {
+    jest.useFakeTimers();
+    try {
+      const node = byoNode({ availableRelease: NEWER });
+      let runs: RunWithEvents[] = [];
+      let served = node;
+      const { fetchMock } = show(node, [applying], {
+        'GET /api/nodes/acme-fleet': () => served,
+        'GET /api/nodes/acme-fleet/runs': () => runs,
+        'POST /api/nodes/acme-fleet/jobs': () => {
+          runs = [applying];
+          return {};
+        },
+      });
+      await act(() => jest.advanceTimersByTimeAsync(50));
+      expect(screen.queryByText('Updating acme-fleet')).toBeNull();
+      fireEvent.click(button('Update node')!);
+      await act(() => jest.advanceTimersByTimeAsync(50));
+      expect(screen.getByText('Updating acme-fleet')).toBeInTheDocument();
+
+      runs = [{ ...applying, state: 'succeeded' }];
+      served = { ...node, release: NEWER };
+      fetchMock.mockClear();
+      await act(() => jest.advanceTimersByTimeAsync(5_100));
+      expect(screen.queryByText('Updating acme-fleet')).toBeNull();
+      expect(screen.getByText('2026.12.30')).toBeInTheDocument();
+      expect(button('Update node')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows nothing once it is over', async () => {
+    show(byoNode(), [{ ...applying, state: 'succeeded' }]);
+    await waitFor(() => expect(button('Apply settings')).toBeEnabled());
+    expect(screen.queryByText('Updating acme-fleet')).toBeNull();
+  });
+});

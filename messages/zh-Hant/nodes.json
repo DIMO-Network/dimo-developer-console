@@ -249,7 +249,9 @@
   "progress": {
     "title": {
       "deploying": "正在部署{id}",
-      "deleting": "正在刪除{id}"
+      "deleting": "正在刪除{id}",
+      "updating": "正在更新{id}",
+      "checking": "正在檢查{id}"
     },
     "counter": "第{index}步，共{total}步",
     "queued": "等待開始",
@@ -271,7 +273,9 @@
       "body": "部署會繼續進行。如果某個步驟失敗，這裡會顯示錯誤原因，您可以重試。",
       "bodyDeleting": "刪除會繼續進行，此頁面會顯示進度。"
     },
-    "unavailable": "無法載入進度。工作本身仍在繼續，此頁面會不斷重試。"
+    "unavailable": "無法載入進度。工作本身仍在繼續，此頁面會不斷重試。",
+    "checking": "DIMO正在檢查節點。這需要幾分鐘。",
+    "keepRunner": "完成之前，請不要中斷執行器的連線，否則工作會中途中斷。"
   },
   "failed": {
     "title": {

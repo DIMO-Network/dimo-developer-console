@@ -15,13 +15,14 @@ import { runnerPaused } from '@/utils/nodeLinks';
 import type { NodeActionError } from '@/utils/nodeRequest';
 import { newerRelease } from './Overview';
 
-export const Updates: FC<{ node: Node }> = ({ node }) => {
+/** busy: a run is going on, and node-control takes no other job. */
+export const Updates: FC<{ node: Node; busy: boolean }> = ({ node, busy }) => {
   const t = useTranslations('nodes');
   return (
     <NodeSection title={t('updates.title')}>
       <Channel node={node} />
       <Window node={node} />
-      <ApplySettings node={node} />
+      <ApplySettings node={node} busy={busy} />
     </NodeSection>
   );
 };
@@ -172,7 +173,7 @@ const Window: FC<{ node: Node }> = ({ node }) => {
 };
 
 /** Runs the release the node already has again, to take a changed setting in. */
-const ApplySettings: FC<{ node: Node }> = ({ node }) => {
+const ApplySettings: FC<{ node: Node; busy: boolean }> = ({ node, busy }) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const job = useNodeJob(node.id);
@@ -191,6 +192,7 @@ const ApplySettings: FC<{ node: Node }> = ({ node }) => {
         variant="secondary"
         className="w-fit"
         loading={job.isPending}
+        disabled={busy}
         onClick={() =>
           job.mutate(
             { command: 'upgrade' },

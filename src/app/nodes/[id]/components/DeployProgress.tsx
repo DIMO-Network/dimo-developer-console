@@ -22,7 +22,7 @@ import {
   useNodeRuns,
   useStaleNote,
 } from '@/hooks/queries/useNodes';
-import type { Node, RunEvent, RunWithEvents } from '@/types/node';
+import type { Node, Run, RunCommand, RunEvent, RunWithEvents } from '@/types/node';
 import { heldForUpdate, runnerPaused } from '@/utils/nodeLinks';
 import { ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
@@ -88,7 +88,44 @@ const progressOf = (node: Node, run: RunWithEvents | undefined): Progress => {
   return { rows, counter: index > 0 ? { index, total } : undefined };
 };
 
-/** What is happening to a node while it is being set up, changed or deleted. */
+const RUN_TITLES: Record<RunCommand, string> = {
+  create: 'progress.title.deploying',
+  upgrade: 'progress.title.updating',
+  destroy: 'progress.title.deleting',
+  verify: 'progress.title.checking',
+  drift: 'progress.title.checking',
+  preview: 'progress.title.checking',
+};
+
+const runOnly = (node: Node, run: RunWithEvents): Progress => {
+  const { rows, index, total } = runProgress(run, node.cloud);
+  // A check reports no steps.
+  if (!rows.length) return { rows: [wait('progress.checking')] };
+  if (run.state !== 'queued') {
+    return { rows, counter: index > 0 ? { index, total } : undefined };
+  }
+  const held = node.mode === 'byo' && node.state === 'needs-connection-update';
+  return {
+    rows: [wait(held ? 'progress.waitingUpdate' : 'progress.queued'), ...rows],
+  };
+};
+
+/** A run on a node that otherwise stays as it is: an update, or a check. */
+export const RunInProgress: FC<{ node: Node; run: Run }> = ({ node, run }) => {
+  const t = useTranslations('nodes');
+  const { data = { ...run, events: [] } } = useNodeRun(node.id, run.runId);
+  return (
+    <ProgressCard
+      title={t(RUN_TITLES[run.command] ?? 'progress.title.checking', { id: node.id })}
+      progress={runOnly(node, data)}
+      failed={false}
+      staleAt={null}
+      stateMessage={node.mode === 'byo' && t('progress.keepRunner')}
+    />
+  );
+};
+
+/** What is happening to a node while it is being set up or deleted. */
 export const DeployProgress: FC<{ node: Node }> = ({ node }) => {
   const t = useTranslations('nodes');
   const consent = useGcpConsent(node);

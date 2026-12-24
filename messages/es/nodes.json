@@ -249,7 +249,9 @@
   "progress": {
     "title": {
       "deploying": "Desplegando {id}",
-      "deleting": "Eliminando {id}"
+      "deleting": "Eliminando {id}",
+      "updating": "Actualizando {id}",
+      "checking": "Comprobando {id}"
     },
     "counter": "Paso {index} de {total}",
     "queued": "Esperando para empezar",
@@ -271,7 +273,9 @@
       "body": "El despliegue continúa. Si falla un paso, aquí verás qué pasó y podrás reintentarlo.",
       "bodyDeleting": "La eliminación continúa y esta página muestra su avance."
     },
-    "unavailable": "No se pudo cargar el avance. El trabajo continúa y esta página lo sigue intentando."
+    "unavailable": "No se pudo cargar el avance. El trabajo continúa y esta página lo sigue intentando.",
+    "checking": "DIMO está comprobando el nodo. Tarda unos minutos.",
+    "keepRunner": "No desconectes tu ejecutor hasta que esto termine. El trabajo se interrumpiría a la mitad."
   },
   "failed": {
     "title": {

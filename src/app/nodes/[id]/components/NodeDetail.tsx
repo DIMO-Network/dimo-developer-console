@@ -1,17 +1,19 @@
 'use client';
 
-import React, { type FC } from 'react';
+import React, { useEffect, useRef, type FC } from 'react';
 import classNames from 'classnames';
 import { useFormatter, useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import { NodeBreadcrumbs } from '@/app/nodes/components/NodeBreadcrumbs';
 import { lastCheckedAt, RecordsTable } from '@/app/nodes/components/RecordsTable';
 import { Body, WithName } from '@/app/nodes/components/ui';
-import { neverLoaded, useNodeRuns } from '@/hooks/queries/useNodes';
+import { neverLoaded, nodeKeys, useNodeRuns } from '@/hooks/queries/useNodes';
 import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { Node } from '@/types/node';
 import { needsReconnect, runnerPaused } from '@/utils/nodeLinks';
-import { nodePollMs, ownerRun } from '@/utils/nodePolling';
+import { activeRun, nodePollMs, ownerRun } from '@/utils/nodePolling';
 import { ConnectStep } from './ConnectStep';
+import { RunInProgress } from './DeployProgress';
 import { ExportNotice } from './ExportNotice';
 import { FailedBanner } from './FailedBanner';
 import { RetiredNotice } from './RetiredNotice';
@@ -47,13 +49,16 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
   const consent = useGcpConsent(node);
   const runs = useNodeRuns(node.id, { pollMs: nodePollMs(node.state) });
   const lastRun = ownerRun(runs.data);
+  const active = activeRun(runs.data);
+  useFreshNodeAfter(node.id, active?.runId);
   const byo = node.mode === 'byo';
   const allFound = node.records.every(({ status }) => status === 'found');
   return (
     <>
       <Attention node={node} consent={consent} />
       <FailedBanner node={node} runs={runs.data} runsFailed={neverLoaded(runs)} />
-      <Overview node={node} />
+      {active && <RunInProgress node={node} run={active} />}
+      <Overview node={node} busy={!!active} />
       <div
         className={classNames(
           'grid grid-cols-1 items-start gap-4',
@@ -64,13 +69,30 @@ const LiveNode: FC<{ node: Node }> = ({ node }) => {
         {byo && <Records node={node} compact={allFound} />}
       </div>
       <ConnectVehicles node={node} />
-      <Updates node={node} />
+      <Updates node={node} busy={!!active} />
       <Notices node={node} />
       <SupportAccess node={node} control={consent} />
       {byo && <CloudAccess node={node} />}
-      <DeleteNode node={node} lastRun={lastRun} control={consent} />
+      <DeleteNode
+        node={node}
+        lastRun={lastRun}
+        running={active?.state === 'running'}
+        control={consent}
+      />
     </>
   );
+};
+
+/** Asks for the node again when its run is over: the release may be another one. */
+const useFreshNodeAfter = (id: string, activeId: string | undefined) => {
+  const client = useQueryClient();
+  const last = useRef(activeId);
+  useEffect(() => {
+    if (last.current && !activeId) {
+      void client.invalidateQueries({ queryKey: nodeKeys.node(id) });
+    }
+    last.current = activeId;
+  }, [client, id, activeId]);
 };
 
 /** What the node waits for, above everything else. */

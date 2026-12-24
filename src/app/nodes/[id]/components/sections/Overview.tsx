@@ -40,7 +40,11 @@ const useRunsOn = (node: Node): string => {
     : t('detail.yours.awsUnbound');
 };
 
-export const Overview: FC<{ node: Node }> = ({ node }) => {
+export const Overview: FC<{
+  node: Node;
+  // A run is going on: node-control takes no other job.
+  busy?: boolean;
+}> = ({ node, busy }) => {
   const t = useTranslations('nodes');
   const format = useFormatter();
   const now = useMinuteClock();
@@ -84,12 +88,12 @@ export const Overview: FC<{ node: Node }> = ({ node }) => {
             : '—'}
         </Item>
       </dl>
-      <AvailableRelease node={node} />
+      <AvailableRelease node={node} busy={busy} />
     </NodeSection>
   );
 };
 
-const AvailableRelease: FC<{ node: Node }> = ({ node }) => {
+const AvailableRelease: FC<{ node: Node; busy?: boolean }> = ({ node, busy }) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const job = useNodeJob(node.id);
@@ -109,6 +113,7 @@ const AvailableRelease: FC<{ node: Node }> = ({ node }) => {
         {updatable && (
           <Button
             loading={job.isPending}
+            disabled={busy}
             onClick={() => job.mutate({ command: 'upgrade' })}
           >
             {t('detail.update')}

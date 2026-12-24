@@ -21,6 +21,8 @@ interface Props {
   node: Node;
   // ownerRun(runs).
   lastRun: Run | undefined;
+  // A run has started: node-control deletes nothing until it is over.
+  running: boolean;
   control: GcpConsentControl;
 }
 
@@ -52,7 +54,7 @@ const DeleteManaged: FC<{ node: Node }> = ({ node }) => {
  * Deletes a node in the customer's own cloud, through their runner: it has to
  * be there, running, and allowed to.
  */
-const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
+const DeleteByo: FC<Props> = ({ node, lastRun, running, control }) => {
   const t = useTranslations('nodes');
   const errorText = useNodeErrorText();
   const { relativeTime } = useFreshnessText();
@@ -72,6 +74,8 @@ const DeleteByo: FC<Props> = ({ node, lastRun, control }) => {
 
   const blocked = runnerPaused(node) ? (
     <Body>{t('delete.resumeFirst')}</Body>
+  ) : running ? (
+    <Body>{t('errors.busy')}</Body>
   ) : runner !== 'connected' ? (
     <Body>
       {lastPollAt
