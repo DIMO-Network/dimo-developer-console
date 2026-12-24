@@ -137,6 +137,14 @@
       "yours": "¿El otro nodo es tuyo? Elimínalo o quítalo de DIMO en <link>tu lista de nodos</link>. Después, esta página continúa por sí sola.",
       "other": "Si no lo es, usa otro nombre de host: cancela esta configuración abajo y crea un nodo nuevo. También necesita un nombre nuevo.",
       "help": "¿El dominio es tuyo y no conoces el otro nodo? Escribe a {email}."
+    },
+    "message": {
+      "noTxt": "No hay ningún registro TXT con este nombre.",
+      "noCname": "No hay ningún registro CNAME con este nombre.",
+      "otherTxt": "El registro TXT tiene otro valor.",
+      "pointsAt": "Apunta a {target}.",
+      "proxied": "Este nombre responde con direcciones IP, no con un CNAME. Si tu DNS está en Cloudflare, desactiva el proxy de este registro: elige DNS only.",
+      "lookupFailed": "DIMO no pudo consultar este registro. Lo vuelve a intentar por su cuenta. La respuesta fue:"
     }
   },
   "runner": {

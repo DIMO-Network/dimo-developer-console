@@ -137,6 +137,14 @@
       "yours": "另一个节点是您的吗？请在<link>节点列表</link>中将其删除或从DIMO移除。之后此页面会自动继续。",
       "other": "如果不是，请使用其他主机名：在下方取消此设置，然后创建新节点。新节点也需要新的名称。",
       "help": "域名属于您，但您不了解另一个节点？请发送邮件至{email}。"
+    },
+    "message": {
+      "noTxt": "没有此名称的TXT记录。",
+      "noCname": "没有此名称的CNAME记录。",
+      "otherTxt": "TXT记录的值不同。",
+      "pointsAt": "它指向{target}。",
+      "proxied": "此名称返回的是IP地址，而不是CNAME。如果您的DNS在Cloudflare上，请关闭此记录的代理：选择DNS only。",
+      "lookupFailed": "DIMO无法查询此记录，会自动重试。返回结果："
     }
   },
   "runner": {

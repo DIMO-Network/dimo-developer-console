@@ -137,6 +137,14 @@
       "yours": "另一個節點是您的嗎？請在<link>節點清單</link>中將其刪除或從DIMO移除。之後此頁面會自動繼續。",
       "other": "如果不是，請使用其他主機名稱：在下方取消此設定，然後建立新節點。新節點也需要新的名稱。",
       "help": "網域屬於您，但您不了解另一個節點？請寄信至{email}。"
+    },
+    "message": {
+      "noTxt": "沒有此名稱的TXT記錄。",
+      "noCname": "沒有此名稱的CNAME記錄。",
+      "otherTxt": "TXT記錄的值不同。",
+      "pointsAt": "它指向{target}。",
+      "proxied": "此名稱傳回的是IP位址，而不是CNAME。如果您的DNS在Cloudflare上，請關閉此記錄的代理：選擇DNS only。",
+      "lookupFailed": "DIMO無法查詢此記錄，會自動重試。傳回結果："
     }
   },
   "runner": {

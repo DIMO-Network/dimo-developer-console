@@ -137,6 +137,14 @@
       "yours": "Is the other node yours? Delete it, or remove it from DIMO, in <link>your list of nodes</link>. This page then goes on by itself.",
       "other": "If it isn't, use another hostname: cancel this setup below and create a new node. It needs a new name too.",
       "help": "Is the domain yours, and you don't know the other node? Email {email}."
+    },
+    "message": {
+      "noTxt": "There is no TXT record with this name.",
+      "noCname": "There is no CNAME record with this name.",
+      "otherTxt": "The TXT record has another value.",
+      "pointsAt": "It points at {target}.",
+      "proxied": "This name answers with IP addresses, not with a CNAME. If your DNS is on Cloudflare, turn the proxy off for this record: choose DNS only.",
+      "lookupFailed": "DIMO couldn't look this record up. It tries again by itself. The answer was:"
     }
   },
   "runner": {

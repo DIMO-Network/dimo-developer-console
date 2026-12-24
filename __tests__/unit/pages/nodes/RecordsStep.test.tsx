@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 const push = jest.fn();
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
+import en from '../../../../messages/en/nodes.json';
 import { RecordsStep } from '@/app/nodes/[id]/components/RecordsStep';
 import {
   byoNode,
@@ -107,5 +108,39 @@ describe('DNS records step', () => {
     expect(container).toHaveTextContent('edge.acme-fleet.node-delegation.net');
     expect(container).toHaveTextContent('_acme-challenge.acme-fleet.node-delegation.net');
     expect(container.textContent).not.toMatch(/dimonodes\.net/);
+  });
+
+  // What node-control's DNS checks say (internal/dnscheck).
+  const says = en.records.message;
+  it.each([
+    ['no TXT record', says.noTxt],
+    ['no CNAME record', says.noCname],
+    ['the TXT record has another value', says.otherTxt],
+    [
+      'points at edge.old.example, edge2.old.example',
+      says.pointsAt.replace('{target}', 'edge.old.example, edge2.old.example'),
+    ],
+    [
+      'answers with addresses, not a CNAME: if its DNS is on Cloudflare, turn proxying off (DNS only)',
+      says.proxied,
+    ],
+    ['lookup failed: 192.0.2.1:53: rcode RCodeServerFailure', says.lookupFailed],
+  ])('says what is wrong with a record: %s', (message, shown) => {
+    mockApi({});
+    const pending = node();
+    renderWithQuery(
+      <RecordsStep
+        node={{
+          ...pending,
+          records: pending.records.map((record) => ({
+            ...record,
+            status: 'mismatch' as const,
+            message,
+          })),
+        }}
+      />,
+    );
+    expect(document.body.textContent).toContain(shown);
+    expect(screen.queryByText(message)).toBeNull();
   });
 });

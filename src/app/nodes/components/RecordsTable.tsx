@@ -11,6 +11,7 @@ import { useFreshnessText } from '@/hooks/useFreshnessText';
 import type { DnsRecord, HostnameState } from '@/types/node';
 import { RecordStatusChip } from './NodeStatusChip';
 import { NodeSection, Notice, WithName } from './ui';
+import { useNodeMessage } from './useNodeMessage';
 
 interface Props {
   records: DnsRecord[];
@@ -66,6 +67,7 @@ export const RecordsTable: FC<Props> = ({
 }) => {
   const t = useTranslations('nodes');
   const { relativeTime } = useFreshnessText();
+  const nodeMessage = useNodeMessage();
 
   const purpose = (record: DnsRecord, length: 'purpose' | 'short') =>
     PURPOSES.includes(record.purpose)
@@ -76,7 +78,7 @@ export const RecordsTable: FC<Props> = ({
       <RecordStatusChip state={record.status} />
       {record.message && (
         <span className="break-normal text-label font-normal text-muted">
-          {record.message}
+          {nodeMessage(record.message)?.text}
         </span>
       )}
     </span>

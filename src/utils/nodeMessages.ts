@@ -2,9 +2,10 @@ import type { NodeMode, RunCommand } from '@/types/node';
 import { refusalKey } from '@/utils/nodeErrors';
 import { MSG_UPDATE } from '@/utils/nodeLinks';
 
-// node-control's own words about a node or a run, which it sends in English.
-// Read from its lifecycle, managed and view packages: everything they set a
-// stateMessage to is here, and nodeMessages.test.tsx renders each of them.
+// node-control's own words about a node, its DNS records or a run, which it sends
+// in English. Read from its lifecycle, managed, dnscheck and view packages.
+// nodeMessages.test.tsx renders every stateMessage, RecordsStep.test.tsx what the
+// DNS checks say.
 
 export interface Copy {
   key: string;
@@ -57,6 +58,19 @@ const MESSAGES: [RegExp, Say][] = [
   [
     /^reported name servers do not serve (\S+)/,
     ([, zone]) => ({ key: 'stateMessage.nameServers', values: { zone } }),
+  ],
+  // Its DNS records.
+  [/^no TXT record$/, () => ({ key: 'records.message.noTxt' })],
+  [/^no CNAME record$/, () => ({ key: 'records.message.noCname' })],
+  [/^the TXT record has another value$/, () => ({ key: 'records.message.otherTxt' })],
+  [
+    /^points at (.+)/,
+    ([, target]) => ({ key: 'records.message.pointsAt', values: { target } }),
+  ],
+  [/^answers with addresses, not a CNAME/, () => ({ key: 'records.message.proxied' })],
+  [
+    /^lookup failed: (.+)/s,
+    ([, why]) => ({ key: 'records.message.lookupFailed', then: why }),
   ],
   // AWS's limits.
   [/^waiting for AWS capacity/, () => ({ key: 'stateMessage.capacity' })],
