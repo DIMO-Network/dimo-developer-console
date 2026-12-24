@@ -10,7 +10,9 @@ const answer = (allowed: boolean, hasNodes: boolean, status = 200) =>
 
 // Whether this account may deploy a node, which only node-control decides. An
 // account that may not can still have nodes from before, and keeps the pages
-// to manage them; hasNodes is only looked up for such an account.
+// to manage them. A retired node counts too: its page says what may still be in
+// the owner's cloud account and cost money. node-control forgets it in time.
+// hasNodes is only looked up for such an account.
 export async function GET() {
   if (!NODES_ENABLED) {
     return NextResponse.json(
@@ -32,11 +34,6 @@ export async function GET() {
     return answer(false, false, 502);
   }
 
-  const nodes = await nodeControlRequest<{ state: string }[]>(token, 'GET', '/v1/nodes');
-  return answer(
-    false,
-    nodes.ok &&
-      Array.isArray(nodes.data) &&
-      nodes.data.some((node) => node.state !== 'retired'),
-  );
+  const nodes = await nodeControlRequest<unknown[]>(token, 'GET', '/v1/nodes');
+  return answer(false, nodes.ok && Array.isArray(nodes.data) && nodes.data.length > 0);
 }

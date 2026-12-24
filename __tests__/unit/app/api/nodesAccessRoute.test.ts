@@ -65,7 +65,9 @@ describe('GET /api/me/nodes', () => {
 
   it.each([
     ['a running node', reply(200, [{ state: 'running' }, { state: 'retired' }]), true],
-    ['only retired nodes', reply(200, [{ state: 'retired' }]), false],
+    // Their pages say what may still be in the owner's account.
+    ['only retired nodes', reply(200, [{ state: 'retired' }]), true],
+    ['no nodes', reply(200, []), false],
     ['a failing list', reply(500, {}), false],
   ])(
     "on 403 not-allowed, lists the caller's nodes: %s",
