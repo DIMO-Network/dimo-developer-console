@@ -4,7 +4,14 @@ import type { ErrorCode, Refusal } from '@/types/node';
 // Screens show these and never node-control's own message.
 
 export type NodeAction =
-  'create' | 'job' | 'destroy' | 'retire' | 'connect' | 'records-check' | 'update';
+  | 'create'
+  | 'create-managed'
+  | 'job'
+  | 'destroy'
+  | 'retire'
+  | 'connect'
+  | 'records-check'
+  | 'update';
 
 export interface NodeErrorLike {
   code: string;
@@ -56,6 +63,7 @@ export const NODE_ERROR_KEYS: Record<string, string> = {
   ...ERROR_KEYS,
   ...WRONG_STATE_KEYS,
   'limit-reached:month': 'errors.monthlyLimit',
+  'limit-reached:managed': 'errors.managedLimit',
   'rate-limited:delete': 'errors.deleteLimit',
   'rate-limited:change': 'errors.changeLimit',
   'unconfigured': 'errors.unavailable',
@@ -116,6 +124,10 @@ export const nodeErrorKey = (err: NodeErrorLike, action?: NodeAction): string =>
     }
   }
   if (nextCreateDay(err)) return NODE_ERROR_KEYS['limit-reached:month'];
+  // It can be DIMO's own limit, and deleting a node frees no place for a month.
+  if (err.code === 'limit-reached' && action === 'create-managed') {
+    return NODE_ERROR_KEYS['limit-reached:managed'];
+  }
   if (err.code === 'rate-limited') {
     return (action && RATE_LIMIT_KEYS[action]) ?? ERROR_KEYS['rate-limited'];
   }

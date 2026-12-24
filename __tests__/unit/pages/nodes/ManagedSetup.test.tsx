@@ -126,13 +126,14 @@ describe('managed setup', () => {
     );
   });
 
-  it('shows the limit-reached copy as a form line', async () => {
+  // The limit can be the whole fleet's, and a deleted node counts for a month more.
+  it('at the limit of live nodes, never says to delete one', async () => {
     mockApi({ [CREATE]: refusal(409, 'limit-reached') });
     renderWithQuery(<ManagedSetup />);
     type('Node name', 'demo-lab');
     deploy();
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "You've reached the node limit for your account. Delete a node you no longer need, or email developer-support@dimo.org to raise it.",
+      "DIMO can't create another node on its cloud for you right now. A deleted node still counts until its AWS account is closed, which takes more than 30 days. If you need a node sooner, email developer-support@dimo.org.",
     );
   });
 

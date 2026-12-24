@@ -610,6 +610,7 @@
     "managedUnavailable": "Nodes on DIMO's cloud can't be created yet.",
     "refused": "DIMO didn't accept this. Check what you entered and try again.",
     "monthlyLimit": "DIMO can't create another node on its cloud for you until {date}. Deleting a node doesn't change that. If you need one sooner, email {email}.",
+    "managedLimit": "DIMO can't create another node on its cloud for you right now. A deleted node still counts until its AWS account is closed, which takes more than 30 days. If you need a node sooner, email {email}.",
     "offline": "You're offline, so nothing was sent. Try again once you're connected.",
     "updateFirst": "DIMO changed the key it signs its jobs with, and your runner doesn't trust the new one yet, so it wouldn't take the delete. Nothing was deleted. Update your connection first, then delete the node again."
   },

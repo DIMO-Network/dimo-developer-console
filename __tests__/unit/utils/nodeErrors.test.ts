@@ -98,6 +98,12 @@ describe('nodeErrorKey', () => {
     },
   );
 
+  it('limit-reached is worded by where the node would run', () => {
+    const error = { code: 'limit-reached', status: 409, upstreamMessage: 'node limit' };
+    expect(nodeErrorKey(error, 'create')).toBe('errors.limitReached');
+    expect(nodeErrorKey(error, 'create-managed')).toBe('errors.managedLimit');
+  });
+
   it('every key has copy', async () => {
     const t = await getTranslations('nodes');
     for (const key of Object.values(NODE_ERROR_KEYS)) {

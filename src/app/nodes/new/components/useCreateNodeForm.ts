@@ -162,9 +162,10 @@ export const useCreateNodeForm = <T extends CommonFields>(
   };
 
   const showRefusal = async (error: ReturnType<typeof asNodeError>, values: T) => {
+    const action = toInput(values).mode === 'managed' ? 'create-managed' : 'create';
     if (error.code === 'id-taken') {
       const mine = (await currentNodes(client))?.some(({ id }) => id === values.nodeId);
-      const message = mine ? t('errors.idYours') : errorText(error, 'create');
+      const message = mine ? t('errors.idYours') : errorText(error, action);
       setError('nodeId' as Path<T>, { message }, { shouldFocus: true });
     } else if (error.code === 'invalid') {
       const key = invalidKey(error.field ?? '', error.upstreamMessage);
@@ -175,7 +176,7 @@ export const useCreateNodeForm = <T extends CommonFields>(
         setFormError(t(key === INVALID_KEY ? 'errors.refused' : key));
       }
     } else {
-      setFormError(errorText(error, 'create'));
+      setFormError(errorText(error, action));
     }
   };
 

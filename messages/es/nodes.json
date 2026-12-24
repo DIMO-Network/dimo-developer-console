@@ -610,6 +610,7 @@
     "managedUnavailable": "Aún no se pueden crear nodos en la nube de DIMO.",
     "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo.",
     "monthlyLimit": "DIMO no puede crear otro nodo en su nube para ti hasta el {date}. Eliminar un nodo no lo cambia. Si necesitas uno antes, escribe a {email}.",
+    "managedLimit": "DIMO no puede crear otro nodo en su nube para ti en este momento. Un nodo eliminado sigue contando hasta que se cierra su cuenta de AWS, lo que tarda más de 30 días. Si necesitas un nodo antes, escribe a {email}.",
     "offline": "No tienes conexión, así que no se envió nada. Inténtalo de nuevo cuando te conectes.",
     "updateFirst": "DIMO cambió la clave con la que firma sus trabajos y tu ejecutor aún no confía en la nueva, así que no aceptaría la eliminación. No se eliminó nada. Primero actualiza tu conexión y luego vuelve a eliminar el nodo."
   },

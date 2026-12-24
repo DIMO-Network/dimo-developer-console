@@ -1322,6 +1322,7 @@
   "nodes.errors.managedUnavailable": "error under a button",
   "nodes.errors.refused": "error under a button",
   "nodes.errors.monthlyLimit": "error under a button; {date} is a day, {email} an address",
+  "nodes.errors.managedLimit": "error under a button of the form for a node on DIMO's cloud; {email} is an address",
   "nodes.errors.offline": "error under a button, or a toast, when the browser has no connection",
   "nodes.errors.updateFirst": "notice after a delete was refused; “Update your connection” is the title of a step on the same page",
   "nodes.refusal.destroyNotAllowed": "why the runner in the customer's account refused a job",
