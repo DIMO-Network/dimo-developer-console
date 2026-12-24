@@ -941,6 +941,7 @@
   "nodes.records.moved.lost": "first paragraph of the notice that a node's DNS records are gone, once DIMO gave the hostname up",
   "nodes.records.moved.lostFix": "second paragraph of that notice; ownership and traffic are the names of two records, “DNS only” is Cloudflare's own name",
   "nodes.records.intro": "help text on the DNS records step",
+  "nodes.records.stay": "help text on the DNS records step, right after nodes.records.intro",
   "nodes.records.nameHint": "help text on the DNS records step",
   "nodes.records.unlocks": "help text on the DNS records step",
   "nodes.records.setupExpires": "help text on the DNS records step",

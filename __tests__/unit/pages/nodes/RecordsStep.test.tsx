@@ -43,6 +43,13 @@ describe('DNS records step', () => {
     expect(screen.getByText(/left unfinished for 14 days/)).toBeInTheDocument();
   });
 
+  it('says that the records have to stay, and what happens without them', () => {
+    renderWithQuery(<RecordsStep node={node()} />);
+    expect(document.body.textContent).toMatch(
+      /stay in place as long as the node exists.*TXT record.*after 14 days.*traffic record leads anywhere else.*at once/,
+    );
+  });
+
   it('Check now posts records/check', async () => {
     const { sent } = mockApi({ [CHECK]: {} });
     renderWithQuery(<RecordsStep node={node()} />);

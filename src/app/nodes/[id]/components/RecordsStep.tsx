@@ -45,6 +45,7 @@ export const RecordsStep: FC<{ node: Node }> = ({ node }) => {
           <div className="flex flex-col gap-2">
             {check.error && <ErrorLine>{check.error}</ErrorLine>}
             <Body>{t('records.intro')}</Body>
+            <Body>{t('records.stay')}</Body>
             <Body>{t('records.nameHint')}</Body>
           </div>
         }

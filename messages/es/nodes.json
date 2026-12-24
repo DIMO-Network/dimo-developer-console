@@ -132,7 +132,8 @@
       "lost": "DIMO dejó de enviar los datos de tus vehículos a este nodo, porque su nombre de host podría pertenecer ya a otra persona. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
       "lostFix": "¿Sigue siendo tuyo? Entonces configura los registros de abajo en tu proveedor de DNS. El registro de propiedad tiene ahora un valor nuevo, y el anterior ya no cuenta. El registro de tráfico debe ser el propio CNAME, sin proxy: en Cloudflare, elige DNS only."
     },
-    "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez. Los registros nuevos pueden tardar hasta una hora en aparecer.",
+    "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez, pero tienen que seguir ahí mientras exista el nodo. Los registros nuevos pueden tardar hasta una hora en aparecer.",
+    "stay": "Si falta el registro TXT, DIMO deja de enviar los datos de tus vehículos al nodo a los 14 días. Si el registro de tráfico lleva a otro lugar, DIMO deja de hacerlo de inmediato.",
     "nameHint": "Algunos proveedores agregan tu dominio al nombre por su cuenta. Si el tuyo lo hace, quita tu dominio del final del nombre; si no, el registro queda en una dirección duplicada y nunca se encuentra.",
     "unlocks": "La conexión se habilita cuando se encuentran los tres registros.",
     "setupExpires": "DIMO quita una configuración que quede sin terminar durante 14 días, y su nombre no se puede volver a usar.",

@@ -132,7 +132,8 @@
       "lost": "DIMO has stopped sending your vehicles' data to this node, because its hostname may belong to somebody else by now. A day later, the connected vehicles are lost, and their owners have to connect them again.",
       "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only."
     },
-    "intro": "Add these at your DNS provider, any provider works. You set them once. New records can take up to an hour to show up.",
+    "intro": "Add these at your DNS provider, any provider works. You set them once, and they have to stay in place as long as the node exists. New records can take up to an hour to show up.",
+    "stay": "If the TXT record goes missing, DIMO stops sending your vehicles' data to the node after 14 days. If the traffic record leads anywhere else, DIMO stops at once.",
     "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",
     "unlocks": "Connect unlocks once all three records are found.",
     "setupExpires": "DIMO removes a setup left unfinished for 14 days, and its name can't be used again.",
