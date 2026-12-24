@@ -287,7 +287,8 @@
     },
     "unavailable": "No se pudo cargar el avance. El trabajo continúa y esta página lo sigue intentando.",
     "checking": "DIMO está comprobando el nodo. Tarda unos minutos.",
-    "keepRunner": "No desconectes tu ejecutor hasta que esto termine. El trabajo se interrumpiría a la mitad."
+    "keepRunner": "No desconectes tu ejecutor hasta que esto termine. El trabajo se interrumpiría a la mitad.",
+    "queuedPaused": "Ahora no se ejecuta nada. Esto empieza cuando reanudes tu ejecutor."
   },
   "failed": {
     "title": {

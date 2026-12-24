@@ -99,15 +99,14 @@ const RUN_TITLES: Record<RunCommand, string> = {
 
 const runOnly = (node: Node, run: RunWithEvents): Progress => {
   const { rows, index, total } = runProgress(run, node.cloud);
+  if (run.state === 'queued') {
+    const held = node.mode === 'byo' && node.state === 'needs-connection-update';
+    const why = runnerPaused(node) ? 'queuedPaused' : held ? 'waitingUpdate' : 'queued';
+    return { rows: [wait(`progress.${why}`), ...rows] };
+  }
   // A check reports no steps.
   if (!rows.length) return { rows: [wait('progress.checking')] };
-  if (run.state !== 'queued') {
-    return { rows, counter: index > 0 ? { index, total } : undefined };
-  }
-  const held = node.mode === 'byo' && node.state === 'needs-connection-update';
-  return {
-    rows: [wait(held ? 'progress.waitingUpdate' : 'progress.queued'), ...rows],
-  };
+  return { rows, counter: index > 0 ? { index, total } : undefined };
 };
 
 /** A run on a node that otherwise stays as it is: an update, or a check. */
@@ -120,7 +119,10 @@ export const RunInProgress: FC<{ node: Node; run: Run }> = ({ node, run }) => {
       progress={runOnly(node, data)}
       failed={false}
       staleAt={null}
-      stateMessage={node.mode === 'byo' && t('progress.keepRunner')}
+      // One that waits can wait for ever, and there is nothing to cut off.
+      stateMessage={
+        node.mode === 'byo' && data.state === 'running' && t('progress.keepRunner')
+      }
     />
   );
 };

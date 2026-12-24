@@ -96,6 +96,32 @@ describe('a run on a node that stays as it is', () => {
     expect(screen.getByText('Runner paused by the account owner')).toBeInTheDocument();
   });
 
+  const queued = (command: RunWithEvents['command']) =>
+    run({ command, state: 'queued', startedAt: null });
+
+  // It can wait for ever: nothing is cut off by disconnecting the runner.
+  it.each(['upgrade', 'verify'] as const)(
+    'asks to keep the runner only once the run has started: %s',
+    async (command) => {
+      const title = command === 'upgrade' ? 'Updating acme-fleet' : 'Checking acme-fleet';
+      const { unmount } = show(byoNode(), [run({ command })]);
+      expect(await card(title)).toHaveTextContent(en.progress.keepRunner);
+      unmount();
+      show(byoNode(), [queued(command)]);
+      const section = await card(title);
+      expect(section).toHaveTextContent(en.progress.queued);
+      expect(section).not.toHaveTextContent(en.progress.keepRunner);
+      expect(section).not.toHaveTextContent(en.progress.checking);
+    },
+  );
+
+  it('says that nothing runs, and what starts it, while the runner is paused', async () => {
+    show(byoNode({ connection: connection({ paused: true }) }), [queued('upgrade')]);
+    const section = await card('Updating acme-fleet');
+    expect(section).toHaveTextContent(en.progress.queuedPaused);
+    expect(section).not.toHaveTextContent(en.progress.keepRunner);
+  });
+
   it('offers no second check on a failed node', async () => {
     show(byoNode({ state: 'failed' }), [checking]);
     await card('Checking acme-fleet');
