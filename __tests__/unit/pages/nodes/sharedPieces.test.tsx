@@ -159,15 +159,8 @@ describe('tables', () => {
     expect(CREATE_STEPS.aws).toEqual(['kube-cluster', ...gcp]);
   });
 
-  it('UPGRADE_STEPS includes crds between refresh and apply', () => {
-    expect(UPGRADE_STEPS).toEqual([
-      'snapshot',
-      'refresh',
-      'crds',
-      'apply',
-      'verify',
-      'smoke',
-    ]);
+  it('UPGRADE_STEPS are what nodectl upgrade reports', () => {
+    expect(UPGRADE_STEPS).toEqual(['snapshot', 'refresh', 'apply', 'verify', 'smoke']);
   });
 
   it('REGIONS match the contract', () => {

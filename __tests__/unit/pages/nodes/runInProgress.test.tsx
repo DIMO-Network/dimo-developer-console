@@ -28,7 +28,6 @@ const applying = run({
   events: [
     { state: 'running', step: 'snapshot', time: '2026-12-18T13:22:00Z' },
     { state: 'running', step: 'refresh', time: '2026-12-18T13:23:00Z' },
-    { state: 'running', step: 'crds', time: '2026-12-18T13:24:00Z' },
     { state: 'running', step: 'apply', time: '2026-12-18T13:25:00Z' },
   ],
 });
@@ -54,7 +53,7 @@ describe('a run on a node that stays as it is', () => {
   it('shows how far an update is, and takes no second job', async () => {
     show(byoNode({ availableRelease: NEWER }), [applying]);
     const section = await card('Updating acme-fleet');
-    expect(await within(section).findByText('Step 4 of 6')).toBeInTheDocument();
+    expect(await within(section).findByText('Step 3 of 5')).toBeInTheDocument();
     expect(within(section).getByRole('listitem', { current: 'step' })).toHaveTextContent(
       en.steps.apply,
     );

@@ -17,7 +17,7 @@ export const CREATE_STEPS: Record<NodeCloud, string[]> = {
   aws: ['kube-cluster', ...CREATE_ON_ANY_CLOUD],
   gcp: CREATE_ON_ANY_CLOUD,
 };
-export const UPGRADE_STEPS = ['snapshot', 'refresh', 'crds', 'apply', 'verify', 'smoke'];
+export const UPGRADE_STEPS = ['snapshot', 'refresh', 'apply', 'verify', 'smoke'];
 export const DESTROY_STEPS = ['destroy'];
 
 const LABELLED_STEPS = new Set([...CREATE_STEPS.aws, ...UPGRADE_STEPS, ...DESTROY_STEPS]);

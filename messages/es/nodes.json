@@ -571,7 +571,6 @@
     "smoke": "Ejecutar pruebas básicas",
     "snapshot": "Crear una copia de los volúmenes",
     "refresh": "Leer el estado actual",
-    "crds": "Actualizar las definiciones de recursos",
     "apply": "Aplicar la actualización",
     "destroy": "Eliminar los recursos"
   },

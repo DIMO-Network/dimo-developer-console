@@ -571,7 +571,6 @@
     "smoke": "Run smoke tests",
     "snapshot": "Snapshot volumes",
     "refresh": "Read current state",
-    "crds": "Update resource definitions",
     "apply": "Apply the update",
     "destroy": "Delete resources"
   },

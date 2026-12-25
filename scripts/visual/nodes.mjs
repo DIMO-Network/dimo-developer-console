@@ -391,10 +391,10 @@ const RUNS = {
   'updating': {
     command: 'upgrade',
     state: 'running',
-    events: ['snapshot', 'refresh', 'crds', 'apply'].map((step, index) => ({
+    events: ['snapshot', 'refresh', 'apply'].map((step, index) => ({
       state: 'running',
       step,
-      time: at((index - 4) * 2 * MINUTE),
+      time: at((index - 3) * 2 * MINUTE),
     })),
   },
   'checking': { command: 'verify', state: 'running' },

@@ -101,19 +101,19 @@ describe('runProgress', () => {
     expect(statuses(gcp)).toEqual(['cloud-dependencies: current']);
   });
 
-  it('upgrade shows the crds step and is never sliced', () => {
+  it('upgrade shows all its steps and is never sliced', () => {
     const progress = runProgress(
       run({
         command: 'upgrade',
-        events: ['snapshot', 'refresh', 'crds'].map((step) =>
-          event(step, { stepTotal: 5 }),
+        events: ['snapshot', 'refresh', 'apply'].map((step) =>
+          event(step, { stepTotal: 4 }),
         ),
       }),
       'aws',
     );
-    expect(progress.rows).toHaveLength(6);
-    expect(progress.rows[2]).toMatchObject({ step: 'crds', status: 'current' });
-    expect(progress).toMatchObject({ index: 3, total: 6 });
+    expect(progress.rows).toHaveLength(5);
+    expect(progress.rows[2]).toMatchObject({ step: 'apply', status: 'current' });
+    expect(progress).toMatchObject({ index: 3, total: 5 });
   });
 
   it('shows only the steps a verify reports', () => {
