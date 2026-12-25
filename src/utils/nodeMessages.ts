@@ -78,6 +78,10 @@ const MESSAGES: [RegExp, Say][] = [
   ],
   [/^answers with addresses, not a CNAME/, () => ({ key: 'records.message.proxied' })],
   [
+    /^answers with addresses in place of the CNAME/,
+    () => ({ key: 'records.message.addressesNoCname' }),
+  ],
+  [
     /^lookup failed: (.+)/s,
     ([, why]) => ({ key: 'records.message.lookupFailed', then: why }),
   ],

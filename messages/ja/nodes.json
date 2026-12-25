@@ -158,6 +158,7 @@
       "otherTxt": "TXTレコードの値が異なります。",
       "pointsAt": "{target}を指しています。",
       "proxied": "この名前は、CNAMEではなくIPアドレスを返しています。DNSにCloudflareをお使いの場合は、このレコードのプロキシをオフにし、DNS onlyを選んでください。",
+      "addressesNoCname": "この名前は、CNAMEの代わりにIPアドレスを返しています。A、ALIAS、ANAMEのいずれかのレコードか、CNAMEレコードをフラット化するDNSプロバイダーが原因です。通常のCNAMEレコードを使ってください。",
       "lookupFailed": "このレコードを確認できませんでした。DIMOが自動的に再試行します。応答：",
       "elsewhere": "その後、別のノードがこのホスト名の所有を証明したため、このレコードでは取り戻せません。"
     }

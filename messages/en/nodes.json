@@ -158,6 +158,7 @@
       "otherTxt": "The TXT record has another value.",
       "pointsAt": "It points at {target}.",
       "proxied": "This name answers with IP addresses, not with a CNAME. If your DNS is on Cloudflare, turn the proxy off for this record: choose DNS only.",
+      "addressesNoCname": "This name answers with IP addresses in place of the CNAME. That is an A, ALIAS or ANAME record, or a DNS provider that flattens CNAME records. Use a plain CNAME record.",
       "lookupFailed": "DIMO couldn't look this record up. It tries again by itself. The answer was:",
       "elsewhere": "Another node has proved this hostname since, so this record doesn't bring it back."
     }

@@ -158,6 +158,7 @@
       "otherTxt": "El registro TXT tiene otro valor.",
       "pointsAt": "Apunta a {target}.",
       "proxied": "Este nombre responde con direcciones IP, no con un CNAME. Si tu DNS está en Cloudflare, desactiva el proxy de este registro: elige DNS only.",
+      "addressesNoCname": "Este nombre responde con direcciones IP en lugar del CNAME. Es un registro A, ALIAS o ANAME, o un proveedor de DNS que aplana los registros CNAME. Usa un registro CNAME normal.",
       "lookupFailed": "DIMO no pudo consultar este registro. Lo vuelve a intentar por su cuenta. La respuesta fue:",
       "elsewhere": "Desde entonces, otro nodo demostró que este nombre de host es suyo, así que este registro no lo recupera."
     }

@@ -158,6 +158,7 @@
       "otherTxt": "TXT記錄的值不同。",
       "pointsAt": "它指向{target}。",
       "proxied": "此名稱傳回的是IP位址，而不是CNAME。如果您的DNS在Cloudflare上，請關閉此記錄的代理：選擇DNS only。",
+      "addressesNoCname": "此名稱傳回的是IP位址，而不是CNAME。原因是A、ALIAS或ANAME記錄，或者DNS供應商將CNAME記錄扁平化。請使用一般的CNAME記錄。",
       "lookupFailed": "DIMO無法查詢此記錄，會自動重試。傳回結果：",
       "elsewhere": "此後，另一個節點證明了對此主機名稱的所有權，因此該記錄無法將其收回。"
     }

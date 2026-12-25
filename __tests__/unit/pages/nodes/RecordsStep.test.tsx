@@ -146,6 +146,10 @@ describe('DNS records step', () => {
       'answers with addresses, not a CNAME: if its DNS is on Cloudflare, turn proxying off (DNS only)',
       says.proxied,
     ],
+    [
+      'answers with addresses in place of the CNAME: an A, ALIAS or ANAME record, or a DNS provider that flattens CNAME records. Use a plain CNAME record',
+      says.addressesNoCname,
+    ],
     ['lookup failed: 192.0.2.1:53: rcode RCodeServerFailure', says.lookupFailed],
     [
       'another node has proved this hostname since, and has it now: remove this node, and make a new one with another hostname. If the domain is yours, write to developer-support@dimo.org',
