@@ -345,6 +345,7 @@
     "byHand": "How to delete it by hand"
   },
   "stateMessage": {
+    "releaseHalted": "DIMO is checking the release this node needs. The deploy goes on by itself.",
     "capacity": "Waiting for AWS to allow this account more servers. DIMO tries again by itself.",
     "capacityGivenUp": "AWS didn't allow this account more servers within 72 hours. Try again later.",
     "noBuilds": "AWS doesn't let this account run CodeBuild builds yet, which the setup needs. Ask AWS to raise the CodeBuild limit for concurrent builds, then retry.",

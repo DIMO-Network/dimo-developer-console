@@ -138,6 +138,11 @@ const MANAGED: Case[] = [
   ],
   [CAPACITY, ['deploying'], say.capacity],
   [
+    'DIMO is checking the release this node needs; the deploy goes on by itself',
+    ['deploying'],
+    say.releaseHalted,
+  ],
+  [
     "AWS has not raised this account's vCPU quota after 72 hours; retry later",
     ['failed'],
     say.capacityGivenUp,

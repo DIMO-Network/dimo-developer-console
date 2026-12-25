@@ -345,6 +345,7 @@
     "byHand": "Cómo eliminarlo a mano"
   },
   "stateMessage": {
+    "releaseHalted": "DIMO está revisando la versión que necesita este nodo. El despliegue continuará por sí solo.",
     "capacity": "Esperando a que AWS permita más servidores en esta cuenta. DIMO lo vuelve a intentar por su cuenta.",
     "capacityGivenUp": "AWS no permitió más servidores en esta cuenta en 72 horas. Inténtalo más tarde.",
     "noBuilds": "AWS aún no permite que esta cuenta ejecute compilaciones de CodeBuild, que la configuración necesita. Pide a AWS que aumente el límite de compilaciones simultáneas de CodeBuild y vuelve a intentarlo.",

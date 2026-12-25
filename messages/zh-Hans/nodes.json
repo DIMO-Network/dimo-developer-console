@@ -345,6 +345,7 @@
     "byHand": "如何手动删除"
   },
   "stateMessage": {
+    "releaseHalted": "DIMO正在检查此节点所需的版本。部署会自动继续。",
     "capacity": "正在等待AWS允许此账号使用更多服务器。DIMO会自动重试。",
     "capacityGivenUp": "AWS未在72小时内允许此账号使用更多服务器。请稍后重试。",
     "noBuilds": "AWS尚不允许此账号运行设置所需的CodeBuild构建。请向AWS申请提高CodeBuild并发构建配额，然后重试。",

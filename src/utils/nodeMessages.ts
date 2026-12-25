@@ -51,6 +51,10 @@ const MESSAGES: [RegExp, Say][] = [
     /^the runner in this node's account stopped/,
     () => ({ key: 'stateMessage.managedRunnerGone' }),
   ],
+  [
+    /^DIMO is checking the release this node needs/,
+    () => ({ key: 'stateMessage.releaseHalted' }),
+  ],
   // Its hostname and its zone.
   [
     /^this hostname belongs to another node/,
