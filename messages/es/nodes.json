@@ -1,0 +1,665 @@
+{
+  "metadata": {
+    "listTitle": "Nodos | {appName}",
+    "newTitle": "Nuevo nodo | {appName}"
+  },
+  "unavailable": {
+    "title": "Los nodos aún no están disponibles",
+    "description": "Tu cuenta aún no puede tener su propio nodo de DIMO.",
+    "createTitle": "Tu cuenta no puede desplegar nodos nuevos",
+    "createDescription": "Aún puedes ver, actualizar y eliminar los nodos que tienes.",
+    "backToNodes": "Volver a los nodos"
+  },
+  "list": {
+    "title": "Nodos",
+    "intro": "Ten tu propio nodo de DIMO, en la nube de DIMO o en la tuya.",
+    "deploy": "Desplegar un nodo",
+    "createNotAllowed": "Tu cuenta no puede desplegar nodos nuevos. Aún puedes administrar los que tienes.",
+    "recordsGone": "Faltan registros",
+    "columns": {
+      "node": "Nodo",
+      "runsOn": "Se ejecuta en",
+      "address": "Dirección",
+      "status": "Estado",
+      "release": "Versión"
+    },
+    "runsOn": {
+      "byo": "Tu cuenta de {cloud}, {region}",
+      "managed": "Nube de DIMO, {region}"
+    },
+    "empty": {
+      "title": "Aún no hay nodos",
+      "body": "Un nodo recibe los datos de tus vehículos, los guarda y responde a las consultas de tus apps."
+    },
+    "deletedOn": "Se eliminará el {date}"
+  },
+  "choose": {
+    "title": "¿Dónde debe ejecutarse tu nodo?",
+    "intro": "Ambos ejecutan el mismo software y reciben las mismas actualizaciones.",
+    "managed": {
+      "title": "En la nube de DIMO",
+      "body": "Elige una región. DIMO lo configura y lo ejecuta en una cuenta de AWS propia. Las direcciones están en el dominio de nodos de DIMO."
+    },
+    "byo": {
+      "title": "En tu nube, en tu dominio",
+      "body": "Tu cuenta de AWS o tu proyecto de Google Cloud, en el nombre de host que elijas. Tú agregas tres registros DNS."
+    },
+    "managedLater": "Próximamente"
+  },
+  "managed": {
+    "cloud": "Nube",
+    "gcpLater": "Google Cloud llegará más adelante.",
+    "addresses": "Direcciones",
+    "addressesLive": "Empiezan a funcionar cuando termina el despliegue.",
+    "addressesLater": "Las direcciones de tu nodo aparecen aquí cuando se crea.",
+    "duration": "Tarda unos 40 minutos y puedes salir de esta página mientras tanto."
+  },
+  "byo": {
+    "cloud": "Nube",
+    "beforeYouStart": "Antes de empezar",
+    "awsAccount": "ID de cuenta de AWS (opcional)",
+    "awsAccountHelp": "El número de 12 dígitos de tu cuenta de AWS. Si lo escribes, solo esa cuenta puede conectar este nodo. Escríbelo si otra persona hace la parte de AWS por ti.",
+    "gcpProject": "ID del proyecto",
+    "gcpProjectHelp": "El ID del proyecto de Google Cloud para este nodo. Google Cloud lo muestra junto al nombre del proyecto.",
+    "hostname": "Nombre de host",
+    "hostnameHelp": "Un subdominio que controles. Los servicios responden en dq.{hostname}, din.{hostname}, etc.",
+    "hostnameDedicated": "Usa un subdominio que no use nada más. El nombre de host, la región y el nombre del nodo no se pueden cambiar después. Mientras exista el nodo, no puedes obtener por DNS tus propios certificados para este subdominio.",
+    "sets": {
+      "aws": "DIMO configura servidores, una base de datos y almacenamiento en tu cuenta de AWS. AWS te cobra por ellos.",
+      "gcp": "DIMO configura servidores, una base de datos y almacenamiento en tu proyecto de Google Cloud. Google te cobra por ellos."
+    },
+    "separate": {
+      "aws": "Usa una cuenta de AWS aparte, sin nada más en ella. El software de DIMO puede crear y eliminar cosas allí, así que tus demás sistemas quedan a salvo.",
+      "gcp": "Usa un proyecto aparte, sin nada más en él. El software de DIMO puede crear y eliminar cosas allí, así que tus demás sistemas quedan a salvo."
+    },
+    "limits": {
+      "aws": "AWS limita lo que puede ejecutar una cuenta nueva. Tu nodo necesita un límite de al menos 32 vCPU y una compilación de CodeBuild a la vez. Aquí se explica cómo comprobarlo y cómo pedir más a AWS:",
+      "gcp": "Tu nodo empieza con 3 servidores del tipo e2-highmem-2 y usa de 3 a 10 en total. Lo que debes tener listo:"
+    },
+    "duration": "Cuando tu cuenta esté conectada, el despliegue tarda unos 40 minutos. Puedes salir de la página mientras tanto."
+  },
+  "form": {
+    "nodeId": "Nombre del nodo",
+    "nodeIdHelp": "Letras minúsculas, números y guiones. Pasa a formar parte de todas las direcciones.",
+    "region": "Región",
+    "regionOption": "{id}: {place}",
+    "notifyEmail": "Correo para los avisos del nodo",
+    "notifyEmailHelp": "DIMO escribe aquí cuando tu nodo te necesita: un certificado por vencer, una conexión perdida, una eliminación terminada o un aviso de seguridad.",
+    "deployNode": "Desplegar nodo"
+  },
+  "create": {
+    "checking": "DIMO está tardando más de lo normal. Comprobando si se creó {id}. Deja esta página abierta.",
+    "notCreated": "No se creó {id}. Inténtalo de nuevo.",
+    "unknown": "DIMO no responde, así que no sabemos si se creó {id}. Inténtalo de nuevo en unos minutos. Esta página busca primero {id}, así que no tendrás dos nodos."
+  },
+  "wizard": {
+    "newNode": "Nuevo nodo",
+    "where": "Dónde se ejecuta",
+    "nameRegion": "Nombre y región",
+    "cloudHostname": "Tu nube y nombre de host",
+    "records": "Registros DNS",
+    "connect": "Conecta tu nube",
+    "deploy": "Despliegue"
+  },
+  "records": {
+    "title": "Registros DNS de {hostname}",
+    "checked": "Comprobados {time}",
+    "notChecked": "Aún sin comprobar",
+    "checkNow": "Comprobar ahora",
+    "columns": {
+      "record": "Registro",
+      "type": "Tipo",
+      "name": "Nombre",
+      "value": "Valor",
+      "status": "Estado"
+    },
+    "copyName": "Copiar el nombre del registro {type}",
+    "copyValue": "Copiar el valor del registro {type}",
+    "purpose": {
+      "ownership": "Demuestra que el dominio es tuyo",
+      "traffic": "Envía el tráfico a tu nodo",
+      "certificate": "Permite que el nodo renueve su certificado"
+    },
+    "short": {
+      "ownership": "Propiedad",
+      "traffic": "Tráfico",
+      "certificate": "Certificado"
+    },
+    "moved": {
+      "title": "Los registros de {hostname} ya no están",
+      "body": "Es posible que las direcciones del nodo dejen de responder, y su certificado no se puede renovar. Vuelve a agregar los registros de abajo en tu proveedor de DNS.",
+      "loses": "Si el registro de tráfico ya no lleva a este nodo, DIMO deja de enviarle los datos de tus vehículos en cuestión de horas. Si solo falta el registro de propiedad, eso ocurre a los 14 días. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
+      "lost": "DIMO dejó de enviar los datos de tus vehículos a este nodo, porque su nombre de host podría pertenecer ya a otra persona. Un día después se pierden los vehículos conectados, y sus propietarios tienen que volver a conectarlos.",
+      "lostFix": "¿Sigue siendo tuyo? Entonces configura los registros de abajo en tu proveedor de DNS. El registro de propiedad tiene ahora un valor nuevo, y el anterior ya no cuenta. El registro de tráfico debe ser el propio CNAME, sin proxy: en Cloudflare, elige DNS only.",
+      "trafficTitle": "*.{hostname} ya no lleva a este nodo",
+      "trafficFix": "Vuelve a configurar el registro de tráfico de abajo en tu proveedor de DNS."
+    },
+    "elsewhere": {
+      "title": "{hostname} pertenece ahora a otro nodo",
+      "body": "Sus registros ya no estaban o habían cambiado, así que DIMO dejó de enviar los datos de tus vehículos a este nodo. Desde entonces, otro nodo demostró que el nombre de host es suyo. Mientras lo tenga, este nodo no puede recuperarlo, digan lo que digan sus registros.",
+      "fix": "Elimina este nodo y crea uno nuevo con otro nombre y otro nombre de host. Después, conecta tus vehículos al nodo nuevo."
+    },
+    "intro": "Agrégalos en tu proveedor de DNS; sirve cualquiera. Solo lo haces una vez, pero tienen que seguir ahí mientras exista el nodo. Los registros nuevos pueden tardar hasta una hora en aparecer.",
+    "stay": "Si falta el registro TXT, DIMO deja de enviar los datos de tus vehículos al nodo a los 14 días. Si el registro de tráfico lleva a otro lugar, DIMO deja de hacerlo en cuestión de horas.",
+    "nameHint": "Algunos proveedores agregan tu dominio al nombre por su cuenta. Si el tuyo lo hace, quita tu dominio del final del nombre; si no, el registro queda en una dirección duplicada y nunca se encuentra.",
+    "unlocks": "La conexión se habilita cuando se encuentran los tres registros.",
+    "deploys": "Tu cuenta en la nube está conectada. El despliegue empieza solo cuando se encuentran los tres registros.",
+    "setupExpires": "DIMO quita una configuración que quede sin terminar durante 14 días, y su nombre no se puede volver a usar.",
+    "taken": {
+      "title": "{hostname} ya pertenece a otro nodo",
+      "body": "DIMO encontró tus registros. Pero otro nodo demostró primero que este nombre de host es suyo, y un nombre de host solo puede pertenecer a un nodo. Cambiar los registros no ayuda.",
+      "yours": "¿El otro nodo es tuyo? Elimínalo o quítalo de DIMO en <link>tu lista de nodos</link>. Después, esta página continúa por sí sola.",
+      "other": "Si no lo es, usa otro nombre de host: cancela esta configuración abajo y crea un nodo nuevo. También necesita un nombre nuevo.",
+      "help": "¿El dominio es tuyo y no conoces el otro nodo? Escribe a {email}."
+    },
+    "message": {
+      "noTxt": "No hay ningún registro TXT con este nombre.",
+      "noCname": "No hay ningún registro CNAME con este nombre.",
+      "otherTxt": "El registro TXT tiene otro valor.",
+      "pointsAt": "Apunta a {target}.",
+      "proxied": "Este nombre responde con direcciones IP, no con un CNAME. Si tu DNS está en Cloudflare, desactiva el proxy de este registro: elige DNS only.",
+      "addressesNoCname": "Este nombre responde con direcciones IP en lugar del CNAME. Es un registro A, ALIAS o ANAME, o un proveedor de DNS que aplana los registros CNAME. Usa un registro CNAME normal.",
+      "lookupFailed": "DIMO no pudo consultar este registro. Lo vuelve a intentar por su cuenta. La respuesta fue:",
+      "elsewhere": "Desde entonces, otro nodo demostró que este nombre de host es suyo, así que este registro no lo recupera."
+    }
+  },
+  "runner": {
+    "what": "El ejecutor es un pequeño programa de DIMO en tu cuenta de nube. Configura tu nodo y lo mantiene actualizado."
+  },
+  "connect": {
+    "aws": {
+      "title": "Conecta tu cuenta de AWS",
+      "body": "DIMO nunca inicia sesión en tu cuenta de AWS. En su lugar, creas allí un pequeño programa de DIMO, llamado ejecutor. Configura tu nodo y lo mantiene actualizado.",
+      "tokenNote": "El enlace funciona durante 24 horas y para una sola cuenta: la primera que lo use. No lo compartas: otra persona podría usarlo para conectar su propia cuenta a tu nodo.",
+      "open": "Abrir la consola de AWS",
+      "stack": "AWS crea el ejecutor como una pila (stack): un grupo de elementos que puedes actualizar o eliminar juntos. Esta pila se llama {stackName}."
+    },
+    "gcp": {
+      "title": "Conecta tu proyecto de Google Cloud",
+      "body": "DIMO nunca inicia sesión en tu proyecto. En su lugar, ejecutas un script que crea allí un pequeño programa de DIMO, llamado ejecutor. Configura tu nodo y lo mantiene actualizado.",
+      "tokenNote": "El comando de abajo funciona durante 24 horas y solo en el proyecto de este nodo. No lo compartas."
+    },
+    "gcpConsentLater": "Puedes permitir la eliminación y el acceso de soporte más adelante, desde la página del nodo.",
+    "newLinkIntro": "Tu enlace de configuración no está guardado en este navegador o ya venció.",
+    "newLink": "Obtener un nuevo enlace de configuración",
+    "newLinkCancels": "Esto cancela cualquier enlace de configuración que ya hayas abierto. Si AWS o Google todavía está trabajando con ese enlace, espera a que termine.",
+    "recordsFirst": "Un registro que antes estaba ya no se encuentra. Vuelve a agregarlo y deja los tres en su lugar. Si conectas antes de eso, el despliegue espera hasta que se encuentren.",
+    "entered": "Indicaste {account} para este nodo, y DIMO no acepta otra opción. Si no es lo correcto, cancela esta configuración abajo y crea un nodo nuevo. También necesita un nombre nuevo.",
+    "badLink": "Esta página no puede confirmar que el enlace lleve a la configuración de DIMO, así que no se muestra. Escribe a {email}.",
+    "waiting": "Esperando a que el ejecutor se reporte…",
+    "connected": "Conectado",
+    "update": {
+      "title": "Actualiza tu conexión",
+      "awsRelease": "La versión {name} necesita un ejecutor de DIMO más reciente en tu cuenta de AWS. Lo actualizas en AWS en unos minutos. AWS te muestra qué cambia antes de aplicarlo.",
+      "awsNext": "El próximo trabajo de DIMO en este nodo necesita un ejecutor de DIMO más reciente en tu cuenta de AWS. Lo actualizas en AWS en unos minutos. AWS te muestra qué cambia antes de aplicarlo.",
+      "gcpRelease": "La versión {name} necesita una versión más reciente del ejecutor de DIMO en tu proyecto. Ejecuta de nuevo el script de configuración para actualizarlo.",
+      "gcpNext": "El próximo trabajo de DIMO en este nodo necesita una versión más reciente del ejecutor de DIMO en tu proyecto. Ejecuta de nuevo el script de configuración para actualizarlo.",
+      "keyAws": "DIMO cambió la clave con la que firma sus trabajos. Actualiza el ejecutor en tu cuenta de AWS para que confíe en la nueva.",
+      "keyGcp": "DIMO cambió la clave con la que firma sus trabajos. Ejecuta de nuevo el script de configuración para que tu ejecutor confíe en la nueva."
+    },
+    "reconnect": {
+      "title": "Vuelve a conectar tu ejecutor",
+      "lastSeen": "DIMO no recibe noticias del ejecutor de tu cuenta desde el {time}.",
+      "neverSeen": "DIMO no ha recibido noticias del ejecutor de tu cuenta.",
+      "sameAccount": "Usa la misma cuenta ({account}): DIMO solo acepta la cuenta a la que está vinculado este nodo.",
+      "newLink": "Obtener un nuevo enlace de conexión",
+      "thenRetry": "Cuando tu ejecutor se reporte, usa el botón de abajo para intentarlo de nuevo.",
+      "which": "¿La pila {stackName} sigue en tu cuenta de AWS?",
+      "update": "Sí, actualizarla",
+      "create": "No, crearla de nuevo"
+    },
+    "can": {
+      "title": "Lo que DIMO puede y no puede hacer",
+      "manage": "DIMO crea, actualiza y elimina las partes de este nodo con un rol que solo existe dentro de tu cuenta.",
+      "boundary": "Cada rol que crea tiene un límite, que AWS llama límite de permisos. Impide leer secretos y datos que no pertenecen al nodo.",
+      "boundaryGcp": "Google Cloud no tiene límites de permisos como los de AWS, así que el límite es el proyecto: no guardes en él nada que no pertenezca al nodo.",
+      "noKeys": "DIMO no tiene claves de tu cuenta y no puede iniciar sesión en ella. El ejecutor obtiene los trabajos que DIMO firma y verifica cada uno antes de ejecutarlo.",
+      "consentAws": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propia cuenta, con el ajuste AllowDestroy de la pila.",
+      "consentGcp": "DIMO no puede eliminar el nodo hasta que lo permitas en tu propio proyecto, agregando <code>-allow-destroy</code> al comando de configuración.",
+      "hostname": "Tus dos registros CNAME llevan a un dominio de DIMO. Quien controle ese dominio podría responder en las direcciones de tu nodo en lugar del nodo, obtener un certificado para ellas y recibir lo que se envíe allí. Para eso no necesita nada en tu cuenta de la nube, y quitar el ejecutor no lo impide. Eliminar los dos registros sí, y detiene el nodo.",
+      "removeAws": "Puedes terminar el acceso de DIMO cuando quieras eliminando la pila. Después, DIMO ya no puede actualizar ni reparar el nodo.",
+      "removeGcp": "Puedes terminar el acceso de DIMO cuando quieras ejecutando el comando de configuración con <code>-remove</code>. Después, DIMO ya no puede actualizar ni reparar el nodo."
+    },
+    "cancel": {
+      "button": "Cancelar configuración",
+      "title": "¿Cancelar la configuración de {id}?",
+      "body": "DIMO quita esta configuración y el nombre no se puede volver a usar. Si ya creaste algo en tu cuenta de nube, elimínalo allí.",
+      "keep": "Conservar configuración"
+    },
+    "trouble": {
+      "title": "Si algo sale mal",
+      "aws": "Si el estado en AWS dice <b>ROLLBACK_COMPLETE</b> o <b>CREATE_FAILED</b>, el ejecutor no se creó. Elimina la pila en AWS y vuelve a abrir el mismo enlace. Si el enlace tiene más de 24 horas, obtén uno nuevo aquí.",
+      "awsAgain": "Si AWS dice que <b>DimoNodeBoundary</b> ya existe, una configuración anterior dejó esa política en esta cuenta. Si era de otro nodo de DIMO y ese nodo ya no existe, elimina en IAM las políticas cuyos nombres empiezan por <b>DimoNodeBoundary-v</b> y después haz lo mismo que arriba. Si ese nodo todavía existe, usa otra cuenta de AWS: cada nodo necesita una propia. Solo si la política era de este mismo nodo, consérvala y cambia <b>BoundaryExists</b> a <b>true</b> en la página de AWS.",
+      "gcp": "Si el script se detiene con un error, ejecuta de nuevo el mismo comando. Si dice que el token ya se usó o venció, obtén aquí un nuevo enlace de configuración."
+    }
+  },
+  "awsSteps": {
+    "open": "Abre la consola de AWS. Si AWS lo pide, inicia sesión como administrador en la cuenta donde debe ejecutarse este nodo.",
+    "openSame": "Abre la consola de AWS. Si AWS lo pide, inicia sesión como administrador en la cuenta donde se ejecuta este nodo.",
+    "region": "Comprueba la región en la parte superior derecha de la página de AWS. Debe ser <b>{region}</b>.",
+    "filledIn": "Verás una página llamada <b>Quick create stack</b>. DIMO ya la completó. Comprueba la dirección de la plantilla, cerca de la parte superior. Debe empezar con:",
+    "acknowledge": "En <b>Capabilities</b>, marca la casilla que empieza con <b>I acknowledge</b>. Permite que AWS cree los roles que usa el ejecutor.",
+    "create": "Elige <b>Create stack</b>.",
+    "waitCreate": "Espera hasta que el estado sea <b>CREATE_COMPLETE</b>. Tarda unos minutos.",
+    "comeBack": "Vuelve a esta página. Avanza por sí sola cuando el ejecutor se reporta. Después, el despliegue tarda unos 40 minutos.",
+    "newTemplate": "Verás la página que actualiza la pila. DIMO ya completó la nueva versión. Comprueba la dirección de la plantilla. Debe empezar con el texto de abajo. Luego elige <b>Next</b>.",
+    "signingKey": "Busca <b>JobSigningPublicKey</b>. Si su valor es distinto del de abajo, pega este. Deja todo lo demás como está y elige <b>Next</b>.",
+    "keepSettings": "Deja los ajustes como están y elige <b>Next</b>.",
+    "acknowledgeNext": "En <b>Capabilities</b>, marca la casilla que empieza con <b>I acknowledge</b> y elige <b>Next</b>.",
+    "submit": "Elige <b>Submit</b> y espera hasta que el estado sea <b>UPDATE_COMPLETE</b>.",
+    "comeBackUpdate": "Vuelve a esta página. Avanza por sí sola cuando el ejecutor se reporta.",
+    "openStack": "Abre CloudFormation, la parte de AWS que administra las pilas. Inicia sesión en la cuenta donde se ejecuta este nodo y elige la pila <b>{stackName}</b>.",
+    "update": "Elige <b>Update</b> y luego <b>Make a direct update</b>. Elige <b>Use existing template</b> y luego <b>Next</b>.",
+    "set": "Asigna <b>{value}</b> a <b>{name}</b>. Deja todo lo demás como está y elige <b>Next</b>.",
+    "setCopied": "Pega este valor en <b>{name}</b>. Deja todo lo demás como está y elige <b>Next</b>.",
+    "wrongTemplate": "Si empieza con otra cosa, no sigas. Escribe a {email}.",
+    "adminArn": "DIMO deja vacío <b>AdminPrincipalArn</b>. Recomendamos que escribas el ARN de un rol o usuario tuyo de AWS. Si ya hay algo escrito, no sigas.",
+    "scrollDown": "Deja todos los demás campos como están y desplázate hasta el final.",
+    "adminArnWhy": "Es el usuario o rol de AWS que puede abrir el clúster de Kubernetes del nodo, el sistema que ejecuta su software. Sin él, no puedes restaurar una copia de seguridad ni operar el nodo sin DIMO.",
+    "adminArnFind": "Para encontrar el ARN, abre IAM en la consola de AWS. Elige <b>Users</b> o <b>Roles</b> y luego el que usas. El ARN está en la parte superior de su página y empieza con <code>arn:aws:iam::</code>.",
+    "nodeControl": "Busca <b>NodeControlUrl</b>. Debe ser exactamente:",
+    "wrongValue": "Si es otra cosa, no sigas. Escribe a {email}."
+  },
+  "gcp": {
+    "openCloudShell": "Abrir en Cloud Shell",
+    "signIn": "En la terminal, escribe <code>gcloud auth login</code> y presiona Enter. Responde <code>Y</code> si pregunta si quieres continuar. Abre el enlace que muestra, inicia sesión con la cuenta de Google dueña del proyecto y pega en la terminal el código que recibas.",
+    "consentSummary": "Este comando: eliminación {destroy, select, allowed {permitida} other {no permitida}}; acceso de soporte de DIMO {support, select, on {hasta el {date}} other {desactivado}}. El script desactiva cualquiera de los dos permisos que el comando omita.",
+    "allowDestroy": "Permitir que DIMO elimine este nodo",
+    "supportUntil": "Permitir que el soporte de DIMO vea el nodo hasta el",
+    "clearSupport": "Borrar",
+    "open": "Abre Cloud Shell, una terminal que funciona en tu navegador. Se abre con los archivos públicos de configuración de DIMO. Es posible que Google te pida confirmarlo.",
+    "run": "Copia este comando, pégalo en la terminal y presiona Enter:",
+    "confirm": "El script muestra lo que va a hacer. Si es correcto, escribe la letra <code>y</code> y presiona Enter.",
+    "comeBack": "Espera la línea que empieza con <b>Connected</b>. Luego vuelve a esta página. Avanza por sí sola cuando el ejecutor se reporta.",
+    "noVersion": "Los pasos para Cloud Shell aparecen aquí cuando tu ejecutor se haya reportado.",
+    "confirmConnect": "El script muestra lo que va a hacer. Junto a <b>DIMO</b> debe decir <code>{url}</code>. Si todo es correcto, escribe la letra <code>y</code> y presiona Enter.",
+    "badCommand": "Esta página no puede confirmar que este sea el comando de configuración de DIMO para este nodo, así que no se muestra. Escribe a {email}.",
+    "destroyAllowedNow": "Ahora tu ejecutor permite que DIMO elimine este nodo. Este comando lo desactiva. Para mantenerlo, marca «Permitir que DIMO elimine este nodo» en esta página."
+  },
+  "progress": {
+    "title": {
+      "deploying": "Desplegando {id}",
+      "deleting": "Eliminando {id}",
+      "updating": "Actualizando {id}",
+      "checking": "Comprobando {id}"
+    },
+    "counter": "Paso {index} de {total}",
+    "queued": "Esperando para empezar",
+    "dnsBetween": "Conectando el DNS de tu nodo. El resto del despliegue empieza en unos minutos.",
+    "recordsBetween": "Esperando tus registros DNS. El resto del despliegue empieza solo cuando se encuentren todos.",
+    "runnerQuietAws": "Tu ejecutor se conectó, pero todavía no pidió el despliegue. Normalmente tarda un minuto. Revisa la pila {stackName} en AWS. Si dice <b>ROLLBACK_COMPLETE</b> o ya no está, elimina lo que quede de ella y abre de nuevo el mismo enlace de configuración, en la misma cuenta. Si ya no tienes el enlace, quédate aquí: después de unos 30 minutos esta página te ofrece uno nuevo.",
+    "runnerQuietGcp": "Tu ejecutor se conectó, pero todavía no pidió el despliegue. Normalmente tarda un minuto. Si el script se detuvo con un error, ejecuta de nuevo el mismo comando. Si ya no lo tienes, quédate aquí: después de unos 30 minutos esta página te ofrece uno nuevo.",
+    "waiting": "Esperando para intentarlo de nuevo",
+    "waitingUpdate": "Esperando a que actualices tu conexión",
+    "preparing": "Preparando una cuenta de AWS para tu nodo",
+    "closingWait": "No tienes que hacer nada más. DIMO cerrará la cuenta en ese momento.",
+    "exportUntil": "Tu nodo sigue atendiendo sus API hasta el {date}; exporta por ellas lo que necesites.",
+    "log": "Registro del despliegue",
+    "deleteLog": "Registro de la eliminación",
+    "viewRecords": "Ver registros",
+    "hideRecords": "Ocultar detalles",
+    "keepChecking": "Los seguimos comprobando mientras el nodo esté en funcionamiento.",
+    "boundTo": "Desplegando en: {account}.",
+    "notYours": "¿No es tu cuenta? Quitar de DIMO",
+    "leave": {
+      "title": "Puedes salir de esta página",
+      "body": "El despliegue continúa. Si falla un paso, aquí verás qué pasó y podrás reintentarlo.",
+      "bodyDeleting": "La eliminación continúa y esta página muestra su avance."
+    },
+    "unavailable": "No se pudo cargar el avance. El trabajo continúa y esta página lo sigue intentando.",
+    "checking": "DIMO está comprobando el nodo. Tarda unos minutos.",
+    "keepRunner": "No desconectes tu ejecutor hasta que esto termine. El trabajo se interrumpiría a la mitad.",
+    "queuedPaused": "Ahora no se ejecuta nada. Esto empieza cuando reanudes tu ejecutor.",
+    "unknown": "No se cargó lo que se está ejecutando en este nodo, así que puede haber una actualización o una comprobación en curso. Esta página sigue intentándolo.",
+    "unknownKeep": "No desconectes tu ejecutor hasta que este mensaje desaparezca."
+  },
+  "failed": {
+    "title": {
+      "create": "Falló la creación",
+      "upgrade": "Falló la actualización",
+      "verify": "Falló la comprobación",
+      "destroy": "Falló la eliminación"
+    },
+    "titleAt": {
+      "create": "Falló la creación en el paso: {step}",
+      "upgrade": "Falló la actualización en el paso: {step}",
+      "verify": "Falló la comprobación en el paso: {step}",
+      "destroy": "Falló la eliminación en el paso: {step}"
+    },
+    "setupTitle": "Falló la configuración",
+    "nodeTitle": "Este nodo necesita atención",
+    "noDetail": "Aún no hay detalles.",
+    "retry": "Reintentar",
+    "retryUpdate": "Reintentar la actualización",
+    "checkAgain": "Comprobar de nuevo",
+    "deleteAgain": "Eliminar de nuevo",
+    "checkAgainDelete": "Si no se eliminó nada, una comprobación correcta devuelve el nodo al estado en funcionamiento.",
+    "halted": "DIMO detuvo esta versión y la está revisando. Una reparación devuelve tu nodo a la versión {name}.",
+    "repair": "Reparar nodo",
+    "built": "Lo que se configuró hasta ahora sigue en tu cuenta, y tu proveedor de nube te cobra por ello. Reintenta o elimina el nodo.",
+    "runnerAway": "Tu ejecutor se reportó por última vez {time}. Un reintento solo empieza cuando vuelve a reportarse. Primero vuelve a conectarlo arriba.",
+    "runnerNeverSeen": "Tu ejecutor no se está reportando. Un reintento solo empieza cuando lo haga. Primero vuelve a conectarlo arriba.",
+    "help": "¿No logras resolverlo? Escribe a {email} con el nombre del nodo.",
+    "runsUnavailable": "No se pudo cargar qué salió mal. Esta página lo sigue intentando.",
+    "deleteStopped": "La eliminación se detuvo a medias. Elimina el nodo de nuevo para terminarla.",
+    "stateGone": "DIMO ya no puede eliminar este nodo",
+    "byHand": "Cómo eliminarlo a mano"
+  },
+  "stateMessage": {
+    "releaseHalted": "DIMO está revisando la versión que necesita este nodo. El despliegue continuará por sí solo.",
+    "capacity": "Esperando a que AWS permita más servidores en esta cuenta. DIMO lo vuelve a intentar por su cuenta.",
+    "capacityGivenUp": "AWS no permitió más servidores en esta cuenta en 72 horas. Inténtalo más tarde.",
+    "noBuilds": "AWS aún no permite que esta cuenta ejecute compilaciones de CodeBuild, que la configuración necesita. Pide a AWS que aumente el límite de compilaciones simultáneas de CodeBuild y vuelve a intentarlo.",
+    "noAccount": "DIMO no pudo crear la cuenta de AWS para este nodo.",
+    "closing": "AWS permite cerrar esta cuenta el {date}.",
+    "update": "DIMO necesita una versión más reciente de tu ejecutor para poder continuar. Si esto sigue aquí en una hora, escribe a {email}.",
+    "signingKey": "Tu ejecutor rechazó los últimos trabajos de DIMO porque confía en una clave de firma distinta de la de DIMO. ¿Cambiaste JobSigningPublicKey o -job-signing-key? Entonces restaura el valor anterior. Si no, escribe a {email}.",
+    "runnerGone": "Tu ejecutor dejó de reportarse antes de empezar el despliegue. Vuelve a conectarlo y reintenta.",
+    "managedRunnerGone": "El ejecutor de DIMO para este nodo dejó de reportarse antes de empezar el despliegue. Reintenta.",
+    "managedRunFailed": "Algo salió mal en la cuenta de AWS que DIMO administra para este nodo. DIMO puede ver qué fue, y tú no tienes que hacer nada en AWS.",
+    "hostnameTaken": "Este nombre de host pertenece a otro nodo.",
+    "nameServers": "Los servidores de nombres de {zone} aún no responden por él. Espera unos minutos y reintenta.",
+    "creating": "DIMO está creando una cuenta de AWS para este nodo.",
+    "accountCapacity": "Esperando a que AWS permita a DIMO abrir otra cuenta. DIMO lo vuelve a intentar por su cuenta.",
+    "closureCapacity": "Esperando a que AWS permita a DIMO cerrar otra cuenta. DIMO lo vuelve a intentar por su cuenta.",
+    "removing": "DIMO está quitando este nodo.",
+    "noRunner": "DIMO no pudo instalar su ejecutor en la cuenta de AWS de este nodo.",
+    "removeFailed": "DIMO no pudo quitar este nodo por completo.",
+    "closeFailed": "DIMO no pudo cerrar la cuenta de AWS de este nodo.",
+    "deleteCancelled": "La eliminación se canceló. Reintenta y DIMO comprobará el nodo.",
+    "deleteNotRun": "La eliminación no se ejecutó, así que no se eliminó nada.",
+    "deleteNotStarted": "Tu ejecutor no empezó la eliminación a tiempo, así que no se eliminó nada. Inténtalo de nuevo.",
+    "cancelled": "Esto se canceló antes de ejecutarse.",
+    "notStarted": "El ejecutor no empezó en {minutes} minutos.",
+    "noReport": "El ejecutor dejó de informar, así que DIMO no sabe cómo terminó.",
+    "overran": "Esto no terminó en {hours} horas.",
+    "noReason": "Falló sin indicar el motivo.",
+    "diedAws": "La ejecución en tu cuenta de AWS terminó antes de poder indicar el motivo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de AWS, abre CodeBuild en {region} y luego el proyecto {project}.",
+    "diedGcp": "La ejecución en tu proyecto de Google Cloud terminó antes de poder indicar el motivo. Si vuelve a terminar así, su registro puede mostrar el motivo: en la consola de Google Cloud, abre Cloud Run en el proyecto {project} y luego el trabajo {job} en {region}."
+  },
+  "detail": {
+    "account": {
+      "aws": "cuenta de AWS {accountId}",
+      "gcp": "proyecto de Google Cloud {project}"
+    },
+    "overview": "Resumen",
+    "status": "Estado",
+    "runsOn": "Se ejecuta en",
+    "region": "Región",
+    "release": "Versión",
+    "lastHeartbeat": "Última señal",
+    "certificate": "El certificado se renueva antes del",
+    "certificateUntil": "El certificado es válido hasta el",
+    "runsOnManaged": "Nube de DIMO",
+    "yours": {
+      "aws": "Tu cuenta de AWS {accountId}",
+      "awsUnbound": "Tu cuenta de AWS",
+      "gcp": "Tu proyecto de Google Cloud {project}"
+    },
+    "available": "La versión {name} está disponible.",
+    "updateAfterConnection": "La versión {name} está disponible. Primero actualiza tu conexión arriba.",
+    "update": "Actualizar nodo",
+    "addresses": "Direcciones",
+    "service": "Servicio",
+    "address": "Dirección",
+    "copyAddress": "Copiar {address}",
+    "noAddresses": "Las direcciones del nodo aparecen aquí cuando está en funcionamiento.",
+    "startsEmpty": "Un nodo nuevo no tiene datos. Conecta vehículos para llenarlo; después, las apps leen de las direcciones de abajo.",
+    "useYourNode": "Usa tu nodo",
+    "certificateRenews": "El certificado de *.{hostname} se renueva solo. Próxima renovación, antes del {date}. Si falta un registro, aparece aquí mucho antes de que venza.",
+    "certificateLater": "El certificado de *.{hostname} se renueva solo. Si falta un registro, aparece aquí mucho antes de que venza.",
+    "managedUpdating": "DIMO está actualizando el ejecutor de este nodo. No tienes que hacer nada.",
+    "managedDisconnected": "DIMO tuvo noticias de este nodo por última vez {time}. Se ejecuta en la cuenta de DIMO, así que no tienes que hacer nada.",
+    "managedNeverHeard": "DIMO aún no ha tenido noticias de este nodo. Se ejecuta en la cuenta de DIMO, así que no tienes que hacer nada."
+  },
+  "connectVehicles": {
+    "title": "Conectar vehículos",
+    "fleet": "Usa este enlace con dimocli para conectar tus vehículos. Cualquiera que lo tenga puede enviar datos a este nodo, así que compártelo con cuidado.",
+    "drivers": "Da este enlace a los propietarios de los vehículos que quieres en este nodo. Inician sesión en DIMO, aceptan y sus datos empiezan a llegar. Cualquiera que tenga el enlace puede hacerlo.",
+    "seeHow": "Ver cómo",
+    "fleetSeeHow": "¿Vas a conectar una flota? Ver cómo",
+    "public": "Cada vehículo conectado muestra {hostname} en el directorio público de DIMO, así que cualquiera puede ver qué vehículos usan este nodo. El registro permanece en el historial del directorio después de desconectarlo.",
+    "replace": "Reemplazar enlace",
+    "replaceTitle": "¿Reemplazar el enlace?",
+    "replaceBody": "El anterior deja de funcionar para vehículos nuevos. Los vehículos ya conectados se mantienen."
+  },
+  "updates": {
+    "title": "Actualizaciones",
+    "channel": "Canal de versiones",
+    "window": "Ventana de mantenimiento",
+    "applyHelp": "¿Cambiaste un ajuste en tu pila o en el comando de configuración, como RelayDids? Aplícalo al nodo.",
+    "apply": "Aplicar ajustes",
+    "applied": "Aplicando tus ajustes",
+    "saved": "Guardado"
+  },
+  "channel": {
+    "regular": "Normal",
+    "slow": "Lento",
+    "help": "Normal recibe cada versión en cuanto sale. Lento la recibe al menos un día después.",
+    "internal": "Interno (nodo de prueba de DIMO)"
+  },
+  "maintenance": {
+    "day": "Día",
+    "start": "Inicio",
+    "length": "Duración",
+    "daily": "Todos los días",
+    "hours": "{count, plural, one {# hora} other {# horas}}",
+    "help": "DIMO solo inicia actualizaciones dentro de esta ventana. Las que inicies tú empiezan enseguida. Las horas están en UTC.",
+    "save": "Guardar la ventana de mantenimiento"
+  },
+  "notices": {
+    "title": "Avisos",
+    "saved": "Los avisos ahora llegan a {email}",
+    "save": "Guardar el correo para los avisos"
+  },
+  "support": {
+    "title": "Acceso de soporte",
+    "managed": "El soporte de DIMO puede acceder a los nodos de su nube cuando pides ayuda.",
+    "intro": "DIMO no tiene acceso permanente a tu nodo. Para que el soporte de DIMO lo revise, concede acceso de solo lectura hasta el momento que elijas. No puede leer secretos ni los datos que enviaron tus vehículos. Sí puede leer los registros de los programas del nodo, que pueden nombrar vehículos. AWS registra lo que hace el soporte. Google Cloud solo registra lo que lee si activas los registros de auditoría de acceso a los datos (Data Access).",
+    "gcpScope": "En Google Cloud, el soporte recibe un rol de solo lectura propio de DIMO, vigente hasta el momento que elijas: el clúster, los registros y la configuración del proyecto, pero no los trabajos del ejecutor.",
+    "until": "Permitir el acceso hasta el final del día (UTC)",
+    "awsEnd": "Para terminarlo antes, sigue los mismos pasos y deja SupportAccessUntil vacío.",
+    "grant": "Conceder acceso de soporte",
+    "end": "Terminar el acceso de soporte",
+    "gcpRun": "Ejecuta esto en tu proyecto para que tenga efecto:",
+    "gcpKeepsConsent": "El script aplica exactamente el acceso que indicas. En cuanto a la eliminación, este comando usa lo que elegiste en esta página."
+  },
+  "cloudAccess": {
+    "title": "Acceso a la nube",
+    "connection": "Ejecutor",
+    "connected": "Conectado",
+    "lastSeen": "Visto por última vez {time}",
+    "disconnected": "Desconectado",
+    "notConnected": "Sin conectar",
+    "disconnectAws": "El ejecutor es un pequeño programa de DIMO en tu cuenta de nube. Configura tu nodo y lo mantiene actualizado. Para terminar el acceso de DIMO, elimina la pila {stackName} en AWS. El nodo sigue funcionando, pero DIMO ya no puede actualizarlo ni repararlo, y aquí aparece como desconectado.",
+    "disconnectGcp": "El ejecutor es un pequeño programa de DIMO en tu cuenta de nube. Configura tu nodo y lo mantiene actualizado. Para terminar el acceso de DIMO, sigue estos pasos. El nodo sigue funcionando, pero DIMO ya no puede actualizarlo ni repararlo, y aquí aparece como desconectado.",
+    "leave": "Para dejar DIMO de forma definitiva, quita el nodo de DIMO. Deja de funcionar. Sus servidores siguen en tu cuenta, y los sigues pagando, hasta que los elimines."
+  },
+  "delete": {
+    "button": "Eliminar nodo",
+    "title": "¿Eliminar {id}?",
+    "managed": "Tu nodo sigue atendiendo sus API durante 30 días después de eliminarlo; exporta por ellas lo que necesites. Luego DIMO elimina el nodo y todos sus datos y cierra la cuenta de AWS en la que se ejecutaba. Esto no se puede deshacer.",
+    "section": "Eliminar nodo",
+    "started": "La eliminación ya empezó.",
+    "byoAws": "Esto elimina el nodo y todos sus datos de tu cuenta de AWS. No se puede deshacer.",
+    "byoGcp": "Esto elimina el nodo y todos sus datos de tu proyecto de Google Cloud. No se puede deshacer.",
+    "resumeFirst": "Primero reanuda tu ejecutor. DIMO elimina el nodo mediante el ejecutor de tu cuenta, y está en pausa. El aviso al principio de esta página explica cómo reanudarlo.",
+    "reconnectFirst": "Primero vuelve a conectar tu ejecutor. DIMO elimina el nodo mediante el ejecutor de tu cuenta, que se reportó por última vez {time}.",
+    "reconnectFirstNever": "Primero vuelve a conectar tu ejecutor. DIMO elimina el nodo mediante el ejecutor de tu cuenta, que no se está reportando.",
+    "reconnectAbove": "Al principio de esta página se explica cómo volver a conectarlo.",
+    "reconnectLater": "Si quitaste la pila o ejecutaste el script con -remove, esta página ofrecerá una conexión nueva en cuanto el nodo aparezca como desconectado.",
+    "refusedTitle": "Tu cuenta rechazó la eliminación",
+    "refusedBody": "AllowDestroy está desactivado, así que no se quitó nada. Actívalo como se describe abajo y luego vuelve a presionar Eliminar nodo.",
+    "allowFirstAws": "Primero tienes que permitirlo en AWS. Hasta entonces, tu cuenta lo rechaza y no se elimina nada.",
+    "allowFirstGcp": "Primero tienes que permitirlo en Google Cloud. Marca la casilla y ejecuta el comando. Hasta entonces, tu proyecto lo rechaza y no se elimina nada.",
+    "allowed": "Tu cuenta permite que DIMO elimine este nodo.",
+    "thenDelete": "Espera un minuto, vuelve aquí y elige <b>Eliminar nodo</b>.",
+    "showUpdate": "Ver los pasos",
+    "updateSoon": "Los pasos aparecerán en la parte superior de esta página en unos minutos.",
+    "notStarted": "La eliminación no empezó"
+  },
+  "retire": {
+    "button": "Quitar de DIMO",
+    "title": "¿Quitar {id} de DIMO?",
+    "warningAws": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu cuenta de AWS, y AWS te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
+    "warningGcp": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Sus servidores siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Para eliminar también los servidores y los datos, usa Eliminar nodo. Esto no se puede deshacer.",
+    "warningByHand": "Tu nodo deja de funcionar: sus direcciones en {hostname} ya no responden. Después elimina a mano sus servidores y sus datos en tu cuenta en la nube; hasta entonces sigues pagando por ellos. Esto no se puede deshacer.",
+    "warningUnfinished": "DIMO quita este nodo, y su nombre no se puede volver a usar. Lo que el despliegue haya creado hasta ahora sigue en tu cuenta de nube, y lo sigues pagando hasta que se elimine. Esto no se puede deshacer."
+  },
+  "paused": {
+    "title": "El propietario de la cuenta pausó el ejecutor",
+    "body": "Mientras esté en pausa, DIMO no puede configurar, actualizar, reparar ni eliminar este nodo. Para reanudarlo:",
+    "openCloudFormation": "Abrir CloudFormation",
+    "why": "Pausas el ejecutor para usar por tu cuenta nodectl, la herramienta de línea de comandos de DIMO. Reanúdalo cuando termines.",
+    "stopTitle": "¿No pediste eliminarlo?",
+    "stopBody": "Entonces es posible que otra persona haya iniciado sesión en tu cuenta de DIMO. La eliminación empieza en unos minutos. Hasta entonces puedes detenerla pausando el ejecutor en tu propia cuenta de la nube; DIMO no puede hacerlo por ti.",
+    "stopThen": "Después escribe a {email}. Una eliminación que ya empezó continúa, aunque el ejecutor esté en pausa."
+  },
+  "retired": {
+    "managedTitle": "Este nodo está eliminado",
+    "byoTitle": "Este nodo ya no está en DIMO",
+    "managed": "DIMO lo quitó junto con sus datos y cerró la cuenta de AWS en la que se ejecutaba. Su nombre no se puede volver a usar.",
+    "byo": "Sus direcciones no responden y su nombre no se puede volver a usar.",
+    "unfinished": "Su configuración nunca se terminó, así que no se creó ningún nodo. Su nombre no se puede volver a usar.",
+    "deletedAws": "Si lo eliminaste, en tu cuenta de AWS solo quedan su conexión y algunas cosas pequeñas: la pila del ejecutor con sus roles, la política DimoNodeBoundary, y el bucket y el secreto con el estado del nodo. Tus registros DNS también siguen ahí. Quítalos también.",
+    "deletedGcp": "Si lo eliminaste, en tu proyecto de Google Cloud solo quedan su conexión y algunas cosas pequeñas: el ejecutor con sus cuentas de servicio y roles, y el bucket y el secreto con el estado del nodo. Tus registros DNS también siguen ahí. Quítalos también.",
+    "deletedDocs": "Cómo hacerlo",
+    "leftoversAws": "¿Lo quitaste sin eliminarlo antes? Entonces sus servidores, base de datos, almacenamiento y ejecutor siguen en tu cuenta de AWS, y AWS te sigue cobrando por ellos. Elimínalos allí.",
+    "leftoversGcp": "¿Lo quitaste sin eliminarlo antes? Entonces sus servidores, base de datos, almacenamiento y ejecutor siguen en tu proyecto de Google Cloud, y Google te sigue cobrando por ellos. Elimínalos allí.",
+    "removeRunner": "Estos pasos quitan el ejecutor:",
+    "docs": "Cómo eliminar lo que queda"
+  },
+  "state": {
+    "pending-records": "Esperando los registros DNS",
+    "pending-connect": "Esperando a tu nube",
+    "deploying": "Desplegando",
+    "running": "En funcionamiento",
+    "needs-connection-update": "Debes actualizar la conexión",
+    "disconnected": "Desconectado",
+    "failed": "Con error",
+    "destroying": "Eliminando",
+    "retired": "Retirado"
+  },
+  "managedState": {
+    "pending-connect": "En preparación",
+    "needs-connection-update": "Actualizando"
+  },
+  "hostnameState": {
+    "pending": "Pendiente",
+    "active": "Activo",
+    "moved": "Faltan registros",
+    "retired": "Retirado"
+  },
+  "recordStatus": {
+    "found": "Encontrado",
+    "missing": "Aún no se encuentra",
+    "mismatch": "Valor incorrecto"
+  },
+  "services": {
+    "dq": "API de consultas",
+    "din": "Ingesta de dispositivos",
+    "dauth": "Inicio de sesión",
+    "vt": "Disparadores de vehículos",
+    "storage-node": "Información del nodo"
+  },
+  "steps": {
+    "kube-cluster": "Crear el clúster de Kubernetes",
+    "cloud-dependencies": "Configurar los recursos de la nube",
+    "operators": "Instalar los operadores",
+    "infra": "Instalar los servicios compartidos",
+    "certificates": "Emitir los certificados",
+    "apps": "Desplegar los servicios del nodo",
+    "verify": "Comprobar el nodo",
+    "smoke": "Ejecutar pruebas básicas",
+    "snapshot": "Crear una copia de los volúmenes",
+    "refresh": "Leer el estado actual",
+    "apply": "Aplicar la actualización",
+    "destroy": "Eliminar los recursos"
+  },
+  "regions": {
+    "us-east-1": "Virginia del Norte",
+    "us-east-2": "Ohio",
+    "us-west-2": "Oregón",
+    "eu-central-1": "Fráncfort",
+    "eu-west-1": "Irlanda",
+    "us-central1": "Iowa",
+    "us-east1": "Carolina del Sur",
+    "us-east4": "Virginia del Norte",
+    "europe-west1": "Bélgica",
+    "europe-west3": "Fráncfort"
+  },
+  "validation": {
+    "nodeId": {
+      "required": "Ingresa un nombre.",
+      "format": "Usa de 3 a 20 letras minúsculas, números y guiones. Empieza con una letra y no termines con un guion."
+    },
+    "hostname": {
+      "required": "Ingresa un nombre de host.",
+      "format": "Este nombre de host no es válido.",
+      "tooShallow": "Usa un subdominio, como nodes.example.com, no el dominio principal.",
+      "reserved": "Este dominio es de DIMO. Usa uno tuyo.",
+      "taken": "Otro nodo ya usa este nombre de host. Elige otro o elimina antes ese nodo. Si el dominio es tuyo y no conoces ese nodo, escribe a {email}."
+    },
+    "gcpProject": {
+      "required": "Ingresa el ID del proyecto.",
+      "format": "Este ID de proyecto de Google Cloud no es válido. Usa el ID, no el nombre ni el número del proyecto."
+    },
+    "awsAccountId": {
+      "format": "Un ID de cuenta de AWS tiene 12 dígitos, sin guiones ni espacios."
+    },
+    "notifyEmail": {
+      "required": "Ingresa un correo electrónico.",
+      "format": "Este correo electrónico no es válido.",
+      "plain": "Usa una dirección que solo tenga letras, números y . _ % + - antes de la @."
+    },
+    "refused": "DIMO no aceptó este valor. Revísalo e inténtalo de nuevo.",
+    "region": "DIMO no ofrece esta región ahora. Elige otra."
+  },
+  "errors": {
+    "signIn": "Tu sesión terminó. Inicia sesión de nuevo.",
+    "notAllowed": "Tu cuenta aún no puede desplegar nodos.",
+    "notFound": "No se encontró el nodo.",
+    "invalid": "Revisa el campo resaltado.",
+    "idTaken": "Ese nombre ya está en uso o reservado. Elige otro.",
+    "limitReached": "Alcanzaste el límite de nodos de tu cuenta. Elimina un nodo que ya no necesites o escribe a {email} para ampliarlo.",
+    "rateLimited": "Inténtalo de nuevo en un minuto.",
+    "unavailable": "Los nodos no están disponibles por el momento.",
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "destroyConsent": "Tu cuenta no permite eliminar este nodo. Activa AllowDestroy como se describe abajo e inténtalo de nuevo. No se quitó nada.",
+    "reconnectFirst": "Tu ejecutor no se ha reportado en los últimos 10 minutos. Vuelve a conectarlo e inténtalo de nuevo.",
+    "runnerPaused": "Tu cuenta tiene el ejecutor en pausa. Reanúdalo e inténtalo de nuevo. No se quitó nada.",
+    "busy": "Hay otro trabajo en cola o en curso en este nodo. Inténtalo de nuevo cuando termine.",
+    "cantRemove": "Este nodo no se puede quitar en este momento. Actualiza la página para ver su estado actual.",
+    "noConnectNeeded": "Este nodo no necesita una conexión nueva en este momento.",
+    "recordsDone": "La configuración ya pasó la comprobación de DNS.",
+    "inProgress": "Ya está en curso.",
+    "load": "No se pudieron cargar tus nodos.",
+    "stale": "No se pudo actualizar. Se muestran los datos de las {time}.",
+    "save": "No se guardó el cambio. Inténtalo de nuevo.",
+    "idYours": "Ya tienes un nodo con este nombre. Ábrelo desde tu lista de nodos o elige otro nombre.",
+    "resumeFirst": "Tu cuenta tiene el ejecutor en pausa. Reanúdalo e inténtalo de nuevo.",
+    "deleteFirst": "La eliminación de este nodo se detuvo a medias. Elimínalo de nuevo para terminarla.",
+    "deleteLimit": "Son más eliminaciones, retiros y configuraciones canceladas de los que DIMO acepta en una hora. No se cambió nada. Inténtalo de nuevo en una hora.",
+    "changeLimit": "Demasiados cambios en este nodo en la última hora. Inténtalo de nuevo en una hora.",
+    "hourLimit": "Es más de lo que DIMO acepta en una hora. No se cambió nada. Inténtalo de nuevo en una hora.",
+    "releaseHalted": "DIMO detuvo esta versión hace un momento. Inténtalo de nuevo.",
+    "newerRelease": "Este nodo ya ejecutó una versión más reciente, así que no puede usar esta.",
+    "beingRemoved": "Este nodo se está quitando.",
+    "managedUnavailable": "Aún no se pueden crear nodos en la nube de DIMO.",
+    "refused": "DIMO no aceptó esto. Revisa lo que escribiste e inténtalo de nuevo.",
+    "monthlyLimit": "DIMO no puede crear otro nodo en su nube para ti hasta el {date}. Eliminar un nodo no lo cambia. Si necesitas uno antes, escribe a {email}.",
+    "managedLimit": "DIMO no puede crear otro nodo en su nube para ti en este momento. Un nodo eliminado sigue contando hasta que se cierra su cuenta de AWS, lo que tarda más de 30 días. Si necesitas un nodo antes, escribe a {email}.",
+    "offline": "No tienes conexión, así que no se envió nada. Inténtalo de nuevo cuando te conectes.",
+    "updateFirst": "DIMO cambió la clave con la que firma sus trabajos y tu ejecutor aún no confía en la nueva, así que no aceptaría la eliminación. No se eliminó nada. Primero actualiza tu conexión y luego vuelve a eliminar el nodo."
+  },
+  "refusal": {
+    "destroyNotAllowed": "Tu cuenta rechazó la eliminación: AllowDestroy está desactivado, así que no se quitó nada.",
+    "releaseFloor": "Tu ejecutor rechazó una versión anterior a la que ya ejecuta.",
+    "badSignature": "Tu ejecutor rechazó el trabajo: su firma no es válida. DIMO ya recibió el aviso.",
+    "badImage": "Tu ejecutor rechazó el trabajo: la imagen de software no estaba firmada por DIMO.",
+    "expired": "El trabajo venció antes de que tu ejecutor lo tomara.",
+    "badJob": "Tu ejecutor rechazó un trabajo mal formado. DIMO ya recibió el aviso.",
+    "foreignLock": "Otra ejecución de nodectl tiene el bloqueo de este nodo, así que no se cambió nada. Si estás ejecutando nodectl, deja que termine. Si no hay nada en ejecución, una ejecución interrumpida dejó el bloqueo: elimínalo como se describe en <link>Ejecuta nodectl por tu cuenta</link> e inténtalo de nuevo.",
+    "unknown": "El ejecutor de tu cuenta rechazó el trabajo ({code})."
+  }
+}

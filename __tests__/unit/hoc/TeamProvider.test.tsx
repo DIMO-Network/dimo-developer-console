@@ -127,10 +127,13 @@ describe('TeamProvider', () => {
       isMember: false,
       owner: KERNEL,
     });
-    expect(identifyUser).toHaveBeenCalledWith(KERNEL, {
-      $role: 'OWNER',
-      $team: 'team-harness',
-    });
+    // An effect after the render that shows the teams.
+    await waitFor(() =>
+      expect(identifyUser).toHaveBeenCalledWith(KERNEL, {
+        $role: 'OWNER',
+        $team: 'team-harness',
+      }),
+    );
   });
 
   it('writes the team it picked to the cookie, so X-Team-Id names it', async () => {

@@ -1,0 +1,665 @@
+{
+  "metadata": {
+    "listTitle": "節點 | {appName}",
+    "newTitle": "新增節點 | {appName}"
+  },
+  "unavailable": {
+    "title": "節點尚未開放",
+    "description": "您的帳號尚無法執行自己的DIMO節點。",
+    "createTitle": "您的帳號無法部署新節點",
+    "createDescription": "您仍可檢視、更新及刪除現有的節點。",
+    "backToNodes": "返回節點列表"
+  },
+  "list": {
+    "title": "節點",
+    "intro": "在DIMO的雲端或您自己的雲端執行您專屬的DIMO節點。",
+    "deploy": "部署節點",
+    "createNotAllowed": "您的帳號無法部署新節點。您仍可管理現有的節點。",
+    "recordsGone": "記錄已遺失",
+    "columns": {
+      "node": "節點",
+      "runsOn": "執行位置",
+      "address": "位址",
+      "status": "狀態",
+      "release": "版本"
+    },
+    "runsOn": {
+      "byo": "您的{cloud}帳號，{region}",
+      "managed": "DIMO雲端，{region}"
+    },
+    "empty": {
+      "title": "尚無節點",
+      "body": "節點會接收您車輛的資料並儲存，同時回應您應用程式的查詢。"
+    },
+    "deletedOn": "將於{date}刪除"
+  },
+  "choose": {
+    "title": "您的節點要在哪裡執行？",
+    "intro": "兩者執行相同的軟體，並取得相同的更新。",
+    "managed": {
+      "title": "在DIMO的雲端",
+      "body": "選擇一個區域。DIMO會在專用的AWS帳號中完成設定並執行。位址使用DIMO的節點網域。"
+    },
+    "byo": {
+      "title": "在您的雲端，使用您的網域",
+      "body": "使用您的AWS帳號或Google Cloud專案，主機名稱由您選擇。您需要新增三筆DNS記錄。"
+    },
+    "managedLater": "即將推出"
+  },
+  "managed": {
+    "cloud": "雲端平台",
+    "gcpLater": "Google Cloud將於日後推出。",
+    "addresses": "位址",
+    "addressesLive": "部署完成後即可使用。",
+    "addressesLater": "節點建立後，其位址會顯示在這裡。",
+    "duration": "大約需要40分鐘，期間您可以離開此頁面。"
+  },
+  "byo": {
+    "cloud": "雲端平台",
+    "beforeYouStart": "開始之前",
+    "awsAccount": "AWS帳號ID（選填）",
+    "awsAccountHelp": "您的AWS帳號的12位數字。填寫後，只有該帳號可以連線此節點。如果由他人代您完成AWS部分的操作，請填寫此項。",
+    "gcpProject": "專案ID",
+    "gcpProjectHelp": "用於此節點的Google Cloud專案的ID。Google Cloud會將其顯示在專案名稱旁邊。",
+    "hostname": "主機名稱",
+    "hostnameHelp": "您掌控的子網域。各項服務將在dq.{hostname}、din.{hostname}等位址回應。",
+    "hostnameDedicated": "請使用沒有其他用途的子網域。主機名稱、區域和節點名稱之後無法變更。節點存在期間，您無法透過DNS為此子網域自行取得憑證。",
+    "sets": {
+      "aws": "DIMO會在您的AWS帳號中設定伺服器、資料庫和儲存空間。相關費用由AWS向您收取。",
+      "gcp": "DIMO會在您的Google Cloud專案中設定伺服器、資料庫和儲存空間。相關費用由Google向您收取。"
+    },
+    "separate": {
+      "aws": "請使用一個沒有其他內容的獨立AWS帳號。DIMO的軟體可以在其中建立和刪除資源，這樣您的其他系統不會受到影響。",
+      "gcp": "請使用一個沒有其他內容的獨立專案。DIMO的軟體可以在其中建立和刪除資源，這樣您的其他系統不會受到影響。"
+    },
+    "limits": {
+      "aws": "AWS會限制新帳號可執行的資源。您的節點需要至少32個vCPU的配額，以及同時執行一個CodeBuild建置的配額。查看方式以及如何向AWS申請提高配額，請見：",
+      "gcp": "您的節點以3台e2-highmem-2類型的伺服器啟動，總數在3到10台之間。需要準備的項目："
+    },
+    "duration": "帳號連線後，部署大約需要40分鐘，期間您可以離開此頁面。"
+  },
+  "form": {
+    "nodeId": "節點名稱",
+    "nodeIdHelp": "小寫字母、數字和連字號。它會成為每個位址的一部分。",
+    "region": "區域",
+    "regionOption": "{id}（{place}）",
+    "notifyEmail": "接收節點通知的電子郵件",
+    "notifyEmailHelp": "當節點需要您留意時，DIMO會寄信到此信箱：憑證即將到期、連線中斷、刪除完成或安全性公告。",
+    "deployNode": "部署節點"
+  },
+  "create": {
+    "checking": "DIMO的回應比平時慢。正在檢查{id}是否已建立。請保持此頁面開啟。",
+    "notCreated": "{id}未建立。請重試。",
+    "unknown": "DIMO沒有回應，因此無法確定{id}是否已建立。請幾分鐘後重試。此頁面會先尋找{id}，因此不會建立兩個節點。"
+  },
+  "wizard": {
+    "newNode": "新增節點",
+    "where": "執行位置",
+    "nameRegion": "名稱和區域",
+    "cloudHostname": "您的雲端平台和主機名稱",
+    "records": "DNS記錄",
+    "connect": "連線您的雲端平台",
+    "deploy": "部署"
+  },
+  "records": {
+    "title": "{hostname}的DNS記錄",
+    "checked": "{time}檢查",
+    "notChecked": "尚未檢查",
+    "checkNow": "立即檢查",
+    "columns": {
+      "record": "記錄",
+      "type": "類型",
+      "name": "名稱",
+      "value": "值",
+      "status": "狀態"
+    },
+    "copyName": "複製{type}記錄的名稱",
+    "copyValue": "複製{type}記錄的值",
+    "purpose": {
+      "ownership": "證明您擁有該網域",
+      "traffic": "將流量傳送到您的節點",
+      "certificate": "讓節點能夠更新憑證"
+    },
+    "short": {
+      "ownership": "擁有權",
+      "traffic": "流量",
+      "certificate": "憑證"
+    },
+    "moved": {
+      "title": "{hostname}的記錄已不存在",
+      "body": "節點的位址可能會停止回應，憑證也無法更新。請在您的DNS供應商處重新新增以下記錄。",
+      "loses": "如果流量記錄不再指向此節點，DIMO會在數小時內停止向其傳送您車輛的資料。如果僅缺少擁有權記錄，則會在14天後停止。再過一天，已連接的車輛將會中斷，其擁有者需要重新連接。",
+      "lost": "此主機名稱現在可能已屬於他人，因此DIMO已停止向此節點傳送您車輛的資料。一天後，已連接的車輛將會中斷，其擁有者需要重新連接。",
+      "lostFix": "此主機名稱仍屬於您？請在您的DNS供應商處設定以下記錄。擁有權記錄現在有了新的值，舊值不再有效。流量記錄必須是CNAME本身，且不能使用代理：在Cloudflare上，請選擇DNS only。",
+      "trafficTitle": "*.{hostname}不再指向此節點",
+      "trafficFix": "請在您的DNS供應商處重新設定以下流量記錄。"
+    },
+    "elsewhere": {
+      "title": "{hostname}現在屬於另一個節點",
+      "body": "其記錄已不存在或已變更，因此DIMO已停止向此節點傳送您車輛的資料。此後，另一個節點證明了對此主機名稱的所有權。只要該節點仍擁有此主機名稱，無論記錄內容為何，此節點都無法將其收回。",
+      "fix": "請刪除此節點，並使用其他名稱和其他主機名稱建立新節點。然後將您的車輛連接到新節點。"
+    },
+    "intro": "請在您的DNS供應商處新增這些記錄，任何供應商都可以。只需設定一次，但只要節點存在，就必須保留這些記錄。新記錄最多可能需要一小時才會生效。",
+    "stay": "如果TXT記錄缺失，DIMO會在14天後停止向該節點傳送您車輛的資料。如果流量記錄指向其他地方，DIMO會在數小時內停止傳送。",
+    "nameHint": "有些供應商會自動在名稱後加上您的網域。如果您的供應商會這樣做，請去掉名稱結尾的網域，否則記錄會落在網域重複的位址上，永遠無法找到。",
+    "unlocks": "找到全部三筆記錄後即可進行連線。",
+    "deploys": "您的雲端帳號已連線。找到全部三筆記錄後，部署會自動開始。",
+    "setupExpires": "設定若14天仍未完成，DIMO會將其移除，且該名稱無法再次使用。",
+    "taken": {
+      "title": "{hostname}已屬於另一個節點",
+      "body": "DIMO已找到您的記錄。但另一個節點先證明了對此主機名稱的所有權，而一個主機名稱只能屬於一個節點。變更記錄無法解決此問題。",
+      "yours": "另一個節點是您的嗎？請在<link>節點清單</link>中將其刪除或從DIMO移除。之後此頁面會自動繼續。",
+      "other": "如果不是，請使用其他主機名稱：在下方取消此設定，然後建立新節點。新節點也需要新的名稱。",
+      "help": "網域屬於您，但您不了解另一個節點？請寄信至{email}。"
+    },
+    "message": {
+      "noTxt": "沒有此名稱的TXT記錄。",
+      "noCname": "沒有此名稱的CNAME記錄。",
+      "otherTxt": "TXT記錄的值不同。",
+      "pointsAt": "它指向{target}。",
+      "proxied": "此名稱傳回的是IP位址，而不是CNAME。如果您的DNS在Cloudflare上，請關閉此記錄的代理：選擇DNS only。",
+      "addressesNoCname": "此名稱傳回的是IP位址，而不是CNAME。原因是A、ALIAS或ANAME記錄，或者DNS供應商將CNAME記錄扁平化。請使用一般的CNAME記錄。",
+      "lookupFailed": "DIMO無法查詢此記錄，會自動重試。傳回結果：",
+      "elsewhere": "此後，另一個節點證明了對此主機名稱的所有權，因此該記錄無法將其收回。"
+    }
+  },
+  "runner": {
+    "what": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。"
+  },
+  "connect": {
+    "aws": {
+      "title": "連線您的AWS帳號",
+      "body": "DIMO不會登入您的AWS帳號。您需要在其中建立一個名為「執行器」的小型DIMO程式，由它設定您的節點並使其保持最新。",
+      "tokenNote": "該連結在24小時內有效，且只能用於一個帳號：最先使用它的帳號。請勿分享：他人可能會用它將自己的帳號連線到您的節點。",
+      "open": "開啟AWS主控台",
+      "stack": "AWS會以「堆疊」（stack）的形式建立執行器：堆疊是一組可以一起更新或刪除的資源。此堆疊名為{stackName}。"
+    },
+    "gcp": {
+      "title": "連線您的Google Cloud專案",
+      "body": "DIMO不會登入您的專案。您需要執行一個指令碼，在其中建立一個名為「執行器」的小型DIMO程式，由它設定您的節點並使其保持最新。",
+      "tokenNote": "下方的命令在24小時內有效，且只能在此節點的專案中使用。請勿分享。"
+    },
+    "gcpConsentLater": "您可以之後在節點頁面允許刪除和支援存取。",
+    "newLinkIntro": "您的設定連結未儲存在此瀏覽器中，或已過期。",
+    "newLink": "取得新的設定連結",
+    "newLinkCancels": "這會使您已開啟的設定連結失效。如果AWS或Google仍在處理該連結，請等待其完成。",
+    "recordsFirst": "先前存在的一筆記錄現在找不到了。請重新新增，並保留全部三筆記錄。如果您在此之前連線，部署會一直等到找到這些記錄。",
+    "entered": "您為此節點輸入的是{account}，DIMO不接受其他選項。如果輸入有誤，請在下方取消此設定，然後建立新節點。新節點也需要新的名稱。",
+    "badLink": "此頁面無法確認設定連結是否指向DIMO的設定，因此未顯示。請寄信至{email}。",
+    "waiting": "正在等待執行器回報…",
+    "connected": "已連線",
+    "update": {
+      "title": "更新您的連線",
+      "awsRelease": "版本{name}需要您AWS帳號中較新版本的DIMO執行器。您可以在AWS中更新，只需幾分鐘。套用之前，AWS會顯示變更內容。",
+      "awsNext": "DIMO在此節點上的下一個工作需要您AWS帳號中較新版本的DIMO執行器。您可以在AWS中更新，只需幾分鐘。套用之前，AWS會顯示變更內容。",
+      "gcpRelease": "版本{name}需要您專案中較新版本的DIMO執行器。請再次執行設定指令碼進行更新。",
+      "gcpNext": "DIMO在此節點上的下一個工作需要您專案中較新版本的DIMO執行器。請再次執行設定指令碼進行更新。",
+      "keyAws": "DIMO更換了用於簽署工作的金鑰。請更新您AWS帳號中的執行器，使其信任新金鑰。",
+      "keyGcp": "DIMO更換了用於簽署工作的金鑰。請再次執行設定指令碼，讓您的執行器信任新金鑰。"
+    },
+    "reconnect": {
+      "title": "重新連線您的執行器",
+      "lastSeen": "自{time}以來，DIMO未收到您帳號中執行器的訊息。",
+      "neverSeen": "DIMO尚未收到您帳號中執行器的訊息。",
+      "sameAccount": "請使用同一個{account}：DIMO只接受與此節點繫結的帳號。",
+      "newLink": "取得新的連線連結",
+      "thenRetry": "執行器回報後，請使用下方的按鈕重試。",
+      "which": "堆疊{stackName}是否仍在您的AWS帳號中？",
+      "update": "是，更新它",
+      "create": "否，重新建立"
+    },
+    "can": {
+      "title": "DIMO能做什麼、不能做什麼",
+      "manage": "DIMO透過僅存在於您帳號內的角色，建立、更新和刪除此節點的各個部分。",
+      "boundary": "它建立的每個角色都有一個限制，AWS稱之為「許可界限」。它會阻止讀取不屬於該節點的機密資訊和資料。",
+      "boundaryGcp": "Google Cloud沒有AWS那樣的「許可界限」，因此專案本身就是界限：請勿在其中存放不屬於該節點的內容。",
+      "noKeys": "DIMO不持有您帳號的任何金鑰，也無法登入。執行器會取得由DIMO簽署的工作，並在執行前逐一檢查。",
+      "consentAws": "在您透過堆疊的AllowDestroy設定在自己的帳號中允許之前，DIMO無法刪除該節點。",
+      "consentGcp": "在您透過為設定命令加上<code>-allow-destroy</code>在自己的專案中允許之前，DIMO無法刪除該節點。",
+      "hostname": "您的兩筆CNAME記錄指向DIMO的一個網域。控制該網域的人可以代替節點在其位址上回應，為這些位址取得憑證，並接收傳送到那裡的內容。這不需要您雲端帳號中的任何權限，移除執行器也無法阻止。刪除這兩筆記錄可以阻止，但節點也會停止運作。",
+      "removeAws": "您可以隨時透過刪除堆疊來終止DIMO的存取。此後，DIMO將無法再更新或修復該節點。",
+      "removeGcp": "您可以隨時透過使用<code>-remove</code>執行設定命令來終止DIMO的存取。此後，DIMO將無法再更新或修復該節點。"
+    },
+    "cancel": {
+      "button": "取消設定",
+      "title": "要取消{id}的設定嗎？",
+      "body": "DIMO會移除此設定，且該名稱無法再次使用。如果您已在雲端帳號中建立了任何內容，請在那裡將其刪除。",
+      "keep": "保留設定"
+    },
+    "trouble": {
+      "title": "如果發生問題",
+      "aws": "如果AWS中的狀態顯示<b>ROLLBACK_COMPLETE</b>或<b>CREATE_FAILED</b>，則執行器未建立。請在AWS中刪除該堆疊，然後再次開啟同一連結。如果該連結已超過24小時，請在此取得新連結。",
+      "awsAgain": "如果AWS提示<b>DimoNodeBoundary</b>已存在，表示以前的設定在該帳號中留下了此政策。如果它屬於另一個DIMO節點，且該節點已不存在，請在IAM中刪除名稱以<b>DimoNodeBoundary-v</b>開頭的政策，然後依上述同樣的步驟操作。如果該節點仍然存在，請使用其他AWS帳號：每個節點都需要自己專用的帳號。只有當此政策屬於此節點本身時，才保留它，並在AWS頁面上將<b>BoundaryExists</b>設為<b>true</b>。",
+      "gcp": "如果指令碼因錯誤停止，請再次執行同一命令。如果提示權杖已使用或已過期，請在此取得新的設定連結。"
+    }
+  },
+  "awsSteps": {
+    "open": "開啟AWS主控台。如果AWS要求登入，請以管理員身分登入要執行此節點的帳號。",
+    "openSame": "開啟AWS主控台。如果AWS要求登入，請以管理員身分登入此節點所在的帳號。",
+    "region": "查看AWS頁面右上角的區域。它必須是<b>{region}</b>。",
+    "filledIn": "您會看到名為<b>Quick create stack</b>的頁面。DIMO已填寫完畢。請檢查靠近頂端的範本位址，它必須以下列內容開頭：",
+    "acknowledge": "在<b>Capabilities</b>下，勾選以<b>I acknowledge</b>開頭的核取方塊。這樣AWS才能建立執行器所需的角色。",
+    "create": "選擇<b>Create stack</b>。",
+    "waitCreate": "等待狀態變為<b>CREATE_COMPLETE</b>。這需要幾分鐘。",
+    "comeBack": "返回此頁面。執行器回報後，頁面會自動繼續。之後的部署大約需要40分鐘。",
+    "newTemplate": "您會看到更新堆疊的頁面。DIMO已填好新版本。請檢查範本位址，它必須以下方的內容開頭。然後選擇<b>Next</b>。",
+    "signingKey": "找到<b>JobSigningPublicKey</b>。如果其值與下方不同，請貼上下方的值。其他內容保持不變，然後選擇<b>Next</b>。",
+    "keepSettings": "保持設定不變，然後選擇<b>Next</b>。",
+    "acknowledgeNext": "在<b>Capabilities</b>下，勾選以<b>I acknowledge</b>開頭的核取方塊，然後選擇<b>Next</b>。",
+    "submit": "選擇<b>Submit</b>，然後等待狀態變為<b>UPDATE_COMPLETE</b>。",
+    "comeBackUpdate": "返回此頁面。執行器回報後，頁面會自動繼續。",
+    "openStack": "開啟CloudFormation，即AWS中管理堆疊的服務。登入此節點所在的帳號，然後選擇堆疊<b>{stackName}</b>。",
+    "update": "依序選擇<b>Update</b>和<b>Make a direct update</b>。然後依序選擇<b>Use existing template</b>和<b>Next</b>。",
+    "set": "將<b>{name}</b>設為<b>{value}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
+    "setCopied": "將此值貼到<b>{name}</b>。其他內容保持不變，然後選擇<b>Next</b>。",
+    "wrongTemplate": "如果以其他內容開頭，請不要繼續，並寄信至{email}。",
+    "adminArn": "DIMO會將<b>AdminPrincipalArn</b>留空。建議您填寫自己的AWS角色或使用者的ARN。如果其中已有內容，請不要繼續。",
+    "scrollDown": "其他欄位保持不變，向下捲動到底部。",
+    "adminArnWhy": "這是可以開啟節點Kubernetes叢集（執行其軟體的系統）的AWS使用者或角色。如果不填寫，您將無法還原備份，也無法脫離DIMO自行執行節點。",
+    "adminArnFind": "如需尋找ARN，請在AWS主控台中開啟IAM。選擇<b>Users</b>或<b>Roles</b>，再選擇您使用的那一個。ARN位於其頁面頂端，以<code>arn:aws:iam::</code>開頭。",
+    "nodeControl": "找到<b>NodeControlUrl</b>。它必須與下列內容完全一致：",
+    "wrongValue": "如果是其他內容，請不要繼續，並寄信至{email}。"
+  },
+  "gcp": {
+    "openCloudShell": "在Cloud Shell中開啟",
+    "signIn": "在終端機中輸入<code>gcloud auth login</code>並按Enter。如果詢問是否繼續，請回答<code>Y</code>。開啟顯示的連結，使用擁有該專案的Google帳號登入，然後將取得的代碼貼回終端機。",
+    "consentSummary": "此命令：刪除{destroy, select, allowed {已允許} other {不允許}}；DIMO支援存取{support, select, on {有效期至{date}} other {已關閉}}。命令中未包含的權限會被指令碼關閉。",
+    "allowDestroy": "允許DIMO刪除此節點",
+    "supportUntil": "允許DIMO支援人員檢視節點，截止日期",
+    "clearSupport": "清除",
+    "open": "開啟Cloud Shell，這是一個在瀏覽器中執行的終端機。它會開啟DIMO公開的設定檔案。Google可能會要求您確認。",
+    "run": "複製此命令，貼到終端機並按Enter：",
+    "confirm": "指令碼會顯示即將執行的操作。如果沒有問題，請輸入<code>y</code>並按Enter。",
+    "comeBack": "等待以<b>Connected</b>開頭的行出現，然後返回此頁面。執行器回報後，頁面會自動繼續。",
+    "noVersion": "執行器回報後，Cloud Shell的步驟會顯示在這裡。",
+    "confirmConnect": "指令碼會顯示即將執行的操作。<b>DIMO</b>旁邊必須顯示<code>{url}</code>。如果全部無誤，請輸入<code>y</code>並按Enter。",
+    "badCommand": "此頁面無法確認這是DIMO用於此節點的設定命令，因此未顯示。請寄信至{email}。",
+    "destroyAllowedNow": "您的執行器目前允許DIMO刪除此節點。此命令會將其關閉。如需保留，請在此頁面勾選「允許DIMO刪除此節點」。"
+  },
+  "progress": {
+    "title": {
+      "deploying": "正在部署{id}",
+      "deleting": "正在刪除{id}",
+      "updating": "正在更新{id}",
+      "checking": "正在檢查{id}"
+    },
+    "counter": "第{index}步，共{total}步",
+    "queued": "等待開始",
+    "dnsBetween": "正在連線您節點的DNS。其餘部署將在幾分鐘後開始。",
+    "recordsBetween": "正在等待您的DNS記錄。找到全部記錄後，其餘部署會自動開始。",
+    "runnerQuietAws": "您的執行器已連線，但尚未領取部署工作。通常只需一分鐘。請在AWS中查看堆疊{stackName}。如果顯示<b>ROLLBACK_COMPLETE</b>或堆疊已不存在，請刪除剩餘部分，然後在同一帳號中再次開啟同一個設定連結。如果您已沒有該連結，請留在此處：大約30分鐘後，此頁面會提供新的連結。",
+    "runnerQuietGcp": "您的執行器已連線，但尚未領取部署工作。通常只需一分鐘。如果指令碼因錯誤停止，請再次執行同一命令。如果您已沒有該命令，請留在此處：大約30分鐘後，此頁面會提供新的命令。",
+    "waiting": "等待重試",
+    "waitingUpdate": "等待您更新連線",
+    "preparing": "正在為您的節點準備AWS帳號",
+    "closingWait": "您無需再做任何動作。屆時DIMO會關閉該帳號。",
+    "exportUntil": "您的節點會繼續提供API服務至{date}；請透過API匯出您需要的資料。",
+    "log": "部署記錄檔",
+    "deleteLog": "刪除記錄檔",
+    "viewRecords": "檢視記錄",
+    "hideRecords": "隱藏詳細資料",
+    "keepChecking": "節點執行期間，我們會持續檢查這些記錄。",
+    "boundTo": "正在部署到{account}。",
+    "notYours": "不是您的帳號？從DIMO移除",
+    "leave": {
+      "title": "您可以離開此頁面",
+      "body": "部署會繼續進行。如果某個步驟失敗，這裡會顯示錯誤原因，您可以重試。",
+      "bodyDeleting": "刪除會繼續進行，此頁面會顯示進度。"
+    },
+    "unavailable": "無法載入進度。工作本身仍在繼續，此頁面會不斷重試。",
+    "checking": "DIMO正在檢查節點。這需要幾分鐘。",
+    "keepRunner": "完成之前，請不要中斷執行器的連線，否則工作會中途中斷。",
+    "queuedPaused": "目前沒有任何工作在執行。恢復執行器後才會開始。",
+    "unknown": "無法載入此節點上正在執行的工作，因此可能正在進行更新或檢查。此頁面會繼續重試。",
+    "unknownKeep": "在此訊息消失之前，請不要中斷執行器的連線。"
+  },
+  "failed": {
+    "title": {
+      "create": "建立失敗",
+      "upgrade": "更新失敗",
+      "verify": "檢查失敗",
+      "destroy": "刪除失敗"
+    },
+    "titleAt": {
+      "create": "建立失敗，步驟：{step}",
+      "upgrade": "更新失敗，步驟：{step}",
+      "verify": "檢查失敗，步驟：{step}",
+      "destroy": "刪除失敗，步驟：{step}"
+    },
+    "setupTitle": "設定失敗",
+    "nodeTitle": "此節點需要留意",
+    "noDetail": "尚無詳細資料。",
+    "retry": "重試",
+    "retryUpdate": "重試更新",
+    "checkAgain": "重新檢查",
+    "deleteAgain": "重新刪除",
+    "checkAgainDelete": "如果沒有刪除任何內容，檢查通過後節點會恢復為執行中。",
+    "halted": "DIMO已停止此版本，正在調查原因。修復會將您的節點還原到版本{name}。",
+    "repair": "修復節點",
+    "built": "到目前為止設定的內容仍保留在您的帳號中，您的雲端服務商會向您收費。請重試，或刪除節點。",
+    "runnerAway": "您的執行器上次回報是{time}。只有在它再次回報後，重試才會開始。請先在上方重新連線。",
+    "runnerNeverSeen": "您的執行器沒有回報。只有在它回報後，重試才會開始。請先在上方重新連線。",
+    "help": "遇到困難？請將節點名稱寄至{email}。",
+    "runsUnavailable": "無法載入錯誤原因。此頁面會不斷重試。",
+    "deleteStopped": "刪除中途停止。請再次刪除該節點以完成操作。",
+    "stateGone": "DIMO已無法刪除此節點",
+    "byHand": "如何手動刪除"
+  },
+  "stateMessage": {
+    "releaseHalted": "DIMO正在檢查此節點所需的版本。部署會自動繼續。",
+    "capacity": "正在等待AWS允許此帳號使用更多伺服器。DIMO會自動重試。",
+    "capacityGivenUp": "AWS未在72小時內允許此帳號使用更多伺服器。請稍後重試。",
+    "noBuilds": "AWS尚不允許此帳號執行設定所需的CodeBuild建置。請向AWS申請提高CodeBuild並行建置配額，然後重試。",
+    "noAccount": "DIMO無法為此節點建立AWS帳號。",
+    "closing": "AWS允許在{date}關閉此帳號。",
+    "update": "DIMO需要較新版本的執行器才能繼續。如果一小時後仍顯示此訊息，請寄信至{email}。",
+    "signingKey": "您的執行器拒絕了DIMO最近的工作，因為它信任的簽署金鑰與DIMO的不同。您是否變更過JobSigningPublicKey或-job-signing-key？如果是，請改回原值。如果沒有，請寄信至{email}。",
+    "runnerGone": "您的執行器在開始部署之前停止回報。請重新連線，然後重試。",
+    "managedRunnerGone": "DIMO用於此節點的執行器在開始部署之前停止回報。請重試。",
+    "managedRunFailed": "DIMO為此節點運作的AWS帳號中發生了問題。DIMO可以看到原因，您無需在AWS中進行任何操作。",
+    "hostnameTaken": "此主機名稱屬於另一個節點。",
+    "nameServers": "{zone}的名稱伺服器尚未回應。請等待幾分鐘後重試。",
+    "creating": "DIMO正在為此節點建立AWS帳號。",
+    "accountCapacity": "正在等待AWS允許DIMO開立新帳號。DIMO會自動重試。",
+    "closureCapacity": "正在等待AWS允許DIMO關閉帳號。DIMO會自動重試。",
+    "removing": "DIMO正在移除此節點。",
+    "noRunner": "DIMO無法在此節點的AWS帳號中安裝執行器。",
+    "removeFailed": "DIMO無法完全移除此節點。",
+    "closeFailed": "DIMO無法關閉此節點的AWS帳號。",
+    "deleteCancelled": "刪除已取消。請重試，DIMO會檢查該節點。",
+    "deleteNotRun": "刪除未執行，因此未刪除任何內容。",
+    "deleteNotStarted": "您的執行器未及時開始刪除，因此未刪除任何內容。請重試。",
+    "cancelled": "此動作在執行前已取消。",
+    "notStarted": "執行器未在{minutes}分鐘內開始。",
+    "noReport": "執行器停止回報，因此DIMO不知道結果如何。",
+    "overran": "未在{hours}小時內完成。",
+    "noReason": "操作失敗，未提供原因。",
+    "diedAws": "您AWS帳號中的執行在回報原因之前就已結束。如果再次這樣結束，其日誌可能會顯示原因：在AWS主控台中開啟{region}的CodeBuild，然後開啟專案{project}。",
+    "diedGcp": "您Google Cloud專案中的執行在回報原因之前就已結束。如果再次這樣結束，其日誌可能會顯示原因：在Google Cloud主控台中開啟專案{project}的Cloud Run，然後開啟{region}的作業{job}。"
+  },
+  "detail": {
+    "account": {
+      "aws": "AWS帳號{accountId}",
+      "gcp": "Google Cloud專案{project}"
+    },
+    "overview": "概覽",
+    "status": "狀態",
+    "runsOn": "執行位置",
+    "region": "區域",
+    "release": "版本",
+    "lastHeartbeat": "上次活動訊號",
+    "certificate": "憑證更新期限",
+    "certificateUntil": "憑證有效期限",
+    "runsOnManaged": "DIMO雲端",
+    "yours": {
+      "aws": "您的AWS帳號{accountId}",
+      "awsUnbound": "您的AWS帳號",
+      "gcp": "您的Google Cloud專案{project}"
+    },
+    "available": "版本{name}現已推出。",
+    "updateAfterConnection": "版本{name}現已推出。請先在上方更新您的連線。",
+    "update": "更新節點",
+    "addresses": "位址",
+    "service": "服務",
+    "address": "位址",
+    "copyAddress": "複製{address}",
+    "noAddresses": "節點執行後，其位址會顯示在這裡。",
+    "startsEmpty": "新節點沒有資料。連線車輛後資料會陸續寫入，應用程式即可從以下位址讀取。",
+    "useYourNode": "使用您的節點",
+    "certificateRenews": "*.{hostname}的憑證會自動更新。下次更新不晚於{date}。如有記錄遺失，會在憑證失效之前很早就顯示在這裡。",
+    "certificateLater": "*.{hostname}的憑證會自動更新。如有記錄遺失，會在憑證失效之前很早就顯示在這裡。",
+    "managedUpdating": "DIMO正在更新此節點的執行器。您無需進行任何動作。",
+    "managedDisconnected": "DIMO上次收到此節點的訊息是{time}。它在DIMO的帳號中執行，因此您無需進行任何動作。",
+    "managedNeverHeard": "DIMO尚未收到此節點的訊息。它在DIMO的帳號中執行，因此您無需進行任何動作。"
+  },
+  "connectVehicles": {
+    "title": "連線車輛",
+    "fleet": "將此連結與dimocli搭配使用，即可連線您的車輛。任何擁有此連結的人都可以向此節點傳送資料，請謹慎分享。",
+    "drivers": "請將此連結提供給您希望接入此節點的車輛的擁有者。他們登入DIMO並同意後，資料就會開始傳入。任何擁有此連結的人都可以這樣做。",
+    "seeHow": "查看方式",
+    "fleetSeeHow": "要連線車隊？查看方式",
+    "public": "每輛已連線的車輛都會在DIMO的公開目錄中顯示{hostname}，因此任何人都能看到哪些車輛使用此節點。中斷連線後，該記錄仍會保留在目錄的歷史中。",
+    "replace": "更換連結",
+    "replaceTitle": "要更換連結嗎？",
+    "replaceBody": "舊連結將無法再用於新車輛。已連線的車輛不受影響。"
+  },
+  "updates": {
+    "title": "更新",
+    "channel": "更新通道",
+    "window": "維護時段",
+    "applyHelp": "是否變更了堆疊或設定命令中的某項設定，例如RelayDids？請將其套用到節點。",
+    "apply": "套用設定",
+    "applied": "正在套用您的設定",
+    "saved": "已儲存"
+  },
+  "channel": {
+    "regular": "一般",
+    "slow": "慢速",
+    "help": "一般通道會在版本發布時立即收到更新，慢速通道至少晚一天收到。",
+    "internal": "內部（DIMO測試節點）"
+  },
+  "maintenance": {
+    "day": "日期",
+    "start": "開始時間",
+    "length": "時長",
+    "daily": "每天",
+    "hours": "{count, plural, other {#小時}}",
+    "help": "DIMO僅在此時段內開始更新。您自己啟動的更新會立即開始。時間為UTC。",
+    "save": "儲存維護時段"
+  },
+  "notices": {
+    "title": "通知",
+    "saved": "通知現在將寄送至{email}",
+    "save": "儲存接收通知的電子郵件"
+  },
+  "support": {
+    "title": "支援存取",
+    "managed": "當您請求協助時，DIMO支援人員可以存取代管節點。",
+    "intro": "DIMO對您的節點沒有長期存取權限。如需DIMO支援人員檢視，請授予唯讀存取權限，並選擇截止時間。該權限無法讀取機密資訊，也無法讀取您的車輛傳送的資料，但可以讀取節點程式的記錄，其中可能包含可識別車輛的資訊。AWS會記錄支援人員的操作。Google Cloud僅在您啟用資料存取稽核記錄（Data Access）後才會記錄讀取操作。",
+    "gcpScope": "在Google Cloud上，支援人員會取得DIMO專用的唯讀角色，有效至您選擇的時間：可檢視叢集、記錄檔和專案設定，但不包括執行器的工作。",
+    "until": "允許存取，截至當日結束（UTC）",
+    "awsEnd": "如需提前結束，請執行相同步驟，並將SupportAccessUntil留空。",
+    "grant": "授予支援存取權限",
+    "end": "結束支援存取",
+    "gcpRun": "在您的專案中執行以下命令即可生效：",
+    "gcpKeepsConsent": "指令碼只會設定您指定的權限。對於刪除權限，此命令採用您在此頁面上的選擇。"
+  },
+  "cloudAccess": {
+    "title": "雲端存取",
+    "connection": "執行器",
+    "connected": "已連線",
+    "lastSeen": "上次上線：{time}",
+    "disconnected": "已中斷連線",
+    "notConnected": "未連線",
+    "disconnectAws": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。如需終止DIMO的存取，請在AWS中刪除堆疊{stackName}。節點會繼續執行，但DIMO將無法再更新或修復它，這裡會顯示為已中斷連線。",
+    "disconnectGcp": "執行器是您雲端帳號中的一個小型DIMO程式。它負責設定您的節點並使其保持最新。如需終止DIMO的存取，請按以下步驟操作。節點會繼續執行，但DIMO將無法再更新或修復它，這裡會顯示為已中斷連線。",
+    "leave": "如需徹底離開DIMO，請將節點從DIMO移除。節點會停止運作。在您刪除伺服器之前，它們會保留在您的帳號中，您仍需為其付費。"
+  },
+  "delete": {
+    "button": "刪除節點",
+    "title": "要刪除{id}嗎？",
+    "managed": "刪除後，您的節點會繼續提供30天的API服務；請透過API匯出您需要的資料。之後，DIMO會刪除該節點及其所有資料，並關閉其所在的AWS帳號。此動作無法復原。",
+    "section": "刪除節點",
+    "started": "刪除已開始。",
+    "byoAws": "此動作會從您的AWS帳號中刪除該節點及其所有資料，且無法復原。",
+    "byoGcp": "此動作會從您的Google Cloud專案中刪除該節點及其所有資料，且無法復原。",
+    "resumeFirst": "請先恢復您的執行器。DIMO透過您帳號中的執行器刪除節點，而它目前已暫停。恢復方式請見此頁面頂端的提示。",
+    "reconnectFirst": "請先重新連線您的執行器。DIMO透過您帳號中的執行器刪除節點，而它上次回報是{time}。",
+    "reconnectFirstNever": "請先重新連線您的執行器。DIMO透過您帳號中的執行器刪除節點，而它目前沒有回報。",
+    "reconnectAbove": "重新連線的方式請見此頁面頂端。",
+    "reconnectLater": "如果您移除了堆疊或使用-remove執行了指令碼，節點顯示為已中斷連線後，此頁面會提供新的連線。",
+    "refusedTitle": "您的帳號拒絕了刪除",
+    "refusedBody": "AllowDestroy已關閉，因此未移除任何內容。請依下方說明將其開啟，然後再次按「刪除節點」。",
+    "allowFirstAws": "您需要先在AWS中允許此動作。在此之前，您的帳號會拒絕，不會刪除任何內容。",
+    "allowFirstGcp": "您需要先在Google Cloud中允許此動作。請勾選核取方塊並執行命令。在此之前，您的專案會拒絕，不會刪除任何內容。",
+    "allowed": "您的帳號已允許DIMO刪除此節點。",
+    "thenDelete": "等待一分鐘，然後返回此處並選擇<b>刪除節點</b>。",
+    "showUpdate": "檢視步驟",
+    "updateSoon": "幾分鐘後，步驟會顯示在此頁面頂端。",
+    "notStarted": "刪除未開始"
+  },
+  "retire": {
+    "button": "從DIMO移除",
+    "title": "要從DIMO移除{id}嗎？",
+    "warningAws": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的AWS帳號中，AWS會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。",
+    "warningGcp": "您的節點將停止運作：{hostname}下的位址不再回應。其伺服器仍保留在您的Google Cloud專案中，Google會繼續向您收費。如需同時刪除伺服器和資料，請改用「刪除節點」。此動作無法復原。",
+    "warningByHand": "您的節點將停止運作：{hostname}下的位址不再回應。之後請在您的雲端帳號中手動刪除其伺服器和資料；在此之前，您仍需為其付費。此動作無法復原。",
+    "warningUnfinished": "DIMO會移除此節點，且其名稱無法再次使用。部署到目前為止建立的內容仍保留在您的雲端帳號中，在刪除之前，您仍需為其付費。此動作無法復原。"
+  },
+  "paused": {
+    "title": "帳號擁有者已暫停執行器",
+    "body": "暫停期間，DIMO無法設定、更新、修復或刪除此節點。如需恢復：",
+    "openCloudFormation": "開啟CloudFormation",
+    "why": "暫停執行器是為了讓您自行執行DIMO的命令列工具nodectl。完成後請恢復。",
+    "stopTitle": "不是您要求刪除的？",
+    "stopBody": "那麼可能有其他人登入了您的DIMO帳號。刪除將在幾分鐘內開始。在此之前，您可以在自己的雲端帳號中暫停執行器來阻止刪除；DIMO無法替您操作。",
+    "stopThen": "然後寄信至{email}。已經開始的刪除會繼續進行，即使執行器已暫停。"
+  },
+  "retired": {
+    "managedTitle": "此節點已刪除",
+    "byoTitle": "此節點已不在DIMO上",
+    "managed": "DIMO已移除該節點及其資料，並關閉了其所在的AWS帳號。該名稱無法再次使用。",
+    "byo": "其位址不再回應，且該名稱無法再次使用。",
+    "unfinished": "其設定從未完成，因此沒有建立節點。該名稱無法再次使用。",
+    "deletedAws": "如果您已將其刪除，您的AWS帳號中只剩下它的連線和少量內容：執行器的堆疊及其角色、政策DimoNodeBoundary，以及儲存節點狀態的儲存貯體和密鑰。您的DNS記錄也仍然存在。請一併刪除。",
+    "deletedGcp": "如果您已將其刪除，您的Google Cloud專案中只剩下它的連線和少量內容：執行器及其服務帳號和角色，以及儲存節點狀態的儲存貯體和密鑰。您的DNS記錄也仍然存在。請一併刪除。",
+    "deletedDocs": "操作方法",
+    "leftoversAws": "您是否未先刪除就將其移除？如果是，其伺服器、資料庫、儲存空間和執行器仍在您的AWS帳號中，AWS仍會向您收費。請在AWS中將其刪除。",
+    "leftoversGcp": "您是否未先刪除就將其移除？如果是，其伺服器、資料庫、儲存空間和執行器仍在您的Google Cloud專案中，Google仍會向您收費。請在Google Cloud中將其刪除。",
+    "removeRunner": "以下步驟可移除執行器：",
+    "docs": "如何刪除剩餘內容"
+  },
+  "state": {
+    "pending-records": "等待DNS記錄",
+    "pending-connect": "等待連線您的雲端平台",
+    "deploying": "部署中",
+    "running": "執行中",
+    "needs-connection-update": "需要更新連線",
+    "disconnected": "已中斷連線",
+    "failed": "失敗",
+    "destroying": "刪除中",
+    "retired": "已停用"
+  },
+  "managedState": {
+    "pending-connect": "準備中",
+    "needs-connection-update": "更新中"
+  },
+  "hostnameState": {
+    "pending": "等待中",
+    "active": "有效",
+    "moved": "記錄已遺失",
+    "retired": "已停用"
+  },
+  "recordStatus": {
+    "found": "已找到",
+    "missing": "尚未找到",
+    "mismatch": "值不正確"
+  },
+  "services": {
+    "dq": "查詢API",
+    "din": "裝置資料接收",
+    "dauth": "登入",
+    "vt": "車輛觸發條件",
+    "storage-node": "節點資訊"
+  },
+  "steps": {
+    "kube-cluster": "建立Kubernetes叢集",
+    "cloud-dependencies": "設定雲端資源",
+    "operators": "安裝Operator",
+    "infra": "安裝共用服務",
+    "certificates": "簽發憑證",
+    "apps": "部署節點服務",
+    "verify": "檢查節點",
+    "smoke": "執行冒煙測試",
+    "snapshot": "建立磁碟區快照",
+    "refresh": "讀取目前狀態",
+    "apply": "套用更新",
+    "destroy": "刪除資源"
+  },
+  "regions": {
+    "us-east-1": "維吉尼亞北部",
+    "us-east-2": "俄亥俄",
+    "us-west-2": "奧勒岡",
+    "eu-central-1": "法蘭克福",
+    "eu-west-1": "愛爾蘭",
+    "us-central1": "愛荷華",
+    "us-east1": "南卡羅來納",
+    "us-east4": "維吉尼亞北部",
+    "europe-west1": "比利時",
+    "europe-west3": "法蘭克福"
+  },
+  "validation": {
+    "nodeId": {
+      "required": "請輸入名稱。",
+      "format": "請使用3到20個小寫字母、數字和連字號。以字母開頭，且不能以連字號結尾。"
+    },
+    "hostname": {
+      "required": "請輸入主機名稱。",
+      "format": "此主機名稱無效。",
+      "tooShallow": "請使用子網域，例如nodes.example.com，而不是網域本身。",
+      "reserved": "此網域屬於DIMO。請使用您自己的網域。",
+      "taken": "另一個節點已在使用此主機名稱。請選擇其他主機名稱，或先刪除該節點。如果網域屬於您，但您不了解該節點，請寄信至{email}。"
+    },
+    "gcpProject": {
+      "required": "請輸入專案ID。",
+      "format": "此Google Cloud專案ID無效。請使用ID，而不是專案名稱或編號。"
+    },
+    "awsAccountId": {
+      "format": "AWS帳號ID為12位數字，不含連字號或空格。"
+    },
+    "notifyEmail": {
+      "required": "請輸入電子郵件地址。",
+      "format": "此電子郵件地址無效。",
+      "plain": "請使用@之前僅包含字母、數字和 . _ % + - 的地址。"
+    },
+    "refused": "DIMO未接受此值。請檢查後再試一次。",
+    "region": "DIMO目前不提供此區域。請選擇其他區域。"
+  },
+  "errors": {
+    "signIn": "您的工作階段已結束。請重新登入。",
+    "notAllowed": "您的帳號尚無法部署節點。",
+    "notFound": "找不到節點。",
+    "invalid": "請檢查醒目提示的欄位。",
+    "idTaken": "該名稱已被使用或保留。請換一個。",
+    "limitReached": "您的帳號已達到節點數量上限。請刪除不再需要的節點，或寄信至{email}申請提高上限。",
+    "rateLimited": "請一分鐘後再試一次。",
+    "unavailable": "節點服務暫時無法使用。",
+    "generic": "發生問題。請再試一次。",
+    "destroyConsent": "您的帳號不允許刪除此節點。請依下方說明開啟AllowDestroy，然後再試一次。未移除任何內容。",
+    "reconnectFirst": "您的執行器在過去10分鐘內沒有回報。請重新連線後再試一次。",
+    "runnerPaused": "您的帳號已暫停執行器。請恢復後再試一次。未移除任何內容。",
+    "busy": "此節點上有其他工作正在排隊或執行。請在其完成後再試一次。",
+    "cantRemove": "目前無法移除此節點。請重新整理頁面以檢視其目前狀態。",
+    "noConnectNeeded": "此節點目前不需要新的連線。",
+    "recordsDone": "設定已通過DNS檢查階段。",
+    "inProgress": "已在進行中。",
+    "load": "無法載入您的節點。",
+    "stale": "無法重新整理，正在顯示{time}的資料。",
+    "save": "您的變更未儲存。請再試一次。",
+    "idYours": "您已有同名節點。請從節點清單中開啟它，或換一個名稱。",
+    "resumeFirst": "您的帳號已暫停執行器。請恢復後重試。",
+    "deleteFirst": "此節點的刪除中途停止。請再次刪除該節點以完成操作。",
+    "deleteLimit": "刪除、移除和取消設定的次數已超過DIMO每小時的上限。未做任何變更。請一小時後重試。",
+    "changeLimit": "過去一小時內對此節點的變更過多。請一小時後重試。",
+    "hourLimit": "次數已超過DIMO每小時的上限。未做任何變更。請一小時後重試。",
+    "releaseHalted": "DIMO剛剛停止了此版本。請重試。",
+    "newerRelease": "此節點已執行過較新的版本，因此無法使用此版本。",
+    "beingRemoved": "此節點正在移除。",
+    "managedUnavailable": "尚無法在DIMO的雲端建立節點。",
+    "refused": "DIMO未接受此內容。請檢查您填寫的內容後重試。",
+    "monthlyLimit": "在{date}之前，DIMO無法在其雲端為您建立新節點。刪除節點也無法改變這一點。如需提前建立，請寄信至{email}。",
+    "managedLimit": "DIMO目前無法在其雲端為您建立新節點。已刪除的節點在其AWS帳號關閉之前仍會計入數量，而關閉需要30天以上。如需提前建立，請寄信至{email}。",
+    "offline": "您已離線，因此未傳送任何內容。請在連線後再試一次。",
+    "updateFirst": "DIMO更換了用於簽署工作的金鑰，而您的執行器尚未信任新金鑰，因此不會接受刪除工作。未刪除任何內容。請先更新連線，然後再次刪除節點。"
+  },
+  "refusal": {
+    "destroyNotAllowed": "您的帳號拒絕了刪除：AllowDestroy已關閉，因此未移除任何內容。",
+    "releaseFloor": "您的執行器拒絕了比目前執行版本更舊的版本。",
+    "badSignature": "您的執行器拒絕了該工作：其簽章未通過驗證。DIMO已收到通知。",
+    "badImage": "您的執行器拒絕了該工作：軟體映像檔未經DIMO簽署。",
+    "expired": "工作在您的執行器取得之前已過期。",
+    "badJob": "您的執行器拒絕了格式錯誤的工作。DIMO已收到通知。",
+    "foreignLock": "另一個nodectl執行持有此節點的鎖定，因此未做任何變更。如果您正在執行nodectl，請等待其完成。如果沒有任何執行，則是中斷的執行遺留了鎖定：請依<link>自行執行nodectl</link>中的說明將其刪除，然後再試一次。",
+    "unknown": "您帳號中的執行器拒絕了該工作（{code}）。"
+  }
+}

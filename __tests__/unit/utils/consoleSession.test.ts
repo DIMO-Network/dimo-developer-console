@@ -1,3 +1,4 @@
+import { readPending, rememberSent } from '@/app/nodes/new/components/pendingCreate';
 import { clearConsoleBrowserState, startConsoleSession } from '@/utils/consoleSession';
 
 const store = () => {
@@ -17,6 +18,27 @@ describe('clearConsoleBrowserState', () => {
     expect(localStorage.getItem('devJwt_0xaaa_0x9f1e_list_v1')).toBeNull();
     expect(localStorage.getItem('theme')).toBe('"dark"');
     expect(document.cookie).not.toContain('active_team=team-acme');
+  });
+});
+
+describe('a create without an answer', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    startConsoleSession('sub-jane');
+    rememberSent('janes-node');
+  });
+
+  it('is still known when the same account signs in again', () => {
+    startConsoleSession('sub-jane');
+    expect(readPending()?.nodeId).toBe('janes-node');
+  });
+
+  it.each([
+    ['a sign-out', clearConsoleBrowserState],
+    ['a sign-in with another account', () => startConsoleSession('sub-sam')],
+  ])('is forgotten after %s', (_, end) => {
+    end();
+    expect(readPending()).toBeNull();
   });
 });
 

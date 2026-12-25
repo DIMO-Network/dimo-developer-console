@@ -1,0 +1,665 @@
+{
+  "metadata": {
+    "listTitle": "节点 | {appName}",
+    "newTitle": "新建节点 | {appName}"
+  },
+  "unavailable": {
+    "title": "节点尚未开放",
+    "description": "您的账号尚不能运行自己的DIMO节点。",
+    "createTitle": "您的账号无法部署新节点",
+    "createDescription": "您仍可查看、更新和删除已有的节点。",
+    "backToNodes": "返回节点列表"
+  },
+  "list": {
+    "title": "节点",
+    "intro": "在DIMO的云端或您自己的云端运行您专属的DIMO节点。",
+    "deploy": "部署节点",
+    "createNotAllowed": "您的账号无法部署新节点。您仍可管理已有的节点。",
+    "recordsGone": "记录已丢失",
+    "columns": {
+      "node": "节点",
+      "runsOn": "运行位置",
+      "address": "地址",
+      "status": "状态",
+      "release": "版本"
+    },
+    "runsOn": {
+      "byo": "您的{cloud}账号，{region}",
+      "managed": "DIMO云端，{region}"
+    },
+    "empty": {
+      "title": "还没有节点",
+      "body": "节点接收您车辆的数据并存储，同时响应您应用的查询。"
+    },
+    "deletedOn": "将于{date}删除"
+  },
+  "choose": {
+    "title": "您的节点要在哪里运行？",
+    "intro": "两者运行相同的软件，并获得相同的更新。",
+    "managed": {
+      "title": "在DIMO的云端",
+      "body": "选择一个区域。DIMO会在专用的AWS账号中完成设置并运行。地址使用DIMO的节点域名。"
+    },
+    "byo": {
+      "title": "在您的云端，使用您的域名",
+      "body": "使用您的AWS账号或Google Cloud项目，主机名由您选择。您需要添加三条DNS记录。"
+    },
+    "managedLater": "即将推出"
+  },
+  "managed": {
+    "cloud": "云平台",
+    "gcpLater": "Google Cloud将在以后推出。",
+    "addresses": "地址",
+    "addressesLive": "部署完成后即可使用。",
+    "addressesLater": "节点创建后，其地址会显示在这里。",
+    "duration": "大约需要40分钟，期间您可以离开此页面。"
+  },
+  "byo": {
+    "cloud": "云平台",
+    "beforeYouStart": "开始之前",
+    "awsAccount": "AWS账号ID（可选）",
+    "awsAccountHelp": "您的AWS账号的12位数字。填写后，只有该账号可以连接此节点。如果由他人替您完成AWS部分的操作，请填写此项。",
+    "gcpProject": "项目ID",
+    "gcpProjectHelp": "用于此节点的Google Cloud项目的ID。Google Cloud会将其显示在项目名称旁边。",
+    "hostname": "主机名",
+    "hostnameHelp": "您掌控的子域名。各项服务将在dq.{hostname}、din.{hostname}等地址响应。",
+    "hostnameDedicated": "请使用没有其他用途的子域名。主机名、区域和节点名称之后无法更改。节点存在期间，您无法通过DNS为此子域名自行获取证书。",
+    "sets": {
+      "aws": "DIMO会在您的AWS账号中设置服务器、数据库和存储。相关费用由AWS向您收取。",
+      "gcp": "DIMO会在您的Google Cloud项目中设置服务器、数据库和存储。相关费用由Google向您收取。"
+    },
+    "separate": {
+      "aws": "请使用一个没有其他内容的独立AWS账号。DIMO的软件可以在其中创建和删除资源，这样您的其他系统不会受到影响。",
+      "gcp": "请使用一个没有其他内容的独立项目。DIMO的软件可以在其中创建和删除资源，这样您的其他系统不会受到影响。"
+    },
+    "limits": {
+      "aws": "AWS会限制新账号可运行的资源。您的节点需要至少32个vCPU的配额，以及同时运行一个CodeBuild构建的配额。查看方法以及如何向AWS申请提高配额，请见：",
+      "gcp": "您的节点以3台e2-highmem-2类型的服务器启动，总数在3到10台之间。需要准备的内容："
+    },
+    "duration": "账号连接后，部署大约需要40分钟，期间您可以离开此页面。"
+  },
+  "form": {
+    "nodeId": "节点名称",
+    "nodeIdHelp": "小写字母、数字和连字符。它会成为每个地址的一部分。",
+    "region": "区域",
+    "regionOption": "{id}（{place}）",
+    "notifyEmail": "接收节点通知的邮箱",
+    "notifyEmailHelp": "当节点需要您关注时，DIMO会发送邮件到此邮箱：证书即将过期、连接中断、删除完成或安全公告。",
+    "deployNode": "部署节点"
+  },
+  "create": {
+    "checking": "DIMO的响应比平时慢。正在检查{id}是否已创建。请保持此页面打开。",
+    "notCreated": "{id}未创建。请重试。",
+    "unknown": "DIMO没有响应，因此无法确定{id}是否已创建。请几分钟后重试。此页面会先查找{id}，因此不会创建两个节点。"
+  },
+  "wizard": {
+    "newNode": "新建节点",
+    "where": "运行位置",
+    "nameRegion": "名称和区域",
+    "cloudHostname": "您的云平台和主机名",
+    "records": "DNS记录",
+    "connect": "连接您的云平台",
+    "deploy": "部署"
+  },
+  "records": {
+    "title": "{hostname}的DNS记录",
+    "checked": "{time}检查",
+    "notChecked": "尚未检查",
+    "checkNow": "立即检查",
+    "columns": {
+      "record": "记录",
+      "type": "类型",
+      "name": "名称",
+      "value": "值",
+      "status": "状态"
+    },
+    "copyName": "复制{type}记录的名称",
+    "copyValue": "复制{type}记录的值",
+    "purpose": {
+      "ownership": "证明您拥有该域名",
+      "traffic": "将流量发送到您的节点",
+      "certificate": "让节点能够续期证书"
+    },
+    "short": {
+      "ownership": "所有权",
+      "traffic": "流量",
+      "certificate": "证书"
+    },
+    "moved": {
+      "title": "{hostname}的记录已不存在",
+      "body": "节点的地址可能会停止响应，证书也无法续期。请在您的DNS服务商处重新添加以下记录。",
+      "loses": "如果流量记录不再指向此节点，DIMO会在数小时内停止向其发送您车辆的数据。如果仅缺少所有权记录，则会在14天后停止。再过一天，已连接的车辆将会断开，其所有者需要重新连接。",
+      "lost": "此主机名现在可能已属于他人，因此DIMO已停止向此节点发送您车辆的数据。一天后，已连接的车辆将会断开，其所有者需要重新连接。",
+      "lostFix": "此主机名仍属于您？请在您的DNS服务商处设置以下记录。所有权记录现在有了新的值，旧值不再有效。流量记录必须是CNAME本身，且不能使用代理：在Cloudflare上，请选择DNS only。",
+      "trafficTitle": "*.{hostname}不再指向此节点",
+      "trafficFix": "请在您的DNS服务商处重新设置以下流量记录。"
+    },
+    "elsewhere": {
+      "title": "{hostname}现在属于另一个节点",
+      "body": "其记录已不存在或已更改，因此DIMO已停止向此节点发送您车辆的数据。此后，另一个节点证明了对此主机名的所有权。只要该节点仍拥有此主机名，无论记录内容如何，此节点都无法将其收回。",
+      "fix": "请删除此节点，并使用其他名称和其他主机名创建新节点。然后将您的车辆连接到新节点。"
+    },
+    "intro": "请在您的DNS服务商处添加这些记录，任何服务商都可以。只需设置一次，但只要节点存在，就必须保留这些记录。新记录最多可能需要一小时才会生效。",
+    "stay": "如果TXT记录缺失，DIMO会在14天后停止向该节点发送您车辆的数据。如果流量记录指向其他地方，DIMO会在数小时内停止发送。",
+    "nameHint": "有些服务商会自动在名称后加上您的域名。如果您的服务商会这样做，请去掉名称末尾的域名，否则记录会落在域名重复的地址上，永远无法找到。",
+    "unlocks": "找到全部三条记录后即可进行连接。",
+    "deploys": "您的云账号已连接。找到全部三条记录后，部署会自动开始。",
+    "setupExpires": "设置若14天仍未完成，DIMO会将其移除，且该名称无法再次使用。",
+    "taken": {
+      "title": "{hostname}已属于另一个节点",
+      "body": "DIMO已找到您的记录。但另一个节点先证明了对此主机名的所有权，而一个主机名只能属于一个节点。更改记录无法解决此问题。",
+      "yours": "另一个节点是您的吗？请在<link>节点列表</link>中将其删除或从DIMO移除。之后此页面会自动继续。",
+      "other": "如果不是，请使用其他主机名：在下方取消此设置，然后创建新节点。新节点也需要新的名称。",
+      "help": "域名属于您，但您不了解另一个节点？请发送邮件至{email}。"
+    },
+    "message": {
+      "noTxt": "没有此名称的TXT记录。",
+      "noCname": "没有此名称的CNAME记录。",
+      "otherTxt": "TXT记录的值不同。",
+      "pointsAt": "它指向{target}。",
+      "proxied": "此名称返回的是IP地址，而不是CNAME。如果您的DNS在Cloudflare上，请关闭此记录的代理：选择DNS only。",
+      "addressesNoCname": "此名称返回的是IP地址，而不是CNAME。原因是A、ALIAS或ANAME记录，或者DNS提供商将CNAME记录扁平化。请使用普通的CNAME记录。",
+      "lookupFailed": "DIMO无法查询此记录，会自动重试。返回结果：",
+      "elsewhere": "此后，另一个节点证明了对此主机名的所有权，因此该记录无法将其收回。"
+    }
+  },
+  "runner": {
+    "what": "运行器是您云端账号中的一个小型DIMO程序。它负责设置您的节点并使其保持最新。"
+  },
+  "connect": {
+    "aws": {
+      "title": "连接您的AWS账号",
+      "body": "DIMO不会登录您的AWS账号。您需要在其中创建一个名为“运行器”的小型DIMO程序，由它设置您的节点并使其保持最新。",
+      "tokenNote": "该链接在24小时内有效，且只能用于一个账号：最先使用它的账号。请勿分享：他人可能会用它将自己的账号连接到您的节点。",
+      "open": "打开AWS控制台",
+      "stack": "AWS会以“堆栈”（stack）的形式创建运行器：堆栈是一组可以一起更新或删除的资源。此堆栈名为{stackName}。"
+    },
+    "gcp": {
+      "title": "连接您的Google Cloud项目",
+      "body": "DIMO不会登录您的项目。您需要运行一个脚本，在其中创建一个名为“运行器”的小型DIMO程序，由它设置您的节点并使其保持最新。",
+      "tokenNote": "下方的命令在24小时内有效，且只能在此节点的项目中使用。请勿分享。"
+    },
+    "gcpConsentLater": "您可以之后在节点页面允许删除和支持访问。",
+    "newLinkIntro": "您的设置链接未保存在此浏览器中，或已过期。",
+    "newLink": "获取新的设置链接",
+    "newLinkCancels": "这会使您已打开的设置链接失效。如果AWS或Google仍在处理该链接，请等待其完成。",
+    "recordsFirst": "之前存在的一条记录现在找不到了。请重新添加，并保留全部三条记录。如果您在此之前连接，部署会一直等到找到这些记录。",
+    "entered": "您为此节点输入的是{account}，DIMO不接受其他选项。如果输入有误，请在下方取消此设置，然后创建新节点。新节点也需要新的名称。",
+    "badLink": "此页面无法确认设置链接是否指向DIMO的设置，因此未显示。请发送邮件至{email}。",
+    "waiting": "正在等待运行器上报…",
+    "connected": "已连接",
+    "update": {
+      "title": "更新您的连接",
+      "awsRelease": "版本{name}需要您AWS账号中更新版本的DIMO运行器。您可以在AWS中更新，只需几分钟。应用之前，AWS会显示更改内容。",
+      "awsNext": "DIMO在此节点上的下一个任务需要您AWS账号中更新版本的DIMO运行器。您可以在AWS中更新，只需几分钟。应用之前，AWS会显示更改内容。",
+      "gcpRelease": "版本{name}需要您项目中更新版本的DIMO运行器。请再次运行设置脚本进行更新。",
+      "gcpNext": "DIMO在此节点上的下一个任务需要您项目中更新版本的DIMO运行器。请再次运行设置脚本进行更新。",
+      "keyAws": "DIMO更换了用于签署任务的密钥。请更新您AWS账号中的运行器，使其信任新密钥。",
+      "keyGcp": "DIMO更换了用于签署任务的密钥。请再次运行设置脚本，让您的运行器信任新密钥。"
+    },
+    "reconnect": {
+      "title": "重新连接您的运行器",
+      "lastSeen": "自{time}以来，DIMO未收到您账号中运行器的消息。",
+      "neverSeen": "DIMO尚未收到您账号中运行器的消息。",
+      "sameAccount": "请使用同一个{account}：DIMO只接受与此节点绑定的账号。",
+      "newLink": "获取新的连接链接",
+      "thenRetry": "运行器上报后，请使用下方的按钮重试。",
+      "which": "堆栈{stackName}是否仍在您的AWS账号中？",
+      "update": "是，更新它",
+      "create": "否，重新创建"
+    },
+    "can": {
+      "title": "DIMO能做什么、不能做什么",
+      "manage": "DIMO通过仅存在于您账号内的角色，创建、更新和删除此节点的各个部分。",
+      "boundary": "它创建的每个角色都有一个限制，AWS称之为“权限边界”。它会阻止读取不属于该节点的机密和数据。",
+      "boundaryGcp": "Google Cloud没有AWS那样的“权限边界”，因此项目本身就是边界：请勿在其中存放不属于该节点的内容。",
+      "noKeys": "DIMO不持有您账号的任何密钥，也无法登录。运行器会获取由DIMO签署的任务，并在运行前逐一检查。",
+      "consentAws": "在您通过堆栈的AllowDestroy设置在自己的账号中允许之前，DIMO无法删除该节点。",
+      "consentGcp": "在您通过为设置命令添加<code>-allow-destroy</code>在自己的项目中允许之前，DIMO无法删除该节点。",
+      "hostname": "您的两条CNAME记录指向DIMO的一个域名。控制该域名的人可以代替节点在其地址上应答，为这些地址取得证书，并接收发送到那里的内容。这不需要您云账号中的任何权限，移除运行器也无法阻止。删除这两条记录可以阻止，但节点也会停止工作。",
+      "removeAws": "您可以随时通过删除堆栈来终止DIMO的访问。此后，DIMO将无法再更新或修复该节点。",
+      "removeGcp": "您可以随时通过使用<code>-remove</code>运行设置命令来终止DIMO的访问。此后，DIMO将无法再更新或修复该节点。"
+    },
+    "cancel": {
+      "button": "取消设置",
+      "title": "要取消{id}的设置吗？",
+      "body": "DIMO会移除此设置，且该名称无法再次使用。如果您已在云端账号中创建了任何内容，请在那里将其删除。",
+      "keep": "保留设置"
+    },
+    "trouble": {
+      "title": "如果出现问题",
+      "aws": "如果AWS中的状态显示<b>ROLLBACK_COMPLETE</b>或<b>CREATE_FAILED</b>，则运行器未创建。请在AWS中删除该堆栈，然后再次打开同一链接。如果该链接已超过24小时，请在此获取新链接。",
+      "awsAgain": "如果AWS提示<b>DimoNodeBoundary</b>已存在，说明以前的设置在该账号中留下了此策略。如果它属于另一个DIMO节点，且该节点已不存在，请在IAM中删除名称以<b>DimoNodeBoundary-v</b>开头的策略，然后按上述同样的步骤操作。如果该节点仍然存在，请使用其他AWS账号：每个节点都需要自己专用的账号。只有当此策略属于此节点本身时，才保留它，并在AWS页面上将<b>BoundaryExists</b>设为<b>true</b>。",
+      "gcp": "如果脚本因错误停止，请再次运行同一命令。如果提示令牌已使用或已过期，请在此获取新的设置链接。"
+    }
+  },
+  "awsSteps": {
+    "open": "打开AWS控制台。如果AWS要求登录，请以管理员身份登录要运行此节点的账号。",
+    "openSame": "打开AWS控制台。如果AWS要求登录，请以管理员身份登录此节点所在的账号。",
+    "region": "查看AWS页面右上角的区域。它必须是<b>{region}</b>。",
+    "filledIn": "您会看到名为<b>Quick create stack</b>的页面。DIMO已填写完毕。请检查靠近顶部的模板地址，它必须以下列内容开头：",
+    "acknowledge": "在<b>Capabilities</b>下，勾选以<b>I acknowledge</b>开头的复选框。这样AWS才能创建运行器所需的角色。",
+    "create": "选择<b>Create stack</b>。",
+    "waitCreate": "等待状态变为<b>CREATE_COMPLETE</b>。这需要几分钟。",
+    "comeBack": "返回此页面。运行器上报后，页面会自动继续。之后的部署大约需要40分钟。",
+    "newTemplate": "您会看到更新堆栈的页面。DIMO已填好新版本。请检查模板地址，它必须以下方的内容开头。然后选择<b>Next</b>。",
+    "signingKey": "找到<b>JobSigningPublicKey</b>。如果其值与下方不同，请粘贴下方的值。其他内容保持不变，然后选择<b>Next</b>。",
+    "keepSettings": "保持设置不变，然后选择<b>Next</b>。",
+    "acknowledgeNext": "在<b>Capabilities</b>下，勾选以<b>I acknowledge</b>开头的复选框，然后选择<b>Next</b>。",
+    "submit": "选择<b>Submit</b>，然后等待状态变为<b>UPDATE_COMPLETE</b>。",
+    "comeBackUpdate": "返回此页面。运行器上报后，页面会自动继续。",
+    "openStack": "打开CloudFormation，即AWS中管理堆栈的服务。登录此节点所在的账号，然后选择堆栈<b>{stackName}</b>。",
+    "update": "依次选择<b>Update</b>和<b>Make a direct update</b>。然后依次选择<b>Use existing template</b>和<b>Next</b>。",
+    "set": "将<b>{name}</b>设为<b>{value}</b>。其他内容保持不变，然后选择<b>Next</b>。",
+    "setCopied": "将此值粘贴到<b>{name}</b>。其他内容保持不变，然后选择<b>Next</b>。",
+    "wrongTemplate": "如果以其他内容开头，请不要继续，并发送邮件至{email}。",
+    "adminArn": "DIMO会将<b>AdminPrincipalArn</b>留空。建议您填写自己的AWS角色或用户的ARN。如果其中已有内容，请不要继续。",
+    "scrollDown": "其他字段保持不变，向下滚动到底部。",
+    "adminArnWhy": "这是可以打开节点Kubernetes集群（运行其软件的系统）的AWS用户或角色。如果不填写，您将无法恢复备份，也无法脱离DIMO自行运行节点。",
+    "adminArnFind": "如需查找ARN，请在AWS控制台中打开IAM。选择<b>Users</b>或<b>Roles</b>，再选择您使用的那一个。ARN位于其页面顶部，以<code>arn:aws:iam::</code>开头。",
+    "nodeControl": "找到<b>NodeControlUrl</b>。它必须与下列内容完全一致：",
+    "wrongValue": "如果是其他内容，请不要继续，并发送邮件至{email}。"
+  },
+  "gcp": {
+    "openCloudShell": "在Cloud Shell中打开",
+    "signIn": "在终端中输入<code>gcloud auth login</code>并按Enter。如果询问是否继续，请回答<code>Y</code>。打开显示的链接，使用拥有该项目的Google账号登录，然后将获得的代码粘贴回终端。",
+    "consentSummary": "此命令：删除{destroy, select, allowed {已允许} other {不允许}}；DIMO支持访问{support, select, on {有效期至{date}} other {已关闭}}。命令中未包含的权限会被脚本关闭。",
+    "allowDestroy": "允许DIMO删除此节点",
+    "supportUntil": "允许DIMO支持人员查看节点，截止日期",
+    "clearSupport": "清除",
+    "open": "打开Cloud Shell，这是一个在浏览器中运行的终端。它会打开DIMO公开的设置文件。Google可能会要求您确认。",
+    "run": "复制此命令，粘贴到终端并按Enter：",
+    "confirm": "脚本会显示即将执行的操作。如果没有问题，请输入<code>y</code>并按Enter。",
+    "comeBack": "等待以<b>Connected</b>开头的行出现，然后返回此页面。运行器上报后，页面会自动继续。",
+    "noVersion": "运行器上报后，Cloud Shell的步骤会显示在这里。",
+    "confirmConnect": "脚本会显示即将执行的操作。<b>DIMO</b>旁边必须显示<code>{url}</code>。如果全部无误，请输入<code>y</code>并按Enter。",
+    "badCommand": "此页面无法确认这是DIMO用于此节点的设置命令，因此未显示。请发送邮件至{email}。",
+    "destroyAllowedNow": "您的运行器目前允许DIMO删除此节点。此命令会将其关闭。如需保留，请在此页面勾选“允许DIMO删除此节点”。"
+  },
+  "progress": {
+    "title": {
+      "deploying": "正在部署{id}",
+      "deleting": "正在删除{id}",
+      "updating": "正在更新{id}",
+      "checking": "正在检查{id}"
+    },
+    "counter": "第{index}步，共{total}步",
+    "queued": "等待开始",
+    "dnsBetween": "正在连接您节点的DNS。其余部署将在几分钟后开始。",
+    "recordsBetween": "正在等待您的DNS记录。找到全部记录后，其余部署会自动开始。",
+    "runnerQuietAws": "您的运行器已连接，但尚未领取部署任务。通常只需一分钟。请在AWS中查看堆栈{stackName}。如果显示<b>ROLLBACK_COMPLETE</b>或堆栈已不存在，请删除剩余部分，然后在同一账号中再次打开同一个设置链接。如果您已没有该链接，请留在此处：大约30分钟后，此页面会提供新的链接。",
+    "runnerQuietGcp": "您的运行器已连接，但尚未领取部署任务。通常只需一分钟。如果脚本因错误停止，请再次运行同一命令。如果您已没有该命令，请留在此处：大约30分钟后，此页面会提供新的命令。",
+    "waiting": "等待重试",
+    "waitingUpdate": "等待您更新连接",
+    "preparing": "正在为您的节点准备AWS账号",
+    "closingWait": "您无需再做任何操作。届时DIMO会关闭该账号。",
+    "exportUntil": "您的节点会继续提供API服务至{date}；请通过API导出您需要的数据。",
+    "log": "部署日志",
+    "deleteLog": "删除日志",
+    "viewRecords": "查看记录",
+    "hideRecords": "隐藏详情",
+    "keepChecking": "节点运行期间，我们会持续检查这些记录。",
+    "boundTo": "正在部署到{account}。",
+    "notYours": "不是您的账号？从DIMO移除",
+    "leave": {
+      "title": "您可以离开此页面",
+      "body": "部署会继续进行。如果某个步骤失败，这里会显示出错原因，您可以重试。",
+      "bodyDeleting": "删除会继续进行，此页面会显示进度。"
+    },
+    "unavailable": "无法加载进度。工作本身仍在继续，此页面会不断重试。",
+    "checking": "DIMO正在检查节点。这需要几分钟。",
+    "keepRunner": "完成之前，请不要断开您的运行器，否则工作会中途中断。",
+    "queuedPaused": "目前没有任何任务在运行。恢复运行器后才会开始。",
+    "unknown": "未能加载此节点上正在运行的任务，因此可能正在进行更新或检查。此页面会继续重试。",
+    "unknownKeep": "在此消息消失之前，请不要断开您的运行器。"
+  },
+  "failed": {
+    "title": {
+      "create": "创建失败",
+      "upgrade": "更新失败",
+      "verify": "检查失败",
+      "destroy": "删除失败"
+    },
+    "titleAt": {
+      "create": "创建失败，步骤：{step}",
+      "upgrade": "更新失败，步骤：{step}",
+      "verify": "检查失败，步骤：{step}",
+      "destroy": "删除失败，步骤：{step}"
+    },
+    "setupTitle": "设置失败",
+    "nodeTitle": "此节点需要关注",
+    "noDetail": "暂无详情。",
+    "retry": "重试",
+    "retryUpdate": "重试更新",
+    "checkAgain": "重新检查",
+    "deleteAgain": "重新删除",
+    "checkAgainDelete": "如果没有删除任何内容，检查通过后节点会恢复为运行中。",
+    "halted": "DIMO已停止此版本，正在调查原因。修复会将您的节点恢复到版本{name}。",
+    "repair": "修复节点",
+    "built": "到目前为止设置的内容仍保留在您的账号中，您的云服务商会向您收费。请重试，或删除节点。",
+    "runnerAway": "您的运行器上次上报是{time}。只有在它再次上报后，重试才会开始。请先在上方重新连接。",
+    "runnerNeverSeen": "您的运行器没有上报。只有在它上报后，重试才会开始。请先在上方重新连接。",
+    "help": "遇到困难？请将节点名称发送至{email}。",
+    "runsUnavailable": "无法加载出错原因。此页面会不断重试。",
+    "deleteStopped": "删除中途停止。请再次删除该节点以完成操作。",
+    "stateGone": "DIMO已无法删除此节点",
+    "byHand": "如何手动删除"
+  },
+  "stateMessage": {
+    "releaseHalted": "DIMO正在检查此节点所需的版本。部署会自动继续。",
+    "capacity": "正在等待AWS允许此账号使用更多服务器。DIMO会自动重试。",
+    "capacityGivenUp": "AWS未在72小时内允许此账号使用更多服务器。请稍后重试。",
+    "noBuilds": "AWS尚不允许此账号运行设置所需的CodeBuild构建。请向AWS申请提高CodeBuild并发构建配额，然后重试。",
+    "noAccount": "DIMO无法为此节点创建AWS账号。",
+    "closing": "AWS允许在{date}关闭此账号。",
+    "update": "DIMO需要更新版本的运行器才能继续。如果一小时后仍显示此消息，请发送邮件至{email}。",
+    "signingKey": "您的运行器拒绝了DIMO最近的任务，因为它信任的签名密钥与DIMO的不同。您是否更改过JobSigningPublicKey或-job-signing-key？如果是，请改回原值。如果没有，请发送邮件至{email}。",
+    "runnerGone": "您的运行器在开始部署之前停止上报。请重新连接，然后重试。",
+    "managedRunnerGone": "DIMO用于此节点的运行器在开始部署之前停止上报。请重试。",
+    "managedRunFailed": "DIMO为此节点运行的AWS账号中出现了问题。DIMO可以看到原因，您无需在AWS中进行任何操作。",
+    "hostnameTaken": "此主机名属于另一个节点。",
+    "nameServers": "{zone}的名称服务器尚未响应。请等待几分钟后重试。",
+    "creating": "DIMO正在为此节点创建AWS账号。",
+    "accountCapacity": "正在等待AWS允许DIMO开立新账号。DIMO会自动重试。",
+    "closureCapacity": "正在等待AWS允许DIMO关闭账号。DIMO会自动重试。",
+    "removing": "DIMO正在移除此节点。",
+    "noRunner": "DIMO无法在此节点的AWS账号中安装运行器。",
+    "removeFailed": "DIMO无法完全移除此节点。",
+    "closeFailed": "DIMO无法关闭此节点的AWS账号。",
+    "deleteCancelled": "删除已取消。请重试，DIMO会检查该节点。",
+    "deleteNotRun": "删除未执行，因此未删除任何内容。",
+    "deleteNotStarted": "您的运行器未及时开始删除，因此未删除任何内容。请重试。",
+    "cancelled": "此操作在执行前已取消。",
+    "notStarted": "运行器未在{minutes}分钟内开始。",
+    "noReport": "运行器停止报告，因此DIMO不知道结果如何。",
+    "overran": "未在{hours}小时内完成。",
+    "noReason": "操作失败，未提供原因。",
+    "diedAws": "您AWS账号中的运行在报告原因之前就已结束。如果再次这样结束，其日志可能会显示原因：在AWS控制台中打开{region}的CodeBuild，然后打开项目{project}。",
+    "diedGcp": "您Google Cloud项目中的运行在报告原因之前就已结束。如果再次这样结束，其日志可能会显示原因：在Google Cloud控制台中打开项目{project}的Cloud Run，然后打开{region}的作业{job}。"
+  },
+  "detail": {
+    "account": {
+      "aws": "AWS账号{accountId}",
+      "gcp": "Google Cloud项目{project}"
+    },
+    "overview": "概览",
+    "status": "状态",
+    "runsOn": "运行位置",
+    "region": "区域",
+    "release": "版本",
+    "lastHeartbeat": "上次心跳",
+    "certificate": "证书续期截止",
+    "certificateUntil": "证书有效期至",
+    "runsOnManaged": "DIMO云端",
+    "yours": {
+      "aws": "您的AWS账号{accountId}",
+      "awsUnbound": "您的AWS账号",
+      "gcp": "您的Google Cloud项目{project}"
+    },
+    "available": "版本{name}现已可用。",
+    "updateAfterConnection": "版本{name}现已可用。请先在上方更新您的连接。",
+    "update": "更新节点",
+    "addresses": "地址",
+    "service": "服务",
+    "address": "地址",
+    "copyAddress": "复制{address}",
+    "noAddresses": "节点运行后，其地址会显示在这里。",
+    "startsEmpty": "新节点没有数据。连接车辆后数据会陆续写入，应用即可从以下地址读取。",
+    "useYourNode": "使用您的节点",
+    "certificateRenews": "*.{hostname}的证书会自动续期。下次续期不晚于{date}。如有记录缺失，会在证书失效之前很早就显示在这里。",
+    "certificateLater": "*.{hostname}的证书会自动续期。如有记录缺失，会在证书失效之前很早就显示在这里。",
+    "managedUpdating": "DIMO正在更新此节点的运行器。您无需进行任何操作。",
+    "managedDisconnected": "DIMO上次收到此节点的消息是{time}。它在DIMO的账号中运行，因此您无需进行任何操作。",
+    "managedNeverHeard": "DIMO尚未收到此节点的消息。它在DIMO的账号中运行，因此您无需进行任何操作。"
+  },
+  "connectVehicles": {
+    "title": "连接车辆",
+    "fleet": "将此链接与dimocli配合使用，即可连接您的车辆。任何拥有此链接的人都可以向此节点发送数据，请谨慎共享。",
+    "drivers": "请将此链接发给您希望接入此节点的车辆的所有者。他们登录DIMO并同意后，数据就会开始传入。任何拥有此链接的人都可以这样做。",
+    "seeHow": "查看方法",
+    "fleetSeeHow": "要连接车队？查看方法",
+    "public": "每辆已连接的车辆都会在DIMO的公开目录中显示{hostname}，因此任何人都能看到哪些车辆使用此节点。断开连接后，该记录仍会保留在目录的历史中。",
+    "replace": "更换链接",
+    "replaceTitle": "要更换链接吗？",
+    "replaceBody": "旧链接将无法再用于新车辆。已连接的车辆不受影响。"
+  },
+  "updates": {
+    "title": "更新",
+    "channel": "更新渠道",
+    "window": "维护时段",
+    "applyHelp": "是否更改了堆栈或设置命令中的某项设置，例如RelayDids？请将其应用到节点。",
+    "apply": "应用设置",
+    "applied": "正在应用您的设置",
+    "saved": "已保存"
+  },
+  "channel": {
+    "regular": "常规",
+    "slow": "慢速",
+    "help": "常规渠道会在版本发布时立即收到更新，慢速渠道至少晚一天收到。",
+    "internal": "内部（DIMO测试节点）"
+  },
+  "maintenance": {
+    "day": "日期",
+    "start": "开始时间",
+    "length": "时长",
+    "daily": "每天",
+    "hours": "{count, plural, other {#小时}}",
+    "help": "DIMO仅在此时段内开始更新。您自己启动的更新会立即开始。时间为UTC。",
+    "save": "保存维护时段"
+  },
+  "notices": {
+    "title": "通知",
+    "saved": "通知现在将发送至{email}",
+    "save": "保存接收通知的邮箱"
+  },
+  "support": {
+    "title": "支持访问",
+    "managed": "当您请求帮助时，DIMO支持人员可以访问托管节点。",
+    "intro": "DIMO对您的节点没有长期访问权限。如需DIMO支持人员查看，请授予只读访问权限，并选择截止时间。该权限无法读取机密，也无法读取您的车辆发送的数据，但可以读取节点程序的日志，其中可能包含可识别车辆的信息。AWS会记录支持人员的操作。Google Cloud仅在您启用数据访问审计日志（Data Access）后才会记录读取操作。",
+    "gcpScope": "在Google Cloud上，支持人员会获得DIMO专用的只读角色，有效至您选择的时间：可查看集群、日志和项目设置，但不包括运行器的任务。",
+    "until": "允许访问，截至当日结束（UTC）",
+    "awsEnd": "如需提前结束，请执行相同步骤，并将SupportAccessUntil留空。",
+    "grant": "授予支持访问权限",
+    "end": "结束支持访问",
+    "gcpRun": "在您的项目中运行以下命令即可生效：",
+    "gcpKeepsConsent": "脚本只会设置您指定的权限。对于删除权限，此命令采用您在此页面上的选择。"
+  },
+  "cloudAccess": {
+    "title": "云端访问",
+    "connection": "运行器",
+    "connected": "已连接",
+    "lastSeen": "上次在线：{time}",
+    "disconnected": "已断开",
+    "notConnected": "未连接",
+    "disconnectAws": "运行器是您云端账号中的一个小型DIMO程序。它负责设置您的节点并使其保持最新。如需终止DIMO的访问，请在AWS中删除堆栈{stackName}。节点会继续运行，但DIMO将无法再更新或修复它，这里会显示为已断开。",
+    "disconnectGcp": "运行器是您云端账号中的一个小型DIMO程序。它负责设置您的节点并使其保持最新。如需终止DIMO的访问，请按以下步骤操作。节点会继续运行，但DIMO将无法再更新或修复它，这里会显示为已断开。",
+    "leave": "如需彻底离开DIMO，请将节点从DIMO移除。节点会停止工作。在您删除服务器之前，它们会保留在您的账号中，您仍需为其付费。"
+  },
+  "delete": {
+    "button": "删除节点",
+    "title": "要删除{id}吗？",
+    "managed": "删除后，您的节点会继续提供30天的API服务；请通过API导出您需要的数据。之后，DIMO会删除该节点及其所有数据，并关闭其所在的AWS账号。此操作无法撤销。",
+    "section": "删除节点",
+    "started": "删除已开始。",
+    "byoAws": "此操作会从您的AWS账号中删除该节点及其所有数据，且无法撤销。",
+    "byoGcp": "此操作会从您的Google Cloud项目中删除该节点及其所有数据，且无法撤销。",
+    "resumeFirst": "请先恢复您的运行器。DIMO通过您账号中的运行器删除节点，而它目前已暂停。恢复方法请见此页面顶部的提示。",
+    "reconnectFirst": "请先重新连接您的运行器。DIMO通过您账号中的运行器删除节点，而它上次上报是{time}。",
+    "reconnectFirstNever": "请先重新连接您的运行器。DIMO通过您账号中的运行器删除节点，而它目前没有上报。",
+    "reconnectAbove": "重新连接的方法请见此页面顶部。",
+    "reconnectLater": "如果您移除了堆栈或使用-remove运行了脚本，节点显示为已断开后，此页面会提供新的连接。",
+    "refusedTitle": "您的账号拒绝了删除",
+    "refusedBody": "AllowDestroy已关闭，因此未移除任何内容。请按下方说明将其开启，然后再次按“删除节点”。",
+    "allowFirstAws": "您需要先在AWS中允许此操作。在此之前，您的账号会拒绝，不会删除任何内容。",
+    "allowFirstGcp": "您需要先在Google Cloud中允许此操作。请勾选复选框并运行命令。在此之前，您的项目会拒绝，不会删除任何内容。",
+    "allowed": "您的账号已允许DIMO删除此节点。",
+    "thenDelete": "等待一分钟，然后返回此处并选择<b>删除节点</b>。",
+    "showUpdate": "查看步骤",
+    "updateSoon": "几分钟后，步骤会显示在此页面顶部。",
+    "notStarted": "删除未开始"
+  },
+  "retire": {
+    "button": "从DIMO移除",
+    "title": "要从DIMO移除{id}吗？",
+    "warningAws": "您的节点将停止工作：{hostname}下的地址不再响应。其服务器仍保留在您的AWS账号中，AWS会继续向您收费。如需同时删除服务器和数据，请改用“删除节点”。此操作无法撤销。",
+    "warningGcp": "您的节点将停止工作：{hostname}下的地址不再响应。其服务器仍保留在您的Google Cloud项目中，Google会继续向您收费。如需同时删除服务器和数据，请改用“删除节点”。此操作无法撤销。",
+    "warningByHand": "您的节点将停止工作：{hostname}下的地址不再响应。之后请在您的云账号中手动删除其服务器和数据；在此之前，您仍需为其付费。此操作无法撤销。",
+    "warningUnfinished": "DIMO会移除此节点，且其名称无法再次使用。部署到目前为止创建的内容仍保留在您的云端账号中，在删除之前，您仍需为其付费。此操作无法撤销。"
+  },
+  "paused": {
+    "title": "账号所有者已暂停运行器",
+    "body": "暂停期间，DIMO无法设置、更新、修复或删除此节点。如需恢复：",
+    "openCloudFormation": "打开CloudFormation",
+    "why": "暂停运行器是为了让您自行运行DIMO的命令行工具nodectl。完成后请恢复。",
+    "stopTitle": "不是您要求删除的？",
+    "stopBody": "那么可能有其他人登录了您的DIMO账号。删除将在几分钟内开始。在此之前，您可以在自己的云账号中暂停运行器来阻止删除；DIMO无法替您操作。",
+    "stopThen": "然后发送邮件至{email}。已经开始的删除会继续进行，即使运行器已暂停。"
+  },
+  "retired": {
+    "managedTitle": "此节点已删除",
+    "byoTitle": "此节点已不在DIMO上",
+    "managed": "DIMO已移除该节点及其数据，并关闭了其所在的AWS账号。该名称无法再次使用。",
+    "byo": "其地址不再响应，且该名称无法再次使用。",
+    "unfinished": "其设置从未完成，因此没有创建节点。该名称无法再次使用。",
+    "deletedAws": "如果您已将其删除，您的AWS账号中只剩下它的连接和少量内容：运行器的堆栈及其角色、策略DimoNodeBoundary，以及保存节点状态的存储桶和密钥。您的DNS记录也仍然存在。请一并删除。",
+    "deletedGcp": "如果您已将其删除，您的Google Cloud项目中只剩下它的连接和少量内容：运行器及其服务账号和角色，以及保存节点状态的存储桶和密钥。您的DNS记录也仍然存在。请一并删除。",
+    "deletedDocs": "操作方法",
+    "leftoversAws": "您是否未先删除就将其移除？如果是，其服务器、数据库、存储和运行器仍在您的AWS账号中，AWS仍会向您收费。请在AWS中将其删除。",
+    "leftoversGcp": "您是否未先删除就将其移除？如果是，其服务器、数据库、存储和运行器仍在您的Google Cloud项目中，Google仍会向您收费。请在Google Cloud中将其删除。",
+    "removeRunner": "以下步骤可移除运行器：",
+    "docs": "如何删除剩余内容"
+  },
+  "state": {
+    "pending-records": "等待DNS记录",
+    "pending-connect": "等待连接您的云平台",
+    "deploying": "部署中",
+    "running": "运行中",
+    "needs-connection-update": "需要更新连接",
+    "disconnected": "已断开",
+    "failed": "失败",
+    "destroying": "删除中",
+    "retired": "已停用"
+  },
+  "managedState": {
+    "pending-connect": "准备中",
+    "needs-connection-update": "更新中"
+  },
+  "hostnameState": {
+    "pending": "等待中",
+    "active": "有效",
+    "moved": "记录已丢失",
+    "retired": "已停用"
+  },
+  "recordStatus": {
+    "found": "已找到",
+    "missing": "尚未找到",
+    "mismatch": "值不正确"
+  },
+  "services": {
+    "dq": "查询API",
+    "din": "设备数据接入",
+    "dauth": "登录",
+    "vt": "车辆触发条件",
+    "storage-node": "节点信息"
+  },
+  "steps": {
+    "kube-cluster": "创建Kubernetes集群",
+    "cloud-dependencies": "设置云资源",
+    "operators": "安装Operator",
+    "infra": "安装共享服务",
+    "certificates": "签发证书",
+    "apps": "部署节点服务",
+    "verify": "检查节点",
+    "smoke": "运行冒烟测试",
+    "snapshot": "创建存储卷快照",
+    "refresh": "读取当前状态",
+    "apply": "应用更新",
+    "destroy": "删除资源"
+  },
+  "regions": {
+    "us-east-1": "弗吉尼亚北部",
+    "us-east-2": "俄亥俄",
+    "us-west-2": "俄勒冈",
+    "eu-central-1": "法兰克福",
+    "eu-west-1": "爱尔兰",
+    "us-central1": "艾奥瓦",
+    "us-east1": "南卡罗来纳",
+    "us-east4": "弗吉尼亚北部",
+    "europe-west1": "比利时",
+    "europe-west3": "法兰克福"
+  },
+  "validation": {
+    "nodeId": {
+      "required": "请输入名称。",
+      "format": "请使用3到20个小写字母、数字和连字符。以字母开头，且不能以连字符结尾。"
+    },
+    "hostname": {
+      "required": "请输入主机名。",
+      "format": "此主机名无效。",
+      "tooShallow": "请使用子域名，例如nodes.example.com，而不是域名本身。",
+      "reserved": "此域名属于DIMO。请使用您自己的域名。",
+      "taken": "另一个节点已在使用此主机名。请选择其他主机名，或先删除该节点。如果域名属于您，但您不了解该节点，请发送邮件至{email}。"
+    },
+    "gcpProject": {
+      "required": "请输入项目ID。",
+      "format": "此Google Cloud项目ID无效。请使用ID，而不是项目名称或编号。"
+    },
+    "awsAccountId": {
+      "format": "AWS账号ID为12位数字，不含短横线或空格。"
+    },
+    "notifyEmail": {
+      "required": "请输入邮箱地址。",
+      "format": "此邮箱地址无效。",
+      "plain": "请使用@之前仅包含字母、数字和 . _ % + - 的地址。"
+    },
+    "refused": "DIMO未接受此值。请检查后重试。",
+    "region": "DIMO目前不提供此区域。请选择其他区域。"
+  },
+  "errors": {
+    "signIn": "您的会话已结束。请重新登录。",
+    "notAllowed": "您的账号尚不能部署节点。",
+    "notFound": "未找到节点。",
+    "invalid": "请检查突出显示的字段。",
+    "idTaken": "该名称已被使用或保留。请换一个。",
+    "limitReached": "您的账号已达到节点数量上限。请删除不再需要的节点，或发送邮件至{email}申请提高上限。",
+    "rateLimited": "请一分钟后重试。",
+    "unavailable": "节点服务暂时不可用。",
+    "generic": "出了点问题。请重试。",
+    "destroyConsent": "您的账号不允许删除此节点。请按下方说明开启AllowDestroy，然后重试。未移除任何内容。",
+    "reconnectFirst": "您的运行器在过去10分钟内没有上报。请重新连接后重试。",
+    "runnerPaused": "您的账号已暂停运行器。请恢复后重试。未移除任何内容。",
+    "busy": "此节点上有其他任务正在排队或运行。请在其完成后重试。",
+    "cantRemove": "目前无法移除此节点。请刷新页面查看其当前状态。",
+    "noConnectNeeded": "此节点目前不需要新的连接。",
+    "recordsDone": "设置已通过DNS检查阶段。",
+    "inProgress": "已在进行中。",
+    "load": "无法加载您的节点。",
+    "stale": "无法刷新，正在显示{time}的数据。",
+    "save": "您的更改未保存。请重试。",
+    "idYours": "您已有同名节点。请从节点列表中打开它，或换一个名称。",
+    "resumeFirst": "您的账号已暂停运行器。请恢复后重试。",
+    "deleteFirst": "此节点的删除中途停止。请再次删除该节点以完成操作。",
+    "deleteLimit": "删除、移除和取消设置的次数已超过DIMO每小时的上限。未做任何更改。请一小时后重试。",
+    "changeLimit": "过去一小时内对此节点的更改过多。请一小时后重试。",
+    "hourLimit": "次数已超过DIMO每小时的上限。未做任何更改。请一小时后重试。",
+    "releaseHalted": "DIMO刚刚停止了此版本。请重试。",
+    "newerRelease": "此节点已运行过更新的版本，因此无法使用此版本。",
+    "beingRemoved": "此节点正在移除。",
+    "managedUnavailable": "尚无法在DIMO的云端创建节点。",
+    "refused": "DIMO未接受此内容。请检查您填写的内容后重试。",
+    "monthlyLimit": "在{date}之前，DIMO无法在其云端为您创建新节点。删除节点也无法改变这一点。如需提前创建，请发送邮件至{email}。",
+    "managedLimit": "DIMO目前无法在其云端为您创建新节点。已删除的节点在其AWS账号关闭之前仍会计入数量，而关闭需要30天以上。如需提前创建，请发送邮件至{email}。",
+    "offline": "您已离线，因此未发送任何内容。请在联网后重试。",
+    "updateFirst": "DIMO更换了用于签署任务的密钥，而您的运行器尚未信任新密钥，因此不会接受删除任务。未删除任何内容。请先更新连接，然后再次删除节点。"
+  },
+  "refusal": {
+    "destroyNotAllowed": "您的账号拒绝了删除：AllowDestroy已关闭，因此未移除任何内容。",
+    "releaseFloor": "您的运行器拒绝了比当前运行版本更旧的版本。",
+    "badSignature": "您的运行器拒绝了该任务：其签名未通过验证。DIMO已收到通知。",
+    "badImage": "您的运行器拒绝了该任务：软件镜像未经DIMO签署。",
+    "expired": "任务在您的运行器获取之前已过期。",
+    "badJob": "您的运行器拒绝了格式错误的任务。DIMO已收到通知。",
+    "foreignLock": "另一个nodectl运行持有此节点的锁，因此未做任何更改。如果您正在运行nodectl，请等待其完成。如果没有任何运行，则是中断的运行遗留了锁：请按<link>自行运行nodectl</link>中的说明将其删除，然后重试。",
+    "unknown": "您账号中的运行器拒绝了该任务（{code}）。"
+  }
+}

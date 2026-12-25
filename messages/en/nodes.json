@@ -1,0 +1,665 @@
+{
+  "metadata": {
+    "listTitle": "Nodes | {appName}",
+    "newTitle": "New node | {appName}"
+  },
+  "unavailable": {
+    "title": "Nodes are not available yet",
+    "description": "Running your own DIMO node isn't open to your account yet.",
+    "createTitle": "Your account can't deploy new nodes",
+    "createDescription": "You can still see, update and delete the nodes you have.",
+    "backToNodes": "Back to nodes"
+  },
+  "list": {
+    "title": "Nodes",
+    "intro": "Run your own DIMO node, on DIMO's cloud or in yours.",
+    "deploy": "Deploy a node",
+    "createNotAllowed": "Your account can't deploy new nodes. You can still manage the ones you have.",
+    "recordsGone": "Records gone",
+    "columns": {
+      "node": "Node",
+      "runsOn": "Runs on",
+      "address": "Address",
+      "status": "Status",
+      "release": "Release"
+    },
+    "runsOn": {
+      "byo": "Your {cloud} account, {region}",
+      "managed": "DIMO cloud, {region}"
+    },
+    "empty": {
+      "title": "No nodes yet",
+      "body": "A node takes in data from your vehicles, stores it and answers your apps' queries."
+    },
+    "deletedOn": "Will be deleted {date}"
+  },
+  "choose": {
+    "title": "Where should your node run?",
+    "intro": "Both run the same software and get the same updates.",
+    "managed": {
+      "title": "On DIMO's cloud",
+      "body": "Pick a region. DIMO sets it up and runs it in an AWS account of its own. Addresses on DIMO's node domain."
+    },
+    "byo": {
+      "title": "In your cloud, on your domain",
+      "body": "Your AWS account or Google Cloud project, at a hostname you choose. You add three DNS records."
+    },
+    "managedLater": "Coming soon"
+  },
+  "managed": {
+    "cloud": "Cloud",
+    "gcpLater": "Google Cloud is coming later.",
+    "addresses": "Addresses",
+    "addressesLive": "They go live when the deploy finishes.",
+    "addressesLater": "Your node's addresses show here once it's created.",
+    "duration": "Takes about 40 minutes, and you can leave this page while it runs."
+  },
+  "byo": {
+    "cloud": "Cloud",
+    "beforeYouStart": "Before you start",
+    "awsAccount": "AWS account ID (optional)",
+    "awsAccountHelp": "The 12-digit number of your AWS account. If you enter it, only that account can connect this node. Enter it if someone else does the AWS part for you.",
+    "gcpProject": "Project ID",
+    "gcpProjectHelp": "The ID of the Google Cloud project for this node. Google Cloud shows it next to the project's name.",
+    "hostname": "Hostname",
+    "hostnameHelp": "A subdomain you control. Services answer at dq.{hostname}, din.{hostname} and so on.",
+    "hostnameDedicated": "Use a subdomain that nothing else uses. The hostname, region and node name can't be changed later. While the node exists, you can't get certificates of your own for this subdomain through DNS.",
+    "sets": {
+      "aws": "DIMO sets up servers, a database and storage in your AWS account. AWS charges you for them.",
+      "gcp": "DIMO sets up servers, a database and storage in your Google Cloud project. Google charges you for them."
+    },
+    "separate": {
+      "aws": "Use a separate AWS account with nothing else in it. DIMO's software can create and delete things there, so your other systems stay safe.",
+      "gcp": "Use a separate project with nothing else in it. DIMO's software can create and delete things there, so your other systems stay safe."
+    },
+    "limits": {
+      "aws": "AWS limits what a new account can run. Your node needs a limit of at least 32 vCPUs and one CodeBuild build at a time. Here is how to check, and how to ask AWS for more:",
+      "gcp": "Your node starts with 3 servers of the type e2-highmem-2, and uses 3 to 10 in all. What to have ready:"
+    },
+    "duration": "Once your account is connected, the deploy takes about 40 minutes. You can leave the page while it runs."
+  },
+  "form": {
+    "nodeId": "Node name",
+    "nodeIdHelp": "Lowercase letters, numbers and hyphens. It becomes part of every address.",
+    "region": "Region",
+    "regionOption": "{id} ({place})",
+    "notifyEmail": "Email for node notices",
+    "notifyEmailHelp": "DIMO writes here when your node needs you: an expiring certificate, a lost connection, a finished delete, or a security advisory.",
+    "deployNode": "Deploy node"
+  },
+  "create": {
+    "checking": "DIMO is taking longer than usual. Checking whether {id} was created. Keep this page open.",
+    "notCreated": "{id} was not created. Try again.",
+    "unknown": "DIMO isn't answering, so we can't tell whether {id} was created. Try again in a few minutes. This page looks for {id} first, so you won't get two nodes."
+  },
+  "wizard": {
+    "newNode": "New node",
+    "where": "Where it runs",
+    "nameRegion": "Name and region",
+    "cloudHostname": "Your cloud and hostname",
+    "records": "DNS records",
+    "connect": "Connect your cloud",
+    "deploy": "Deploy"
+  },
+  "records": {
+    "title": "DNS records for {hostname}",
+    "checked": "Checked {time}",
+    "notChecked": "Not checked yet",
+    "checkNow": "Check now",
+    "columns": {
+      "record": "Record",
+      "type": "Type",
+      "name": "Name",
+      "value": "Value",
+      "status": "Status"
+    },
+    "copyName": "Copy the name of the {type} record",
+    "copyValue": "Copy the value of the {type} record",
+    "purpose": {
+      "ownership": "Proves you own the domain",
+      "traffic": "Sends traffic to your node",
+      "certificate": "Lets the node renew its certificate"
+    },
+    "short": {
+      "ownership": "Ownership",
+      "traffic": "Traffic",
+      "certificate": "Certificate"
+    },
+    "moved": {
+      "title": "The records for {hostname} are gone",
+      "body": "The node's addresses may stop answering, and its certificate can't renew. Add the records below back at your DNS provider.",
+      "loses": "If the traffic record no longer leads to this node, DIMO stops sending it your vehicles' data within hours. If only the ownership record is gone, that happens after 14 days. A day later, the connected vehicles are lost, and their owners have to connect them again.",
+      "lost": "DIMO has stopped sending your vehicles' data to this node, because its hostname may belong to somebody else by now. A day later, the connected vehicles are lost, and their owners have to connect them again.",
+      "lostFix": "Still yours? Then set the records below at your DNS provider. The ownership record has a new value now, and the old one no longer counts. The traffic record must be the CNAME itself, with no proxy: on Cloudflare, choose DNS only.",
+      "trafficTitle": "*.{hostname} no longer leads to this node",
+      "trafficFix": "Set the traffic record below back at your DNS provider."
+    },
+    "elsewhere": {
+      "title": "{hostname} belongs to another node now",
+      "body": "Its records were gone or had changed, so DIMO stopped sending your vehicles' data to this node. Another node has proved the hostname since. While that node has it, this one can't get it back, whatever its records say.",
+      "fix": "Delete this node, and create a new one with another name and another hostname. Then connect your vehicles to the new node."
+    },
+    "intro": "Add these at your DNS provider, any provider works. You set them once, and they have to stay in place as long as the node exists. New records can take up to an hour to show up.",
+    "stay": "If the TXT record goes missing, DIMO stops sending your vehicles' data to the node after 14 days. If the traffic record leads anywhere else, DIMO stops within hours.",
+    "nameHint": "Some providers add your domain to the name by themselves. If yours does, leave your domain off the end of the name, or the record ends up at a doubled address and is never found.",
+    "unlocks": "Connect unlocks once all three records are found.",
+    "deploys": "Your cloud account is connected. The deploy starts by itself once all three records are found.",
+    "setupExpires": "DIMO removes a setup left unfinished for 14 days, and its name can't be used again.",
+    "taken": {
+      "title": "{hostname} already belongs to another node",
+      "body": "DIMO found your records. But another node proved this hostname first, and a hostname can belong to only one node. Changing the records doesn't help.",
+      "yours": "Is the other node yours? Delete it, or remove it from DIMO, in <link>your list of nodes</link>. This page then goes on by itself.",
+      "other": "If it isn't, use another hostname: cancel this setup below and create a new node. It needs a new name too.",
+      "help": "Is the domain yours, and you don't know the other node? Email {email}."
+    },
+    "message": {
+      "noTxt": "There is no TXT record with this name.",
+      "noCname": "There is no CNAME record with this name.",
+      "otherTxt": "The TXT record has another value.",
+      "pointsAt": "It points at {target}.",
+      "proxied": "This name answers with IP addresses, not with a CNAME. If your DNS is on Cloudflare, turn the proxy off for this record: choose DNS only.",
+      "addressesNoCname": "This name answers with IP addresses in place of the CNAME. That is an A, ALIAS or ANAME record, or a DNS provider that flattens CNAME records. Use a plain CNAME record.",
+      "lookupFailed": "DIMO couldn't look this record up. It tries again by itself. The answer was:",
+      "elsewhere": "Another node has proved this hostname since, so this record doesn't bring it back."
+    }
+  },
+  "runner": {
+    "what": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date."
+  },
+  "connect": {
+    "aws": {
+      "title": "Connect your AWS account",
+      "body": "DIMO never signs in to your AWS account. Instead, you create a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
+      "tokenNote": "The link works for 24 hours, and for one account only: the first that uses it. Keep it to yourself: someone else could use it to connect their own account to your node.",
+      "open": "Open AWS console",
+      "stack": "AWS creates the runner as a stack: a group of things that you can update or delete together. This stack is named {stackName}."
+    },
+    "gcp": {
+      "title": "Connect your Google Cloud project",
+      "body": "DIMO never signs in to your project. Instead, you run a script that creates a small DIMO program there, called the runner. It sets up your node and keeps it up to date.",
+      "tokenNote": "The command below works for 24 hours, and only in this node's project. Keep it to yourself."
+    },
+    "gcpConsentLater": "You can allow deleting and support access later, from the node page.",
+    "newLinkIntro": "Your setup link isn't stored in this browser, or it has expired.",
+    "newLink": "Get a new setup link",
+    "newLinkCancels": "This cancels any setup link you already opened. If AWS or Google is still working on that one, wait for it to finish instead.",
+    "recordsFirst": "A record that was there before isn't found any more. Put it back, and leave all three in place. If you connect before that, the deploy waits until they are found.",
+    "entered": "You entered {account} for this node, and DIMO accepts no other. If that is wrong, cancel this setup below and create a new node. It needs a new name too.",
+    "badLink": "This page can't confirm that the setup link leads to DIMO's setup, so it isn't shown. Email {email}.",
+    "waiting": "Waiting for the runner to check in…",
+    "connected": "Connected",
+    "update": {
+      "title": "Update your connection",
+      "awsRelease": "Release {name} needs a newer DIMO runner in your AWS account. You update it in AWS, which takes a few minutes. AWS shows you what changes before you apply it.",
+      "awsNext": "DIMO's next job on this node needs a newer DIMO runner in your AWS account. You update it in AWS, which takes a few minutes. AWS shows you what changes before you apply it.",
+      "gcpRelease": "Release {name} needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
+      "gcpNext": "DIMO's next job on this node needs a newer version of the DIMO runner in your project. Run the setup script again to update it.",
+      "keyAws": "DIMO changed the key it signs its jobs with. Update the runner in your AWS account so that it trusts the new one.",
+      "keyGcp": "DIMO changed the key that signs its jobs. Run the setup script again so your runner trusts the new one."
+    },
+    "reconnect": {
+      "title": "Reconnect your runner",
+      "lastSeen": "DIMO hasn't heard from the runner in your account since {time}.",
+      "neverSeen": "DIMO hasn't heard from the runner in your account.",
+      "sameAccount": "Use the same {account}: DIMO accepts only the account this node is bound to.",
+      "newLink": "Get a new connection link",
+      "thenRetry": "Once your runner checks in, use the button below to try again.",
+      "which": "Is the stack {stackName} still in your AWS account?",
+      "update": "Yes, update it",
+      "create": "No, create it again"
+    },
+    "can": {
+      "title": "What DIMO can and can't do",
+      "manage": "DIMO creates, updates and deletes this node's parts through a role that exists only inside your account.",
+      "boundary": "Every role it creates has a limit, which AWS calls a permission boundary. It blocks reading secrets and data that don't belong to the node.",
+      "boundaryGcp": "Google Cloud has no permission boundaries like those of AWS, so the project is the limit: keep nothing in it that doesn't belong to the node.",
+      "noKeys": "DIMO has no keys to your account and can't sign in to it. The runner fetches jobs that DIMO has signed, and checks each one before it runs.",
+      "consentAws": "DIMO can't delete the node until you allow it in your own account, with the stack's AllowDestroy setting.",
+      "consentGcp": "DIMO can't delete the node until you allow it in your own project, by adding <code>-allow-destroy</code> to the setup command.",
+      "hostname": "Your two CNAME records lead into a domain of DIMO's. Whoever controls that domain could answer at your node's addresses instead of the node, get a certificate for them, and receive what is sent there. That takes nothing in your cloud account, and removing the runner doesn't end it. Deleting the two records does, and stops the node.",
+      "removeAws": "You can end DIMO's access at any time by deleting the stack. DIMO can then no longer update or repair the node.",
+      "removeGcp": "You can end DIMO's access at any time by running the setup command with <code>-remove</code>. DIMO can then no longer update or repair the node."
+    },
+    "cancel": {
+      "button": "Cancel setup",
+      "title": "Cancel the setup of {id}?",
+      "body": "DIMO removes this setup, and the name can't be used again. If you already created anything in your cloud account, delete it there.",
+      "keep": "Keep setup"
+    },
+    "trouble": {
+      "title": "If something goes wrong",
+      "aws": "If the status in AWS says <b>ROLLBACK_COMPLETE</b> or <b>CREATE_FAILED</b>, the runner was not created. Delete the stack in AWS, then open the same link again. If the link is over 24 hours old, get a new one here.",
+      "awsAgain": "If AWS says that <b>DimoNodeBoundary</b> already exists, an earlier setup left that policy in this account. If it was another DIMO node's and that node is gone, delete the policies whose names start with <b>DimoNodeBoundary-v</b> in IAM, then do the same as above. If that node still exists, use another AWS account: each node needs one of its own. Only if the policy was this same node's, keep it and set <b>BoundaryExists</b> to <b>true</b> on AWS's page.",
+      "gcp": "If the script stops with an error, run the same command again. If it says that the token was used or has expired, get a new setup link here."
+    }
+  },
+  "awsSteps": {
+    "open": "Open the AWS console. If AWS asks, sign in to the account this node should run in, as an administrator.",
+    "openSame": "Open the AWS console. If AWS asks, sign in to the account this node runs in, as an administrator.",
+    "region": "Check the region at the top right of the AWS page. It must be <b>{region}</b>.",
+    "filledIn": "You see a page named <b>Quick create stack</b>. DIMO has filled it in. Check the template address near the top. It must start with:",
+    "acknowledge": "Under <b>Capabilities</b>, tick the box that starts with <b>I acknowledge</b>. It lets AWS create the roles that the runner works with.",
+    "create": "Choose <b>Create stack</b>.",
+    "waitCreate": "Wait until the status says <b>CREATE_COMPLETE</b>. This takes a few minutes.",
+    "comeBack": "Come back to this page. It moves on by itself when the runner checks in. The deploy then takes about 40 minutes.",
+    "newTemplate": "You see the page that updates the stack. DIMO has filled in the new version. Check the template address. It must start with the text below. Then choose <b>Next</b>.",
+    "signingKey": "Find <b>JobSigningPublicKey</b>. If its value differs from the one below, paste this one in. Leave everything else as it is and choose <b>Next</b>.",
+    "keepSettings": "Leave the settings as they are and choose <b>Next</b>.",
+    "acknowledgeNext": "Under <b>Capabilities</b>, tick the box that starts with <b>I acknowledge</b>, and choose <b>Next</b>.",
+    "submit": "Choose <b>Submit</b>, and wait until the status says <b>UPDATE_COMPLETE</b>.",
+    "comeBackUpdate": "Come back to this page. It moves on by itself when the runner checks in.",
+    "openStack": "Open CloudFormation, the part of AWS that manages stacks. Sign in to the account this node runs in, and choose the stack <b>{stackName}</b>.",
+    "update": "Choose <b>Update</b>, then <b>Make a direct update</b>. Choose <b>Use existing template</b>, then <b>Next</b>.",
+    "set": "Set <b>{name}</b> to <b>{value}</b>. Leave everything else as it is and choose <b>Next</b>.",
+    "setCopied": "Paste this value into <b>{name}</b>. Leave everything else as it is and choose <b>Next</b>.",
+    "wrongTemplate": "If it starts with anything else, don't go on. Email {email}.",
+    "adminArn": "DIMO leaves <b>AdminPrincipalArn</b> empty. We recommend that you enter the ARN of an AWS role or user of your own. If something is already there, don't go on.",
+    "scrollDown": "Leave every other field as it is, and scroll down to the end.",
+    "adminArnWhy": "This is the AWS user or role that can open the node's Kubernetes cluster, the system that runs its software. Without it, you can't restore a backup or run the node without DIMO.",
+    "adminArnFind": "To find the ARN, open IAM in the AWS console. Choose <b>Users</b> or <b>Roles</b>, then the one you use. The ARN is at the top of its page and starts with <code>arn:aws:iam::</code>.",
+    "nodeControl": "Find <b>NodeControlUrl</b>. It must be exactly:",
+    "wrongValue": "If it is anything else, don't go on. Email {email}."
+  },
+  "gcp": {
+    "openCloudShell": "Open in Cloud Shell",
+    "signIn": "In the terminal, type <code>gcloud auth login</code> and press Enter. Answer <code>Y</code> if it asks whether to continue. Open the link it shows, sign in with the Google account that owns the project, and paste the code you get back into the terminal.",
+    "consentSummary": "This command: delete {destroy, select, allowed {allowed} other {not allowed}}; DIMO support access {support, select, on {until {date}} other {off}}. The script turns off either permission the command leaves out.",
+    "allowDestroy": "Allow DIMO to delete this node",
+    "supportUntil": "Let DIMO support look at the node until",
+    "clearSupport": "Clear",
+    "open": "Open Cloud Shell, a terminal that runs in your browser. It opens DIMO's public setup files. Google may ask you to confirm that.",
+    "run": "Copy this command, paste it into the terminal and press Enter:",
+    "confirm": "The script shows what it is about to do. If that looks right, type <code>y</code> and press Enter.",
+    "comeBack": "Wait for the line that starts with <b>Connected</b>. Then come back to this page. It moves on by itself when the runner checks in.",
+    "noVersion": "The steps for Cloud Shell show here once your runner has checked in.",
+    "confirmConnect": "The script shows what it is about to do. Next to <b>DIMO</b> it must say <code>{url}</code>. If all of it looks right, type <code>y</code> and press Enter.",
+    "badCommand": "This page can't confirm that this is DIMO's setup command for this node, so it isn't shown. Email {email}.",
+    "destroyAllowedNow": "Your runner allows DIMO to delete this node now. This command turns that off. To keep it, tick “Allow DIMO to delete this node” on this page."
+  },
+  "progress": {
+    "title": {
+      "deploying": "Deploying {id}",
+      "deleting": "Deleting {id}",
+      "updating": "Updating {id}",
+      "checking": "Checking {id}"
+    },
+    "counter": "Step {index} of {total}",
+    "queued": "Waiting to start",
+    "dnsBetween": "Connecting your node's DNS. The rest of the deploy starts in a few minutes.",
+    "recordsBetween": "Waiting for your DNS records. The rest of the deploy starts by itself once all of them are found.",
+    "runnerQuietAws": "Your runner connected, but hasn't asked for the deploy yet. That normally takes a minute. Look at the stack {stackName} in AWS. If it says <b>ROLLBACK_COMPLETE</b> or is gone, delete what is left of it and open the same setup link again, in the same account. If you don't have the link any more, stay here: after about 30 minutes this page offers a new one.",
+    "runnerQuietGcp": "Your runner connected, but hasn't asked for the deploy yet. That normally takes a minute. If the script stopped with an error, run the same command again. If you don't have it any more, stay here: after about 30 minutes this page offers a new one.",
+    "waiting": "Waiting to try again",
+    "waitingUpdate": "Waiting for you to update your connection",
+    "preparing": "Preparing an AWS account for your node",
+    "closingWait": "Nothing more is needed from you. DIMO closes the account then.",
+    "exportUntil": "Your node keeps serving its APIs until {date}; export what you need through them.",
+    "log": "Deploy log",
+    "deleteLog": "Delete log",
+    "viewRecords": "View records",
+    "hideRecords": "Hide details",
+    "keepChecking": "We keep checking them for as long as the node runs.",
+    "boundTo": "Deploying into {account}.",
+    "notYours": "Not your account? Remove from DIMO",
+    "leave": {
+      "title": "You can leave this page",
+      "body": "The deploy keeps running. If a step fails, it shows here with what went wrong, and you can retry it.",
+      "bodyDeleting": "The delete keeps running, and this page follows it."
+    },
+    "unavailable": "The progress didn't load. The work itself goes on, and this page keeps trying.",
+    "checking": "DIMO is checking the node. This takes a few minutes.",
+    "keepRunner": "Don't disconnect your runner until this is done. That would cut the work off half way.",
+    "queuedPaused": "Nothing is running now. This starts once you resume your runner.",
+    "unknown": "What is running on this node didn't load, so an update or a check may be running now. This page keeps trying.",
+    "unknownKeep": "Don't disconnect your runner until this message is gone."
+  },
+  "failed": {
+    "title": {
+      "create": "Create failed",
+      "upgrade": "Update failed",
+      "verify": "Check failed",
+      "destroy": "Delete failed"
+    },
+    "titleAt": {
+      "create": "Create failed at {step}",
+      "upgrade": "Update failed at {step}",
+      "verify": "Check failed at {step}",
+      "destroy": "Delete failed at {step}"
+    },
+    "setupTitle": "Setup failed",
+    "nodeTitle": "This node needs attention",
+    "noDetail": "No details yet.",
+    "retry": "Retry",
+    "retryUpdate": "Retry update",
+    "checkAgain": "Check again",
+    "deleteAgain": "Delete again",
+    "checkAgainDelete": "If nothing was deleted, a passing check puts the node back to running.",
+    "halted": "DIMO has stopped this release and is looking into it. A repair puts your node back on release {name}.",
+    "repair": "Repair node",
+    "built": "What was set up so far stays in your account, and your cloud provider charges you for it. Retry, or delete the node.",
+    "runnerAway": "Your runner last checked in {time}. A retry starts only once it checks in again. Reconnect it above first.",
+    "runnerNeverSeen": "Your runner isn't checking in. A retry starts only once it does. Reconnect it above first.",
+    "help": "Stuck? Email {email} with the node's name.",
+    "runsUnavailable": "What went wrong didn't load. This page keeps trying.",
+    "deleteStopped": "The delete stopped part way. Delete the node again to finish it.",
+    "stateGone": "DIMO can't delete this node any more",
+    "byHand": "How to delete it by hand"
+  },
+  "stateMessage": {
+    "releaseHalted": "DIMO is checking the release this node needs. The deploy goes on by itself.",
+    "capacity": "Waiting for AWS to allow this account more servers. DIMO tries again by itself.",
+    "capacityGivenUp": "AWS didn't allow this account more servers within 72 hours. Try again later.",
+    "noBuilds": "AWS doesn't let this account run CodeBuild builds yet, which the setup needs. Ask AWS to raise the CodeBuild limit for concurrent builds, then retry.",
+    "noAccount": "DIMO couldn't create the AWS account for this node.",
+    "closing": "AWS allows closing this account on {date}.",
+    "update": "DIMO needs a newer version of your runner before it can go on. If this is still here in an hour, email {email}.",
+    "signingKey": "Your runner refused DIMO's last jobs, because it trusts another signing key than DIMO's. Did you change JobSigningPublicKey or -job-signing-key? Then set it back. If you didn't, email {email}.",
+    "runnerGone": "Your runner stopped checking in before it started the deploy. Reconnect it, then retry.",
+    "managedRunnerGone": "DIMO's runner for this node stopped checking in before it started the deploy. Retry.",
+    "managedRunFailed": "Something went wrong in the AWS account that DIMO runs for this node. DIMO can see what it was, and there is nothing for you to do in AWS.",
+    "hostnameTaken": "This hostname belongs to another node.",
+    "nameServers": "The name servers for {zone} don't answer for it yet. Wait a few minutes, then retry.",
+    "creating": "DIMO is creating an AWS account for this node.",
+    "accountCapacity": "Waiting until AWS lets DIMO open another account. DIMO tries again by itself.",
+    "closureCapacity": "Waiting until AWS lets DIMO close another account. DIMO tries again by itself.",
+    "removing": "DIMO is removing this node.",
+    "noRunner": "DIMO couldn't install its runner in this node's AWS account.",
+    "removeFailed": "DIMO couldn't remove all of this node.",
+    "closeFailed": "DIMO couldn't close this node's AWS account.",
+    "deleteCancelled": "The delete was cancelled. Retry, and DIMO checks the node.",
+    "deleteNotRun": "The delete didn't run, so nothing was deleted.",
+    "deleteNotStarted": "Your runner didn't start the delete in time, so nothing was deleted. Try again.",
+    "cancelled": "This was cancelled before it ran.",
+    "notStarted": "The runner didn't start within {minutes} minutes.",
+    "noReport": "The runner stopped reporting, so DIMO doesn't know how this ended.",
+    "overran": "This didn't finish within {hours} hours.",
+    "noReason": "This failed without giving a reason.",
+    "diedAws": "The run in your AWS account ended before it could say why. If it ends like this again, its log may show the reason: in the AWS console, open CodeBuild in {region}, then the project {project}.",
+    "diedGcp": "The run in your Google Cloud project ended before it could say why. If it ends like this again, its log may show the reason: in the Google Cloud console, open Cloud Run in the project {project}, then the job {job} in {region}."
+  },
+  "detail": {
+    "account": {
+      "aws": "AWS account {accountId}",
+      "gcp": "Google Cloud project {project}"
+    },
+    "overview": "Overview",
+    "status": "Status",
+    "runsOn": "Runs on",
+    "region": "Region",
+    "release": "Release",
+    "lastHeartbeat": "Last heartbeat",
+    "certificate": "Certificate renews by",
+    "certificateUntil": "Certificate valid until",
+    "runsOnManaged": "DIMO cloud",
+    "yours": {
+      "aws": "Your AWS account {accountId}",
+      "awsUnbound": "Your AWS account",
+      "gcp": "Your Google Cloud project {project}"
+    },
+    "available": "Release {name} is available.",
+    "updateAfterConnection": "Release {name} is available. Update your connection above first.",
+    "update": "Update node",
+    "addresses": "Addresses",
+    "service": "Service",
+    "address": "Address",
+    "copyAddress": "Copy {address}",
+    "noAddresses": "The node's addresses show here once it's running.",
+    "startsEmpty": "A new node has no data. Connect vehicles to fill it; apps then read from the addresses below.",
+    "useYourNode": "Use your node",
+    "certificateRenews": "The certificate for *.{hostname} renews by itself. Next renewal by {date}. A missing record shows here well before it lapses.",
+    "certificateLater": "The certificate for *.{hostname} renews by itself. A missing record shows here well before it lapses.",
+    "managedUpdating": "DIMO is updating this node's runner. Nothing is needed from you.",
+    "managedDisconnected": "DIMO last heard from this node {time}. It runs in DIMO's account, so nothing is needed from you.",
+    "managedNeverHeard": "DIMO hasn't heard from this node yet. It runs in DIMO's account, so nothing is needed from you."
+  },
+  "connectVehicles": {
+    "title": "Connect vehicles",
+    "fleet": "Use this link with dimocli to connect your vehicles. Anyone with it can send data to this node, so share it with care.",
+    "drivers": "Give this link to the owners of the vehicles you want on this node. They sign in to DIMO, agree, and their data starts to arrive. Anyone with the link can do this.",
+    "seeHow": "See how",
+    "fleetSeeHow": "Connecting a fleet? See how",
+    "public": "Each connected vehicle shows {hostname} in DIMO's public directory, so anyone can see which vehicles use this node. The record stays in the directory's history after you disconnect.",
+    "replace": "Replace link",
+    "replaceTitle": "Replace the link?",
+    "replaceBody": "The old one stops working for new vehicles. Vehicles already connected stay."
+  },
+  "updates": {
+    "title": "Updates",
+    "channel": "Release channel",
+    "window": "Maintenance window",
+    "applyHelp": "Did you change a setting of your stack or setup command, such as RelayDids? Apply it to the node.",
+    "apply": "Apply settings",
+    "applied": "Applying your settings",
+    "saved": "Saved"
+  },
+  "channel": {
+    "regular": "Regular",
+    "slow": "Slow",
+    "help": "Regular gets each release when it's out. Slow gets it at least a day later.",
+    "internal": "Internal (DIMO test node)"
+  },
+  "maintenance": {
+    "day": "Day",
+    "start": "Start",
+    "length": "Length",
+    "daily": "Every day",
+    "hours": "{count, plural, one {# hour} other {# hours}}",
+    "help": "DIMO starts updates only inside this window. An update you start yourself begins right away. Times are UTC.",
+    "save": "Save the maintenance window"
+  },
+  "notices": {
+    "title": "Notices",
+    "saved": "Notices now go to {email}",
+    "save": "Save the email for notices"
+  },
+  "support": {
+    "title": "Support access",
+    "managed": "DIMO support can reach managed nodes when you ask for help.",
+    "intro": "DIMO has no standing access to your node. To let DIMO support look at it, grant read-only access until a time you choose. It can't read secrets or the data your vehicles sent. It can read the logs of the node's programs, which can name vehicles. AWS records what support does. Google Cloud records what it reads only if you turn on Data Access audit logs.",
+    "gcpScope": "On Google Cloud, support gets DIMO's own read-only role, bound until the time you choose: the cluster, logs and the project's settings, but not the runner's jobs.",
+    "until": "Allow access until the end of (UTC)",
+    "awsEnd": "To end it early, do the same steps and leave SupportAccessUntil empty.",
+    "grant": "Grant support access",
+    "end": "End support access",
+    "gcpRun": "Run this in your project for it to take effect:",
+    "gcpKeepsConsent": "The script sets exactly the access you pass. For deleting, this command passes what you chose on this page."
+  },
+  "cloudAccess": {
+    "title": "Cloud access",
+    "connection": "Runner",
+    "connected": "Connected",
+    "lastSeen": "Last seen {time}",
+    "disconnected": "Disconnected",
+    "notConnected": "Not connected",
+    "disconnectAws": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date. To end DIMO's access, delete the stack {stackName} in AWS. The node keeps running, but DIMO can no longer update or repair it, and it shows as disconnected here.",
+    "disconnectGcp": "The runner is a small DIMO program in your cloud account. It sets up your node and keeps it up to date. To end DIMO's access, follow these steps. The node keeps running, but DIMO can no longer update or repair it, and it shows as disconnected here.",
+    "leave": "To leave DIMO for good, remove the node from DIMO. It stops working. Its servers stay in your account, and you keep paying for them, until you delete them."
+  },
+  "delete": {
+    "button": "Delete node",
+    "title": "Delete {id}?",
+    "managed": "Your node keeps serving its APIs for 30 days after you delete it; export what you need through them. Then DIMO deletes the node and all its data and closes the AWS account it ran in. This can't be undone.",
+    "section": "Delete node",
+    "started": "The delete has started.",
+    "byoAws": "This deletes the node and all its data from your AWS account. It can't be undone.",
+    "byoGcp": "This deletes the node and all its data from your Google Cloud project. It can't be undone.",
+    "resumeFirst": "Resume your runner first. DIMO deletes the node through the runner in your account, and it is paused. The notice at the top of this page says how to resume it.",
+    "reconnectFirst": "Reconnect your runner first. DIMO deletes the node through the runner in your account, which last checked in {time}.",
+    "reconnectFirstNever": "Reconnect your runner first. DIMO deletes the node through the runner in your account, and it isn't checking in.",
+    "reconnectAbove": "The top of this page says how to reconnect it.",
+    "reconnectLater": "If you removed the stack or ran the script with -remove, this page offers a new connection as soon as the node shows as disconnected.",
+    "refusedTitle": "Your account refused the delete",
+    "refusedBody": "AllowDestroy is off, so nothing was removed. Turn it on as described below, then press Delete node again.",
+    "allowFirstAws": "You have to allow it in AWS first. Until then your account refuses, and nothing is deleted.",
+    "allowFirstGcp": "You have to allow it in Google Cloud first. Tick the box and run the command. Until then your project refuses, and nothing is deleted.",
+    "allowed": "Your account allows DIMO to delete this node.",
+    "thenDelete": "Wait a minute, then come back here and choose <b>Delete node</b>.",
+    "showUpdate": "Show the steps",
+    "updateSoon": "The steps show at the top of this page in a few minutes.",
+    "notStarted": "The delete didn't start"
+  },
+  "retire": {
+    "button": "Remove from DIMO",
+    "title": "Remove {id} from DIMO?",
+    "warningAws": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your AWS account, and AWS keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
+    "warningGcp": "Your node stops working: its addresses under {hostname} no longer answer. Its servers stay in your Google Cloud project, and Google keeps charging you for them. To delete the servers and the data too, use Delete node instead. This can't be undone.",
+    "warningByHand": "Your node stops working: its addresses under {hostname} no longer answer. Then delete its servers and data by hand in your cloud account; until then you keep paying for them. This can't be undone.",
+    "warningUnfinished": "DIMO removes this node, and its name can't be used again. What the deploy has created so far stays in your cloud account, and you keep paying for it until it is deleted. This can't be undone."
+  },
+  "paused": {
+    "title": "Runner paused by the account owner",
+    "body": "While it's paused, DIMO can't set up, update, repair or delete this node. To resume it:",
+    "openCloudFormation": "Open CloudFormation",
+    "why": "You pause the runner to run nodectl, DIMO's command-line tool, yourself. Resume it when you're done.",
+    "stopTitle": "Didn't ask for this delete?",
+    "stopBody": "Then somebody else may be signed in to your DIMO account. The delete starts within minutes. Until then you can stop it by pausing the runner in your own cloud account; DIMO can't do that for you.",
+    "stopThen": "Then email {email}. A delete that has started goes on, also when the runner is paused."
+  },
+  "retired": {
+    "managedTitle": "This node is deleted",
+    "byoTitle": "This node is no longer on DIMO",
+    "managed": "DIMO removed it and its data, and closed the AWS account it ran in. Its name can't be used again.",
+    "byo": "Its addresses don't answer, and its name can't be used again.",
+    "unfinished": "Its setup was never finished, so no node was built. Its name can't be used again.",
+    "deletedAws": "If you deleted it, only its connection and a few small things are left in your AWS account: the runner's stack with its roles, the policy DimoNodeBoundary, and the bucket and the secret with the node's state. Your DNS records are still there too. Remove them as well.",
+    "deletedGcp": "If you deleted it, only its connection and a few small things are left in your Google Cloud project: the runner with its service accounts and roles, and the bucket and the secret with the node's state. Your DNS records are still there too. Remove them as well.",
+    "deletedDocs": "How to do that",
+    "leftoversAws": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your AWS account, and AWS still charges you for them. Delete them there.",
+    "leftoversGcp": "Did you remove it without deleting it first? Then its servers, database, storage and runner are still in your Google Cloud project, and Google still charges you for them. Delete them there.",
+    "removeRunner": "These steps remove the runner:",
+    "docs": "How to delete what is left"
+  },
+  "state": {
+    "pending-records": "Waiting for DNS records",
+    "pending-connect": "Waiting for your cloud",
+    "deploying": "Deploying",
+    "running": "Running",
+    "needs-connection-update": "Needs a connection update",
+    "disconnected": "Disconnected",
+    "failed": "Failed",
+    "destroying": "Deleting",
+    "retired": "Retired"
+  },
+  "managedState": {
+    "pending-connect": "Being set up",
+    "needs-connection-update": "Updating"
+  },
+  "hostnameState": {
+    "pending": "Pending",
+    "active": "Active",
+    "moved": "Records gone",
+    "retired": "Retired"
+  },
+  "recordStatus": {
+    "found": "Found",
+    "missing": "Not found yet",
+    "mismatch": "Wrong value"
+  },
+  "services": {
+    "dq": "Query API",
+    "din": "Device ingest",
+    "dauth": "Sign-in",
+    "vt": "Vehicle triggers",
+    "storage-node": "Node info"
+  },
+  "steps": {
+    "kube-cluster": "Create the Kubernetes cluster",
+    "cloud-dependencies": "Set up cloud resources",
+    "operators": "Install operators",
+    "infra": "Install shared services",
+    "certificates": "Issue certificates",
+    "apps": "Deploy the node's services",
+    "verify": "Check the node",
+    "smoke": "Run smoke tests",
+    "snapshot": "Snapshot volumes",
+    "refresh": "Read current state",
+    "apply": "Apply the update",
+    "destroy": "Delete resources"
+  },
+  "regions": {
+    "us-east-1": "N. Virginia",
+    "us-east-2": "Ohio",
+    "us-west-2": "Oregon",
+    "eu-central-1": "Frankfurt",
+    "eu-west-1": "Ireland",
+    "us-central1": "Iowa",
+    "us-east1": "South Carolina",
+    "us-east4": "N. Virginia",
+    "europe-west1": "Belgium",
+    "europe-west3": "Frankfurt"
+  },
+  "validation": {
+    "nodeId": {
+      "required": "Enter a name.",
+      "format": "Use 3 to 20 lowercase letters, numbers and hyphens. Start with a letter, and don't end with a hyphen."
+    },
+    "hostname": {
+      "required": "Enter a hostname.",
+      "format": "This isn't a valid hostname.",
+      "tooShallow": "Use a subdomain, such as nodes.example.com, not the domain itself.",
+      "reserved": "This domain belongs to DIMO. Use one of your own.",
+      "taken": "Another node already uses this hostname. Choose another, or delete that node first. If the domain is yours and you don't know that node, email {email}."
+    },
+    "gcpProject": {
+      "required": "Enter the project ID.",
+      "format": "This isn't a valid Google Cloud project ID. Use the ID, not the project's name or number."
+    },
+    "awsAccountId": {
+      "format": "An AWS account ID is 12 digits, without dashes or spaces."
+    },
+    "notifyEmail": {
+      "required": "Enter an email address.",
+      "format": "This isn't a valid email address.",
+      "plain": "Use an address with only letters, digits and . _ % + - before the @."
+    },
+    "refused": "DIMO didn't accept this value. Check it and try again.",
+    "region": "DIMO doesn't offer this region now. Choose another."
+  },
+  "errors": {
+    "signIn": "Your session ended. Sign in again.",
+    "notAllowed": "Your account can't deploy nodes yet.",
+    "notFound": "Node not found.",
+    "invalid": "Check the highlighted field.",
+    "idTaken": "That name is taken or reserved. Pick another.",
+    "limitReached": "You've reached the node limit for your account. Delete a node you no longer need, or email {email} to raise it.",
+    "rateLimited": "Try again in a minute.",
+    "unavailable": "Nodes are temporarily unavailable.",
+    "generic": "Something went wrong. Try again.",
+    "destroyConsent": "Your account doesn't allow deleting this node. Turn on AllowDestroy as described below, then try again. Nothing was removed.",
+    "reconnectFirst": "Your runner hasn't checked in for the last 10 minutes. Reconnect it, then try again.",
+    "runnerPaused": "Your runner is paused by your account. Resume it, then try again. Nothing was removed.",
+    "busy": "Another job is queued or running on this node. Try again when it finishes.",
+    "cantRemove": "This node can't be removed right now. Refresh the page to see its current state.",
+    "noConnectNeeded": "This node doesn't need a new connection right now.",
+    "recordsDone": "Setup has moved past the DNS check.",
+    "inProgress": "Already in progress.",
+    "load": "Your nodes didn't load.",
+    "stale": "Couldn't refresh, showing data from {time}.",
+    "save": "Your change wasn't saved. Try again.",
+    "idYours": "You already have a node with this name. Open it from your list of nodes, or pick another name.",
+    "resumeFirst": "Your runner is paused by your account. Resume it, then try again.",
+    "deleteFirst": "A delete of this node stopped part way. Delete the node again to finish it.",
+    "deleteLimit": "That's more deletes, removals and cancelled setups than DIMO takes in an hour. Nothing was changed. Try again in an hour.",
+    "changeLimit": "Too many changes to this node in the last hour. Try again in an hour.",
+    "hourLimit": "That's more than DIMO takes in an hour. Nothing was changed. Try again in an hour.",
+    "releaseHalted": "DIMO stopped this release a moment ago. Try again.",
+    "newerRelease": "This node has already run a newer release, so it can't take this one.",
+    "beingRemoved": "This node is being removed.",
+    "managedUnavailable": "Nodes on DIMO's cloud can't be created yet.",
+    "refused": "DIMO didn't accept this. Check what you entered and try again.",
+    "monthlyLimit": "DIMO can't create another node on its cloud for you until {date}. Deleting a node doesn't change that. If you need one sooner, email {email}.",
+    "managedLimit": "DIMO can't create another node on its cloud for you right now. A deleted node still counts until its AWS account is closed, which takes more than 30 days. If you need a node sooner, email {email}.",
+    "offline": "You're offline, so nothing was sent. Try again once you're connected.",
+    "updateFirst": "DIMO changed the key it signs its jobs with, and your runner doesn't trust the new one yet, so it wouldn't take the delete. Nothing was deleted. Update your connection first, then delete the node again."
+  },
+  "refusal": {
+    "destroyNotAllowed": "Your account refused the delete: AllowDestroy is off, so nothing was removed.",
+    "releaseFloor": "Your runner refused an older release than the one it already runs.",
+    "badSignature": "Your runner refused the job: its signature didn't check out. DIMO has been told.",
+    "badImage": "Your runner refused the job: the software image wasn't signed by DIMO.",
+    "expired": "The job expired before your runner picked it up.",
+    "badJob": "Your runner refused a malformed job. DIMO has been told.",
+    "foreignLock": "Another nodectl run holds this node's lock, so nothing was changed. If you're running nodectl, let it finish. If nothing is running, an interrupted run left the lock behind: delete it as described in <link>Run nodectl yourself</link>, then try again.",
+    "unknown": "Your account's runner refused the job ({code})."
+  }
+}

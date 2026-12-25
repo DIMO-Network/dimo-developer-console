@@ -24,6 +24,30 @@ import {
   type SubjectKind,
 } from '@/services/subjects/graph';
 import type { TeamRole } from '@/types/team';
+import {
+  HOSTNAME_TONE,
+  MANAGED_STATE_TONE,
+  RECORD_TONE,
+  STATE_TONE,
+} from '@/app/nodes/components/NodeStatusChip';
+import { REGIONS } from '@/app/nodes/components/regions';
+import { serviceLabelKey } from '@/app/nodes/components/services';
+import {
+  BYO_STEPS,
+  CREATE_STEPS,
+  DESTROY_STEPS,
+  MANAGED_STEPS,
+  stepLabelKey,
+  UPGRADE_STEPS,
+} from '@/app/nodes/components/steps';
+import type { Channel, JobCommand, RecordPurpose } from '@/types/node';
+import {
+  FOREIGN_LOCK_KEY,
+  NODE_ERROR_KEYS,
+  REFUSAL_KEYS,
+  UNKNOWN_REFUSAL_KEY,
+} from '@/utils/nodeErrors';
+import type * as nodeValidation from '@/utils/nodeValidation';
 import { TEXT_KEYS } from '@/app/license/[tokenId]/vehicles/components/VehicleDetailsTable/constants';
 
 // A typo in a key renders the raw key in production, so every key the code can
@@ -145,6 +169,9 @@ describe('common keys from tables', () => {
     '/connections/abc',
     '/templates/new',
     '/templates/abc',
+    '/nodes',
+    '/nodes/new',
+    '/nodes/abc',
   ];
 
   it.each(
@@ -257,5 +284,72 @@ describe('vehicles keys from tables', () => {
 describe('license keys from tables', () => {
   it.each(TEXT_KEYS.map((key) => [key]))('vehicle table %s', (key) => {
     expect(has('license', key)).toBe(true);
+  });
+});
+
+type CodeOf<T extends (...args: never[]) => string | null> = Exclude<ReturnType<T>, null>;
+
+describe('nodes keys from tables', () => {
+  const purposes: Record<RecordPurpose, true> = {
+    ownership: true,
+    traffic: true,
+    certificate: true,
+  };
+  const channels: Record<Channel, true> = { internal: true, regular: true, slow: true };
+  const commands: Record<JobCommand, true> = {
+    create: true,
+    upgrade: true,
+    verify: true,
+    destroy: true,
+  };
+  // Every code each field's check can answer.
+  const validation: {
+    nodeId: Record<CodeOf<typeof nodeValidation.validateNodeId>, true>;
+    hostname: Record<CodeOf<typeof nodeValidation.validateHostname>, true>;
+    gcpProject: Record<CodeOf<typeof nodeValidation.validateGcpProject>, true>;
+    awsAccountId: Record<CodeOf<typeof nodeValidation.validateAwsAccountId>, true>;
+    notifyEmail: Record<CodeOf<typeof nodeValidation.validateEmail>, true>;
+  } = {
+    nodeId: { required: true, format: true },
+    hostname: { required: true, format: true, tooShallow: true, reserved: true },
+    gcpProject: { required: true, format: true },
+    awsAccountId: { format: true },
+    notifyEmail: { required: true, format: true },
+  };
+  const under = (prefix: string, table: object) =>
+    Object.keys(table).map((key) => `${prefix}.${key}`);
+
+  it.each(
+    common([
+      ...under('state', STATE_TONE),
+      ...under('managedState', MANAGED_STATE_TONE),
+      ...under('hostnameState', HOSTNAME_TONE),
+      ...under('recordStatus', RECORD_TONE),
+      ...under('records.purpose', purposes),
+      ...under('records.short', purposes),
+      ...under('channel', channels),
+      ...under('failed.title', commands),
+      ...under('failed.titleAt', commands),
+      ...[...CREATE_STEPS.aws, ...UPGRADE_STEPS, ...DESTROY_STEPS].map(
+        (step) => stepLabelKey(step) ?? `no label for ${step}`,
+      ),
+      ...MANAGED_STEPS,
+      ...BYO_STEPS,
+      ...['dq', 'din', 'dauth', 'vt', 'storage-node'].map(
+        (service) => serviceLabelKey(service) ?? `no label for ${service}`,
+      ),
+      ...Object.values(REGIONS).flatMap((regions) =>
+        regions.map(({ labelKey }) => labelKey),
+      ),
+      ...Object.values(NODE_ERROR_KEYS),
+      ...Object.values(REFUSAL_KEYS),
+      UNKNOWN_REFUSAL_KEY,
+      FOREIGN_LOCK_KEY,
+      ...Object.entries(validation).flatMap(([field, codes]) =>
+        under(`validation.${field}`, codes),
+      ),
+    ]),
+  )('%s', (key) => {
+    expect(has('nodes', key)).toBe(true);
   });
 });

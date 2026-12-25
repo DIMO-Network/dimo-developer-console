@@ -535,6 +535,23 @@ Delete/Remove confirm over a `secondary` Cancel, and a
 `text-body-sm text-fg` values). Only keys, ids, the verification token and
 the generated CEL block are `font-mono text-code`.
 
+**Nodes** (`src/app/nodes/**`; gated behind `NEXT_PUBLIC_NODES_ENABLED`): the
+list and the create pages follow Webhooks (a tonal section card, one primary, the
+step tracker at the right). `/nodes/[id]` is one page that follows the node's
+state: DNS records, connect, deploy progress, then the node itself as a stack of
+license-details section cards (`NodeSection` in `components/ui.tsx`). What the
+owner has to do sits above the first card: a `Notice` (the status tint, or
+`negative-soft` for a failure). In a narrow card the DNS record's type, value and status, and
+the list's address and status, sit under the name in place of their own columns.
+Addresses, DNS values and commands go through `BreakableText`: they wrap after a
+dot or between words, never inside one. What to do on another site is a numbered
+list (`Steps`), with that site's own names in bold. node-control's fixed messages
+are translated (`useNodeMessage`, from the table in `utils/nodeMessages.ts`), and
+every one shows on the screen of its state; anything else it or a run said is
+shown as written, in a `font-mono text-code` well or a muted line. A link or a command
+that lets someone act on the node takes `secret`, which keeps it out of Session
+Replay.
+
 **Template editor** (`src/app/templates/**`, `src/components/TemplateEditor/**`;
 gated behind `NEXT_PUBLIC_TEMPLATE_EDITOR_ENABLED`): the page intro is
 `text-body-sm text-muted`. The search form is `Label` + `TextField` per field
@@ -552,7 +569,8 @@ bg-card` with a `text-ink` title and `text-muted` body; a read-only entitlement
 carries the `WarningAmberIcon` in `text-warning`. Errors and the version
 conflict are `rounded-card bg-negative-soft` with `text-negative` lines.
 
-**Step tracker** (`FormStepTracker`, webhook create): a `rounded-card bg-card
+**Step tracker** (`src/components/StepTracker`; webhook create through
+`FormStepTracker`, and the nodes create pages): a `rounded-card bg-card
 p-4` card holding an `ol` of rows, `flex items-center gap-2 text-body-sm`. A
 20px marker: done = the green check icon (`CheckIcon`, status colour on an
 icon), current = `bg-selected-bg text-selected-fg` numbered disc with

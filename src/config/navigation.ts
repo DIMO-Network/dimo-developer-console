@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   CarRentalIcon,
+  ComputerIcon,
   HomeIcon,
   IntegrationIcon,
   MonitorHeartIcon,
@@ -19,6 +20,8 @@ const CREATE_WEBHOOK_REGEX = /^\/webhooks\/create\/[^/]+$/;
 const EDIT_WEBHOOK_REGEX = /^\/webhooks\/edit\/[^/]+\/[^/]+$/;
 const CREATE_CONNECTION_REGEX = /^\/connections\/create\/[^/]+$/;
 const CONNECTION_DETAILS_REGEX = /^\/connections\/[^/]+$/;
+const NEW_NODE_REGEX = /^\/nodes\/new(\/.*)?$/;
+const NODE_REGEX = /^\/nodes\/[^/]+$/;
 
 export const getPageTitle = (path: string) => {
   const staticPageTitle = pageTitles[path];
@@ -35,6 +38,9 @@ export const getPageTitle = (path: string) => {
   // /templates/new and title the create page "Edit template".
   if (path === '/templates/new') return 'navigation.pageTitles.newTemplate';
   if (TEMPLATE_EDIT_REGEX.test(path)) return 'navigation.pageTitles.editTemplate';
+  // Ahead of NODE_REGEX, which matches /nodes/new too.
+  if (NEW_NODE_REGEX.test(path)) return 'navigation.pageTitles.newNode';
+  if (NODE_REGEX.test(path)) return 'navigation.pageTitles.node';
 };
 
 // Message keys in the common namespace; the header translates them.
@@ -45,6 +51,7 @@ const pageTitles: Record<string, string> = {
   '/webhooks': 'navigation.pageTitles.webhooks',
   '/templates': 'navigation.pageTitles.templates',
   '/connections': 'navigation.pageTitles.connections',
+  '/nodes': 'navigation.pageTitles.nodes',
   '/settings': 'navigation.pageTitles.settings',
   '/support': 'navigation.pageTitles.support',
 };
@@ -78,7 +85,10 @@ export const bottomMenu: NavItem[] = [
 
 export const getNavSections = (
   includeConnections: boolean = true,
-  { isMember = false }: { isMember?: boolean } = {},
+  {
+    isMember = false,
+    showNodes = false,
+  }: { isMember?: boolean; showNodes?: boolean } = {},
 ): NavSection[] => [
   {
     labelKey: 'navigation.sections.workspace',
@@ -133,6 +143,16 @@ export const getNavSections = (
             },
           ]
         : []),
+      {
+        labelKey: 'navigation.items.nodes',
+        icon: ComputerIcon,
+        iconClassName: 'h-4 w-4',
+        link: '/nodes',
+        external: false,
+        disabled: false,
+        // Only for an account that may deploy a node or already has one.
+        hidden: !showNodes,
+      },
     ],
   },
   {

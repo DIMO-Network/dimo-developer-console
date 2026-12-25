@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs';
-import { scrubEmailsDeep, scrubRecordingEvent, scrubSpan } from '@/utils/sentryScrub';
+import { REPLAY_OPTIONS } from '@/utils/replayOptions';
+import { scrubDeep, scrubSpan } from '@/utils/sentryScrub';
 import { whenIdle } from '@/utils/whenIdle';
 
 Sentry.init({
@@ -11,8 +12,8 @@ Sentry.init({
     : process.env.NODE_ENV,
   // Sentry 11 collects users' IP addresses by default; 8 didn't.
   dataCollection: { userInfo: false },
-  // No user's email in an event or a span: see sentryScrub.
-  beforeSend: (event) => scrubEmailsDeep(event),
+  // No user's email and no node secret in an event or a span: see sentryScrub.
+  beforeSend: (event) => scrubDeep(event),
   beforeSendSpan: scrubSpan,
   // Set tracesSampleRate to 1.0 to capture 100%
   // of transactions for tracing.
@@ -38,7 +39,7 @@ Sentry.init({
 
 // A replay's own event lists the page URLs it covers.
 Sentry.addEventProcessor((event) =>
-  event.type === 'replay_event' ? scrubEmailsDeep(event) : event,
+  event.type === 'replay_event' ? scrubDeep(event) : event,
 );
 
 // Replay's recorder is about 38 KB gzipped, and every page loaded it before it
@@ -47,9 +48,7 @@ Sentry.addEventProcessor((event) =>
 const loadReplay = () =>
   import('@sentry/nextjs')
     .then(({ replayIntegration }) =>
-      Sentry.addIntegration(
-        replayIntegration({ beforeAddRecordingEvent: scrubRecordingEvent }),
-      ),
+      Sentry.addIntegration(replayIntegration(REPLAY_OPTIONS)),
     )
     // Without Replay the page and the rest of Sentry work as before.
     .catch(() => undefined);

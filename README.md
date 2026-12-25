@@ -107,6 +107,25 @@ NEXT_PUBLIC_TEMPLATE_EDITOR_ENABLED="true"
 # registry work either way. Turn it on per environment only after the platform
 # signer check runs in enforce mode there (docs/superpowers/plans/2026-10-02-console-teams.md, Rollout 5).
 NEXT_PUBLIC_TEAM_DATA_ACCESS_ENABLED="false"
+
+# The Nodes section (deploy and run DIMO nodes). The NEXT_PUBLIC_ values are
+# read at build time; only "true" turns a flag on. While NODES_ENABLED is off
+# there is no menu item, /nodes shows a notice and /api/nodes answers 404.
+# Who may create a node is node-control's list, not a setting here.
+NEXT_PUBLIC_NODES_ENABLED="false"
+# Offers nodes on DIMO's cloud besides the customer's own.
+NEXT_PUBLIC_NODES_MANAGED_ENABLED="false"
+# On once login.dimo.org's page for connecting a vehicle to a node is live.
+NEXT_PUBLIC_NODES_CONNECT_PAGE_ENABLED="false"
+# The domain of nodes on DIMO's cloud, for the address preview. Unset hides it.
+NEXT_PUBLIC_NODES_ZONE=
+# Server-only: node-control's base URL. The setup steps name its https address as
+# the only one a runner may ask, and a link or command with another is refused.
+NODE_CONTROL_URL=<NODE_CONTROL_URL>
+# Server-only, for testing a runner template before it is published: the AWS
+# setup links may also take it from buckets named <this>-<region>. Ignored in
+# production.
+NODES_TEST_TEMPLATE_BUCKET=
 ```
 
 Make sure that the `NEXT_PUBLIC_GA_API` maps to your [Accounts API](https://github.com/DIMO-Network/accounts/tree/main) deployment URL.
